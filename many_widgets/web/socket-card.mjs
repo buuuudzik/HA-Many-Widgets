@@ -47,10 +47,11 @@ class ManyWidgetsSocket extends HTMLElement {
     this.attachShadow({mode:'open'})
     this.shadowRoot.innerHTML = `<style>
       :host{display:block;color:var(--primary-text-color,#182924)}
-      ha-card{display:block;position:relative;overflow:hidden;padding:.65rem .75rem;min-height:6rem;background:var(--ha-card-background,var(--card-background-color,#fff))}
+      ha-card{display:block;position:relative;overflow:hidden;box-sizing:border-box;padding:.45rem .75rem;min-height:5rem;background:var(--ha-card-background,var(--card-background-color,#fff))}
       header,.readings{display:flex;align-items:center;justify-content:space-between;gap:.45rem}
+      ha-card > header,ha-card > .readings,ha-card > .error{position:relative;z-index:1}
       header .card-name{min-width:0;overflow-wrap:anywhere;color:var(--secondary-text-color,#52635b);font-size:var(--ha-font-size-m,14px);line-height:var(--ha-line-height-condensed,1.3);font-weight:var(--ha-font-weight-medium,500)}
-      .readings{justify-content:flex-start;align-items:center;min-height:32px;margin:.15rem 0 .35rem;flex-wrap:wrap}
+      .readings{justify-content:flex-start;align-items:center;min-height:32px;margin:.05rem 0 0;flex-wrap:wrap}
       .power{display:flex;align-items:baseline;gap:.25rem;font-size:1.75rem;font-weight:500;line-height:1.12;font-variant-numeric:tabular-nums}
       .power small{font-size:.85rem;font-weight:400}
       .energy{margin-inline-start:auto;white-space:nowrap;font-variant-numeric:tabular-nums}
@@ -73,10 +74,10 @@ class ManyWidgetsSocket extends HTMLElement {
       #info ha-icon{--mdc-icon-size:17px}
       [hidden]{display:none!important}
       .energy,small{font-size:.77rem;color:var(--secondary-text-color,#4e6359)}
-      .chart{margin:0 -.75rem -.65rem}
-      .chart small{display:block;margin:0 .75rem .45rem}
-      canvas{display:block;width:100%;height:43px}
-      dialog{position:absolute;inset:0;box-sizing:border-box;margin:0;width:100%;max-width:none;height:100%;max-height:none;overflow:hidden;background:var(--ha-card-background,var(--card-background-color,#fff));color:inherit;border:0;padding:.6rem .75rem;z-index:1}
+      .chart{position:absolute;inset:auto 0 0;pointer-events:none;opacity:.55}
+      .chart small{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+      canvas{display:block;width:100%;height:39px}
+      dialog{position:absolute;inset:0;box-sizing:border-box;margin:0;width:100%;max-width:none;height:100%;max-height:none;overflow:hidden;background:var(--ha-card-background,var(--card-background-color,#fff));color:inherit;border:0;padding:.6rem .75rem;z-index:2}
       dialog[open]{display:flex;flex-direction:column;gap:.3rem}
       .detail-scroll{min-height:0;overflow:auto;overscroll-behavior:contain}
       dl{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:.35rem .5rem;margin:.25rem 0;font-size:.85rem}
@@ -153,7 +154,7 @@ class ManyWidgetsSocket extends HTMLElement {
   static getStubConfig() {
     return {name:'Power socket',power_entity:'sensor.socket_power',energy_entity:'sensor.socket_energy',show_chart:true}
   }
-  getCardSize() { return this.config?.show_chart===false ? 2 : 3 }
+  getCardSize() { return 2 }
   getGridOptions() { return {columns:6,min_columns:3} }
   set hass(value) { this._hass=value; this.render() }
   connectedCallback() {
