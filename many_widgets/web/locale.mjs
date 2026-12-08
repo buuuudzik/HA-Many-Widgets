@@ -40,6 +40,8 @@ const labels = {
   empty:['No matching cards','Brak pasujących kart','Keine passenden Karten','No hay tarjetas coincidentes','Aucune carte correspondante','Nessuna scheda corrispondente','Nenhum cartão correspondente'],
   invalidEntity:['Enter an entity ID with the domain shown in the example.','Wpisz identyfikator encji z domeną widoczną w przykładzie.','Eine Entitäts-ID mit der Domäne aus dem Beispiel eingeben.','Introduce un ID con el dominio del ejemplo.','Saisissez un ID avec le domaine de l’exemple.','Inserisci un ID con il dominio dell’esempio.','Introduza um ID com o domínio do exemplo.'],
   sample:['Sample data','Dane przykładowe','Beispieldaten','Datos de ejemplo','Données d’exemple','Dati di esempio','Dados de exemplo'],
+  onShort:['On','Wł.','An','Sí','On','On','Lig.'],
+  offShort:['Off','Wył.','Aus','No','Off','Off','Desl.'],
   on:['On','Włączone','An','Encendido','Activé','Acceso','Ligado'],
   off:['Off','Wyłączone','Aus','Apagado','Désactivé','Spento','Desligado'],
   install:['Add a card to Home Assistant','Dodawanie karty do Home Assistant','Karte zu Home Assistant hinzufügen','Añadir una tarjeta a Home Assistant','Ajouter une carte à Home Assistant','Aggiungi una scheda a Home Assistant','Adicionar um cartão ao Home Assistant'],

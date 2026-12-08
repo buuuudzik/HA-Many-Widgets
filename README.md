@@ -14,7 +14,7 @@ A Home Assistant app for finding, previewing, configuring, and copying dashboard
 3. For **Power socket**, select **Install** from an administrator account to register its dashboard resource.
 4. In the dashboard editor, select **Add card → Manual**, paste the YAML, and save.
 
-Power socket shows live power in W and your choice of total or today’s energy in kWh, with an optional chart at the bottom. The information icon opens a scrollable panel with live power, both configured energy readings, current, and voltage. Press **×** to close it. The icon in the top-right corner switches the socket on or off if a switch entity is configured. You can set a title, an icon such as `mdi:meter-electric-outline`, and whether to show the power chart since midnight in the Home Assistant timezone. The chart uses Recorder history for the power sensor.
+Power socket shows live power in W and your choice of total or today’s energy in kWh, with an optional chart at the bottom. The information icon opens a scrollable panel with live power, both configured energy readings, current, and voltage. Press **×** to close it. If a switch entity is configured, the top-right button shows its icon and On/Off state and lets you switch the socket. You can set a title, an icon such as `mdi:meter-electric-outline`, and whether to show the power chart since midnight in the Home Assistant timezone. The chart uses Recorder history for the power sensor.
 
 | YAML field | Purpose |
 | --- | --- |

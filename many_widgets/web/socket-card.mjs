@@ -49,8 +49,8 @@ class ManyWidgetsSocket extends HTMLElement {
       :host{display:block;color:var(--primary-text-color,#182924)}
       ha-card{display:block;position:relative;overflow:hidden;padding:.65rem .75rem;min-height:6rem;background:var(--ha-card-background,var(--card-background-color,#fff))}
       header,.readings{display:flex;align-items:center;justify-content:space-between;gap:.45rem}
-      header strong{min-width:0;overflow-wrap:anywhere;line-height:1.2;font-size:.94rem;font-weight:600}
-      .readings{justify-content:flex-start;align-items:baseline;margin:.15rem 0 .35rem;flex-wrap:wrap}
+      header .card-name{min-width:0;overflow-wrap:anywhere;color:var(--secondary-text-color,#52635b);font-size:var(--ha-font-size-m,14px);line-height:var(--ha-line-height-condensed,1.3);font-weight:var(--ha-font-weight-medium,500)}
+      .readings{justify-content:flex-start;align-items:center;min-height:32px;margin:.15rem 0 .35rem;flex-wrap:wrap}
       .power{display:flex;align-items:baseline;gap:.25rem;font-size:1.75rem;font-weight:500;line-height:1.12;font-variant-numeric:tabular-nums}
       .power small{font-size:.85rem;font-weight:400}
       .energy{margin-inline-start:auto;white-space:nowrap;font-variant-numeric:tabular-nums}
@@ -59,7 +59,9 @@ class ManyWidgetsSocket extends HTMLElement {
       button:hover:not(:disabled){background:var(--divider-color,#d7e2db)}
       button:focus-visible{outline:2px solid var(--primary-color,#00795d);outline-offset:1px}
       button:disabled{opacity:.55;cursor:default}
-      button[aria-pressed=true]{color:var(--state-switch-active-color,var(--primary-color,#00795d))}
+      #toggle{display:inline-flex;justify-content:center;align-items:center;gap:.28rem;width:auto;min-width:42px;padding:0 .5rem;border:1px solid var(--divider-color,#d7e2db);border-radius:8px;font-size:var(--ha-font-size-s,12px);white-space:nowrap}
+      #toggle ha-icon{--mdc-icon-size:18px}
+      #toggle[aria-pressed=true]{color:var(--state-switch-active-color,var(--primary-color,#00795d));border-color:currentColor}
       ha-icon{--mdc-icon-size:21px}
       ha-icon:not(:defined){display:none}
       ha-icon:defined + .icon-fallback{display:none}
@@ -67,7 +69,6 @@ class ManyWidgetsSocket extends HTMLElement {
       #info ha-icon{--mdc-icon-size:17px}
       [hidden]{display:none!important}
       .energy,small{font-size:.77rem;color:var(--secondary-text-color,#4e6359)}
-      .energy small{display:block;text-align:end;line-height:1.15}
       .chart{margin:0 -.75rem -.65rem}
       .chart small{display:block;margin:0 .75rem .45rem}
       canvas{display:block;width:100%;height:43px}
@@ -79,9 +80,10 @@ class ManyWidgetsSocket extends HTMLElement {
       .error{color:var(--error-color,#b00020)}
     </style>
     <ha-card>
-      <header><strong id="name"></strong>
+      <header><span id="name" class="card-name"></span>
         <button id="toggle" type="button" aria-pressed="false">
           <ha-icon id="icon" aria-hidden="true"></ha-icon><span class="icon-fallback" aria-hidden="true">⏻</span>
+          <span id="switch-state" aria-hidden="true"></span>
         </button>
         <span class="device-icon" id="static-icon" aria-hidden="true">
           <ha-icon id="meter-icon"></ha-icon><span class="icon-fallback">ϟ</span>
@@ -92,7 +94,7 @@ class ManyWidgetsSocket extends HTMLElement {
         <button id="info" type="button" aria-controls="overlay" aria-expanded="false">
           <ha-icon icon="mdi:information-outline" aria-hidden="true"></ha-icon><span class="icon-fallback" aria-hidden="true">ⓘ</span>
         </button>
-        <div class="energy" id="energy"><span id="energy-value"></span><small id="energy-kind"></small></div>
+        <span class="energy" id="energy-value"></span>
       </div>
       <small id="error" class="error" role="status" hidden></small>
       <div class="chart" id="chart" hidden><canvas width="480" height="72" role="img"></canvas><small id="history-empty" hidden></small></div>
@@ -183,7 +185,7 @@ class ManyWidgetsSocket extends HTMLElement {
     const energyLabel=t(daily?'energyToday':'energyTotal')
     const energyValue=format(daily?today:total,'kWh')
     this.$('energy-value').textContent=energyValue
-    this.$('energy-kind').textContent=energyLabel
+    this.$('energy-value').title=energyLabel
     this.$('detail-power-label').textContent=t('power')
     this.$('detail-power').textContent=format(power,'W')
     this.$('detail-energy-label').textContent=t('energyTotal')
@@ -208,6 +210,7 @@ class ManyWidgetsSocket extends HTMLElement {
     const canSwitch=['on','off'].includes(state('entity')?.state)
     toggle.setAttribute('aria-label',t('socketSwitch'))
     toggle.title=canSwitch?t(on?'on':'off'):t('socketSwitch')
+    this.$('switch-state').textContent=canSwitch?t(on?'onShort':'offShort'):'—'
     toggle.setAttribute('aria-pressed',String(on))
     toggle.disabled=this.pending || !canSwitch
     this.$('error').textContent=t('error')
