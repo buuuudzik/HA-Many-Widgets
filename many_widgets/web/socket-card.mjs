@@ -60,7 +60,11 @@ class ManyWidgetsSocket extends HTMLElement {
       button:focus-visible{outline:2px solid var(--primary-color,#00795d);outline-offset:1px}
       button:disabled{opacity:.55;cursor:default}
       #toggle{display:inline-flex;justify-content:center;align-items:center;gap:.28rem;width:auto;min-width:42px;padding:0 .5rem;border:1px solid var(--divider-color,#d7e2db);border-radius:8px;font-size:var(--ha-font-size-s,12px);white-space:nowrap}
-      #toggle ha-icon{--mdc-icon-size:18px}
+      .switch-icon{display:grid;place-items:center;flex:none;width:18px;height:18px;line-height:0}
+      .switch-icon ha-icon{--mdc-icon-size:18px;width:18px;height:18px}
+      .switch-icon ha-icon:defined{display:block}
+      .switch-icon .icon-fallback,#switch-state{display:block;line-height:1}
+      .switch-icon ha-icon:defined + .icon-fallback{display:none}
       #toggle[aria-pressed=true]{color:var(--state-switch-active-color,var(--primary-color,#00795d));border-color:currentColor}
       ha-icon{--mdc-icon-size:21px}
       ha-icon:not(:defined){display:none}
@@ -82,7 +86,7 @@ class ManyWidgetsSocket extends HTMLElement {
     <ha-card>
       <header><span id="name" class="card-name"></span>
         <button id="toggle" type="button" aria-pressed="false">
-          <ha-icon id="icon" aria-hidden="true"></ha-icon><span class="icon-fallback" aria-hidden="true">⏻</span>
+          <span class="switch-icon" aria-hidden="true"><ha-icon id="icon"></ha-icon><span class="icon-fallback">⏻</span></span>
           <span id="switch-state" aria-hidden="true"></span>
         </button>
         <span class="device-icon" id="static-icon" aria-hidden="true">
