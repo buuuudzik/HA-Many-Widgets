@@ -48,32 +48,52 @@ class ManyWidgetsSocket extends HTMLElement {
     this.attachShadow({mode:'open'})
     this.shadowRoot.innerHTML = `<style>
       :host{display:block;color:var(--primary-text-color,#182924)}
-      ha-card{display:block;position:relative;overflow:hidden;padding:.65rem .75rem;min-height:6.5rem;background:var(--ha-card-background,var(--card-background-color,#fff))}
-      header,footer{display:flex;align-items:center;justify-content:space-between;gap:.45rem}
-      .title{display:flex;align-items:center;gap:.35rem;min-width:0}
-      .title ha-icon{--mdc-icon-size:18px;flex-shrink:0}
-      .energy{margin-inline-start:auto}
-      header strong{overflow-wrap:anywhere;line-height:1.15}
-      button{font:inherit;color:inherit;cursor:pointer;background:transparent;border:1px solid var(--divider-color,#d7e2db);border-radius:.5rem;min-width:32px;min-height:32px}
+      ha-card{display:block;position:relative;overflow:hidden;padding:.65rem .75rem;min-height:6rem;background:var(--ha-card-background,var(--card-background-color,#fff))}
+      header,.readings{display:flex;align-items:center;justify-content:space-between;gap:.45rem}
+      header strong{min-width:0;overflow-wrap:anywhere;line-height:1.2;font-size:.94rem;font-weight:600}
+      .readings{justify-content:flex-start;align-items:baseline;margin:.15rem 0 .35rem;flex-wrap:wrap}
+      .power{display:flex;align-items:baseline;gap:.25rem;font-size:1.75rem;font-weight:500;line-height:1.12;font-variant-numeric:tabular-nums}
+      .power small{font-size:.85rem;font-weight:400}
+      .energy{margin-inline-start:auto;white-space:nowrap;font-variant-numeric:tabular-nums}
+      button,.device-icon{display:inline-grid;place-items:center;flex:none;width:36px;height:36px;box-sizing:border-box;color:var(--secondary-text-color,#52635b)}
+      button{font:inherit;cursor:pointer;background:transparent;border:0;border-radius:50%;padding:0}
+      button:hover:not(:disabled){background:var(--divider-color,#d7e2db)}
       button:focus-visible{outline:2px solid var(--primary-color,#00795d);outline-offset:1px}
       button:disabled{opacity:.55;cursor:default}
-      button[aria-pressed=true]{color:var(--primary-color,#00795d);border-color:currentColor}
+      button[aria-pressed=true]{color:var(--state-switch-active-color,var(--primary-color,#00795d))}
+      ha-icon{--mdc-icon-size:21px}
+      ha-icon:not(:defined){display:none}
+      ha-icon:defined + .icon-fallback{display:none}
+      #info{width:32px;height:32px;align-self:center}
+      #info ha-icon{--mdc-icon-size:17px}
       [hidden]{display:none!important}
-      .power{font-size:1.7rem;font-weight:700;line-height:1.2;margin:.12rem 0 .45rem;font-variant-numeric:tabular-nums}
-      .energy,.hint,small{font-size:.77rem;color:var(--secondary-text-color,#4e6359)}
-      .chart{margin:0 0 .35rem}
-      canvas{display:block;width:100%;height:34px}
+      .energy,small{font-size:.77rem;color:var(--secondary-text-color,#4e6359)}
+      .chart{margin:0 -.75rem -.65rem}
+      .chart small{display:block;margin:0 .75rem .45rem}
+      canvas{display:block;width:100%;height:43px}
       dialog{position:absolute;inset:0;box-sizing:border-box;margin:0;width:100%;max-width:none;height:100%;max-height:none;overflow:auto;background:var(--ha-card-background,var(--card-background-color,#fff));color:inherit;border:0;padding:.6rem .75rem;z-index:1}
       dl{display:grid;grid-template-columns:1fr auto;gap:.15rem .5rem;margin:.25rem 0;font-size:.85rem}
       dd{margin:0;font-variant-numeric:tabular-nums}
       .error{color:var(--error-color,#b00020)}
     </style>
     <ha-card>
-      <header><div class="title"><ha-icon id="icon" aria-hidden="true"></ha-icon><strong id="name"></strong></div><button id="info" type="button" aria-controls="overlay" aria-expanded="false">?</button></header>
-      <div class="power" id="power"></div>
-      <div class="chart" id="chart" hidden><small id="chart-label"></small><canvas width="360" height="48" role="img"></canvas><small id="history-empty" hidden></small></div>
-      <footer><button id="toggle" type="button"></button><span class="energy" id="energy"></span></footer>
+      <header><strong id="name"></strong>
+        <button id="toggle" type="button" aria-pressed="false">
+          <ha-icon id="icon" aria-hidden="true"></ha-icon><span class="icon-fallback" aria-hidden="true">⏻</span>
+        </button>
+        <span class="device-icon" id="static-icon" aria-hidden="true">
+          <ha-icon id="meter-icon"></ha-icon><span class="icon-fallback">ϟ</span>
+        </span>
+      </header>
+      <div class="readings">
+        <div class="power" id="power"><span id="watts"></span><small id="watts-unit">W</small></div>
+        <button id="info" type="button" aria-controls="overlay" aria-expanded="false">
+          <ha-icon icon="mdi:information-outline" aria-hidden="true"></ha-icon><span class="icon-fallback" aria-hidden="true">ⓘ</span>
+        </button>
+        <small class="energy" id="energy"></small>
+      </div>
       <small id="error" class="error" role="status" hidden></small>
+      <div class="chart" id="chart" hidden><canvas width="480" height="72" role="img"></canvas><small id="history-empty" hidden></small></div>
       <dialog id="overlay" aria-labelledby="measurements">
         <header><strong id="measurements"></strong><button id="close" type="button">×</button></header>
         <dl><dt id="current-label"></dt><dd id="current"></dd><dt id="voltage-label"></dt><dd id="voltage"></dd></dl>
@@ -137,10 +157,12 @@ class ManyWidgetsSocket extends HTMLElement {
     const energyUnit=unit('energy_entity') ?? 'kWh'
     const kwh=energy===null ? null : energy*({Wh:.001,MWh:1000,GWh:1000000}[energyUnit] ?? 1)
     this.$('name').textContent=config.name || state('entity')?.attributes?.friendly_name || t('socket')
-    const icon=this.$('icon')
-    icon.setAttribute('icon',config.icon || 'mdi:power-socket-eu')
+    this.$('icon').setAttribute('icon',config.icon || 'mdi:power-socket-eu')
+    this.$('meter-icon').setAttribute('icon',config.icon || 'mdi:meter-electric-outline')
+    this.$('static-icon').hidden=Boolean(config.entity)
     this.$('info').hidden=!(config.current_entity || config.voltage_entity)
-    this.$('power').textContent=format(power,'W')
+    this.$('watts').textContent=power===null?'—':new Intl.NumberFormat(language,{maximumFractionDigits:2}).format(power)
+    this.$('watts-unit').hidden=power===null
     this.$('power').setAttribute('aria-label',t('power')+' '+format(power,'W'))
     this.$('energy').textContent=format(kwh,'kWh')
     this.$('energy').setAttribute('aria-label',t('energy')+' '+format(kwh,'kWh'))
@@ -153,17 +175,18 @@ class ManyWidgetsSocket extends HTMLElement {
     this.$('current-label').textContent=t('current')
     this.$('voltage-label').textContent=t('voltage')
     this.$('info').setAttribute('aria-label',t('details'))
+    this.$('info').title=t('details')
     this.$('close').setAttribute('aria-label',t('close'))
     const on=state('entity')?.state==='on'
     const toggle=this.$('toggle')
     toggle.hidden=!config.entity
     const canSwitch=['on','off'].includes(state('entity')?.state)
-    toggle.textContent=canSwitch?t(on?'on':'off'):'—'
+    toggle.setAttribute('aria-label',t('socketSwitch'))
+    toggle.title=canSwitch?t(on?'on':'off'):t('socketSwitch')
     toggle.setAttribute('aria-pressed',String(on))
     toggle.disabled=this.pending || !canSwitch
     this.$('error').textContent=t('error')
     this.$('chart').hidden=config.show_chart===false
-    this.$('chart-label').textContent=t('today')
     this.$('history-empty').textContent=t('noHistory')
     this.shadowRoot.querySelector('canvas').setAttribute('aria-label',t('today'))
     if (!this.$('chart').hidden) void this.refreshHistory()
@@ -217,21 +240,44 @@ class ManyWidgetsSocket extends HTMLElement {
     const {low,high}=points.reduce((bounds,{value})=>value===null ? bounds :
       {low:Math.min(bounds.low,value),high:Math.max(bounds.high,value)},{low:0,high:1})
     context.clearRect(0,0,width,height)
-    context.strokeStyle=getComputedStyle(this).getPropertyValue('--primary-color').trim() || '#00795d'
+    const color=getComputedStyle(this).getPropertyValue('--manywidgets-chart-color').trim() || '#ef9439'
+    const gradient=context.createLinearGradient(0,0,0,height)
+    gradient.addColorStop(0,color)
+    gradient.addColorStop(1,'transparent')
     context.lineWidth=2
-    context.beginPath()
-    let last
-    for (const {time,value} of points) {
-      const x=1+(time-start)/Math.max(1,end-start)*(width-2)
-      if (last!==undefined) context.lineTo(x,last)
-      if (value===null) { last=undefined; continue }
-      const y=height-2-(height-4)*(value-low)/(high-low)
-      if (last===undefined) context.moveTo(x,y)
-      else context.lineTo(x,y)
-      last=y
+    context.lineJoin='round'
+    context.strokeStyle=color
+    context.fillStyle=gradient
+    let segment=[]
+    const flush=()=>{
+      if (!segment.length) return
+      context.beginPath()
+      for (const [index,[x,y]] of segment.entries()) {
+        if (index===0) context.moveTo(x,y)
+        else context.lineTo(x,y)
+      }
+      context.stroke()
+      context.lineTo(segment.at(-1)[0],height)
+      context.lineTo(segment[0][0],height)
+      context.closePath()
+      context.save()
+      context.globalAlpha=.2
+      context.fill()
+      context.restore()
+      segment=[]
     }
-    if (last!==undefined) context.lineTo(width-1,last)
-    context.stroke()
+    for (const {time,value} of points) {
+      const x=(time-start)/Math.max(1,end-start)*width
+      if (value===null) {
+        if (segment.length) segment.push([x,segment.at(-1)[1]])
+        flush()
+      } else {
+        const y=height-2-(height-5)*(value-low)/(high-low)
+        segment.push([x,y])
+      }
+    }
+    if (segment.length) segment.push([width,segment.at(-1)[1]])
+    flush()
   }
 }
 
