@@ -1,0 +1,244 @@
+import {resolveLanguage, translate} from './locale.mjs'
+
+const validEntity = (entity,domain) => typeof entity==='string' && entity.startsWith(domain+'.') && /^[a-z]+\.[a-z0-9_]+$/.test(entity)
+const unavailable = new Set(['unknown','unavailable',''])
+const number = value => value == null || unavailable.has(value) || !Number.isFinite(Number(value)) ? null : Number(value)
+const labels = {
+  energy:['Energy','Energia','Energie','Energía','Énergie','Energia','Energia'],
+  current:['Current','Prąd','Strom','Corriente','Courant','Corrente','Corrente'],
+  voltage:['Voltage','Napięcie','Spannung','Tensión','Tension','Tensione','Tensão'],
+  power:['Power','Moc','Leistung','Potencia','Puissance','Potenza','Potência'],
+  today:['Power today','Moc dzisiaj','Leistung heute','Potencia hoy','Puissance aujourd’hui','Potenza oggi','Potência hoje'],
+  noHistory:['No history','Brak historii','Kein Verlauf','Sin historial','Aucun historique','Nessuna cronologia','Sem histórico'],
+  details:['Measurements','Pomiary','Messwerte','Mediciones','Mesures','Misurazioni','Medições'],
+  error:['Switch action failed','Nie udało się przełączyć gniazdka','Schalten fehlgeschlagen','Error al conmutar','Échec de la commutation','Commutazione non riuscita','Falha ao comutar'],
+}
+const codes = ['en','pl','de','es','fr','it','pt']
+
+export function dayStart(now, timeZone) {
+  const format = new Intl.DateTimeFormat('en-CA',{timeZone,year:'numeric',month:'2-digit',day:'2-digit'})
+  const day = format.format(now)
+  let low = Math.floor(now/1000)-27*3600, high = Math.floor(now/1000)
+  while (low+1<high) {
+    const mid = Math.floor((low+high)/2)
+    if (format.format(mid*1000)===day) high=mid
+    else low=mid
+  }
+  return high*1000
+}
+
+export function powerWatts(value,unit) {
+  const reading=number(value)
+  return reading===null ? null : reading*({kW:1000,MW:1000000,mW:.001}[unit] ?? 1)
+}
+
+export function historyPoints(rows,start,end,unit) {
+  return rows.map(row=>{
+    const stamp=row.lu ?? row.lc
+    const time=typeof stamp==='number' ? stamp*1000 : Date.parse(row.last_updated ?? row.last_changed)
+    return {time, value:powerWatts(row.s ?? row.state,row.a?.unit_of_measurement ?? row.attributes?.unit_of_measurement ?? unit)}
+  }).filter(({time})=>Number.isFinite(time)&&time<=end)
+    .map(point=>({...point,time:Math.max(start,point.time)}))
+    .sort((a,b)=>a.time-b.time)
+}
+
+class ManyWidgetsSocket extends HTMLElement {
+  constructor() {
+    super()
+    this.attachShadow({mode:'open'})
+    this.shadowRoot.innerHTML = `<style>
+      :host{display:block;color:var(--primary-text-color,#182924)}
+      ha-card{display:block;position:relative;overflow:hidden;padding:.65rem .75rem;min-height:6.5rem;background:var(--ha-card-background,var(--card-background-color,#fff))}
+      header,footer{display:flex;align-items:center;justify-content:space-between;gap:.45rem}
+      .title{display:flex;align-items:center;gap:.35rem;min-width:0}
+      .title ha-icon{--mdc-icon-size:18px;flex-shrink:0}
+      .energy{margin-inline-start:auto}
+      header strong{overflow-wrap:anywhere;line-height:1.15}
+      button{font:inherit;color:inherit;cursor:pointer;background:transparent;border:1px solid var(--divider-color,#d7e2db);border-radius:.5rem;min-width:32px;min-height:32px}
+      button:focus-visible{outline:2px solid var(--primary-color,#00795d);outline-offset:1px}
+      button:disabled{opacity:.55;cursor:default}
+      button[aria-pressed=true]{color:var(--primary-color,#00795d);border-color:currentColor}
+      [hidden]{display:none!important}
+      .power{font-size:1.7rem;font-weight:700;line-height:1.2;margin:.12rem 0 .45rem;font-variant-numeric:tabular-nums}
+      .energy,.hint,small{font-size:.77rem;color:var(--secondary-text-color,#4e6359)}
+      .chart{margin:0 0 .35rem}
+      canvas{display:block;width:100%;height:34px}
+      dialog{position:absolute;inset:0;box-sizing:border-box;margin:0;width:100%;max-width:none;height:100%;max-height:none;overflow:auto;background:var(--ha-card-background,var(--card-background-color,#fff));color:inherit;border:0;padding:.6rem .75rem;z-index:1}
+      dl{display:grid;grid-template-columns:1fr auto;gap:.15rem .5rem;margin:.25rem 0;font-size:.85rem}
+      dd{margin:0;font-variant-numeric:tabular-nums}
+      .error{color:var(--error-color,#b00020)}
+    </style>
+    <ha-card>
+      <header><div class="title"><ha-icon id="icon" aria-hidden="true"></ha-icon><strong id="name"></strong></div><button id="info" type="button" aria-controls="overlay" aria-expanded="false">?</button></header>
+      <div class="power" id="power"></div>
+      <div class="chart" id="chart" hidden><small id="chart-label"></small><canvas width="360" height="48" role="img"></canvas><small id="history-empty" hidden></small></div>
+      <footer><button id="toggle" type="button"></button><span class="energy" id="energy"></span></footer>
+      <small id="error" class="error" role="status" hidden></small>
+      <dialog id="overlay" aria-labelledby="measurements">
+        <header><strong id="measurements"></strong><button id="close" type="button">×</button></header>
+        <dl><dt id="current-label"></dt><dd id="current"></dd><dt id="voltage-label"></dt><dd id="voltage"></dd></dl>
+      </dialog>
+    </ha-card>`
+    this.$('info').onclick = () => {
+      this.$('overlay').show()
+      this.$('info').setAttribute('aria-expanded','true')
+      this.$('close').focus()
+    }
+    const close = () => {
+      this.$('overlay').close()
+      this.$('info').setAttribute('aria-expanded','false')
+      this.$('info').focus()
+    }
+    this.$('close').onclick = close
+    this.$('overlay').onkeydown = event => {
+      if (event.key==='Escape') {event.stopPropagation();close()}
+    }
+    this.$('toggle').onclick = () => void this.toggle()
+    this.shadowRoot.querySelector('canvas').hidden=true
+  }
+
+  $(id) { return this.shadowRoot.getElementById(id) }
+  setConfig(config) {
+    if ((config.entity && !validEntity(config.entity,'switch')) ||
+        !['power_entity','energy_entity'].every(key=>validEntity(config[key],'sensor')) ||
+        !['current_entity','voltage_entity'].every(key=>!config[key] || validEntity(config[key],'sensor'))) {
+      throw new Error('Provide valid power and energy sensor IDs and, optionally, a switch and current or voltage sensors.')
+    }
+    this.config = {...config}
+    this.historyRequest = null
+    this.points = []
+    this.period = undefined
+    this.drawHistory()
+    this.render()
+  }
+  static getStubConfig() {
+    return {name:'Power socket',power_entity:'sensor.socket_power',energy_entity:'sensor.socket_energy',show_chart:true}
+  }
+  getCardSize() { return this.config?.show_chart===false ? 2 : 3 }
+  getGridOptions() { return {columns:6,min_columns:3} }
+  set hass(value) { this._hass=value; this.render() }
+  connectedCallback() {
+    this.render()
+    this.timer=setInterval(()=>this.refreshHistory(),60000)
+  }
+  disconnectedCallback() { clearInterval(this.timer) }
+
+  render() {
+    const hass=this._hass, config=this.config
+    if (!hass || !config) return
+    const language=resolveLanguage(hass.locale?.language || hass.language)
+    const t=key=>labels[key]?.[codes.indexOf(language)] ?? translate(key,language)
+    const state=key=>hass.states[config[key]]
+    const unit=key=>state(key)?.attributes?.unit_of_measurement
+    const format=(value,suffix)=>value===null ? '—' :
+      new Intl.NumberFormat(language,{maximumFractionDigits:2}).format(value)+' '+suffix
+    const power=powerWatts(state('power_entity')?.state,unit('power_entity'))
+    const energy=number(state('energy_entity')?.state)
+    const energyUnit=unit('energy_entity') ?? 'kWh'
+    const kwh=energy===null ? null : energy*({Wh:.001,MWh:1000,GWh:1000000}[energyUnit] ?? 1)
+    this.$('name').textContent=config.name || state('entity')?.attributes?.friendly_name || t('socket')
+    const icon=this.$('icon')
+    icon.setAttribute('icon',config.icon || 'mdi:power-socket-eu')
+    this.$('info').hidden=!(config.current_entity || config.voltage_entity)
+    this.$('power').textContent=format(power,'W')
+    this.$('power').setAttribute('aria-label',t('power')+' '+format(power,'W'))
+    this.$('energy').textContent=format(kwh,'kWh')
+    this.$('energy').setAttribute('aria-label',t('energy')+' '+format(kwh,'kWh'))
+    this.$('current').textContent=format(number(state('current_entity')?.state),unit('current_entity') ?? 'A')
+    this.$('voltage').textContent=format(number(state('voltage_entity')?.state),unit('voltage_entity') ?? 'V')
+    this.$('measurements').textContent=t('details')
+    for (const [label,key] of [['current','current_entity'],['voltage','voltage_entity']]) {
+      this.$(label+'-label').hidden=this.$(label).hidden=!config[key]
+    }
+    this.$('current-label').textContent=t('current')
+    this.$('voltage-label').textContent=t('voltage')
+    this.$('info').setAttribute('aria-label',t('details'))
+    this.$('close').setAttribute('aria-label',t('close'))
+    const on=state('entity')?.state==='on'
+    const toggle=this.$('toggle')
+    toggle.hidden=!config.entity
+    const canSwitch=['on','off'].includes(state('entity')?.state)
+    toggle.textContent=canSwitch?t(on?'on':'off'):'—'
+    toggle.setAttribute('aria-pressed',String(on))
+    toggle.disabled=this.pending || !canSwitch
+    this.$('error').textContent=t('error')
+    this.$('chart').hidden=config.show_chart===false
+    this.$('chart-label').textContent=t('today')
+    this.$('history-empty').textContent=t('noHistory')
+    this.shadowRoot.querySelector('canvas').setAttribute('aria-label',t('today'))
+    if (!this.$('chart').hidden) void this.refreshHistory()
+  }
+
+  async toggle() {
+    const entity=this.config.entity, hass=this._hass
+    const state=hass.states[entity]?.state
+    if (!entity || this.pending || !['on','off'].includes(state)) return
+    this.pending=true
+    this.$('error').hidden=true
+    this.render()
+    try { await hass.callService('switch',state==='on'?'turn_off':'turn_on',{}, {entity_id:entity}) }
+    catch { this.$('error').hidden=false }
+    finally { this.pending=false; this.render() }
+  }
+
+  async refreshHistory() {
+    const config=this.config,hass=this._hass
+    if (!this.isConnected || !hass || !config || config.show_chart===false || !hass.states[config.power_entity]) return
+    const now=Date.now()
+    const timeZone=hass.config?.time_zone
+    const timezoneKey=timeZone ?? Intl.DateTimeFormat().resolvedOptions().timeZone
+    if (this.historyRequest?.timezoneKey===timezoneKey && now-this.historyRequest.at<60000) return
+    const start=dayStart(now,timeZone)
+    const request={at:now,timezoneKey}
+    this.historyRequest=request
+    let points=[]
+    try {
+      const result=await hass.callWS({type:'history/history_during_period',start_time:new Date(start).toISOString(),
+        end_time:new Date(now).toISOString(),entity_ids:[config.power_entity],minimal_response:true,no_attributes:true,
+        significant_changes_only:false})
+      points=historyPoints(result?.[config.power_entity] ?? [],start,now,hass.states[config.power_entity].attributes?.unit_of_measurement)
+    } catch {}
+    if (this.historyRequest!==request) return
+    this.points=points
+    this.period={start,end:now}
+    this.drawHistory()
+  }
+
+  drawHistory() {
+    const canvas=this.shadowRoot.querySelector('canvas')
+    const points=this.points ?? []
+    const hasData=points.some(point=>point.value!==null)
+    canvas.hidden=!hasData
+    this.$('history-empty').hidden=hasData || !this.period
+    if (!hasData || !this.period) return
+    const {start,end}=this.period
+    const context=canvas.getContext('2d')
+    const {width,height}=canvas
+    const {low,high}=points.reduce((bounds,{value})=>value===null ? bounds :
+      {low:Math.min(bounds.low,value),high:Math.max(bounds.high,value)},{low:0,high:1})
+    context.clearRect(0,0,width,height)
+    context.strokeStyle=getComputedStyle(this).getPropertyValue('--primary-color').trim() || '#00795d'
+    context.lineWidth=2
+    context.beginPath()
+    let last
+    for (const {time,value} of points) {
+      const x=1+(time-start)/Math.max(1,end-start)*(width-2)
+      if (last!==undefined) context.lineTo(x,last)
+      if (value===null) { last=undefined; continue }
+      const y=height-2-(height-4)*(value-low)/(high-low)
+      if (last===undefined) context.moveTo(x,y)
+      else context.lineTo(x,y)
+      last=y
+    }
+    if (last!==undefined) context.lineTo(width-1,last)
+    context.stroke()
+  }
+}
+
+if (!customElements.get('manywidgets-socket')) {
+  customElements.define('manywidgets-socket',ManyWidgetsSocket)
+  if (typeof window !== 'undefined') {
+    window.customCards ??= []
+    window.customCards.push({type:'manywidgets-socket',name:'ManyWidgets Power Socket',description:'Switch, live electrical readings and today’s power history'})
+  }
+}

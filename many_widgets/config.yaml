@@ -1,0 +1,16 @@
+name: ManyWidgets
+slug: many_widgets
+version: "0.1.0"
+description: Search, preview and copy Home Assistant dashboard cards
+arch:
+  - amd64
+  - aarch64
+init: false
+ingress: true
+ingress_port: 8099
+panel_admin: false
+panel_title: ManyWidgets
+panel_icon: mdi:view-grid-outline
+map:
+  - homeassistant_config:rw
+url: https://github.com/buuuudzik/HA-Many-Widgets

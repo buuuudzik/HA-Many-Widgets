@@ -1,0 +1,6 @@
+const manifest = new URL('./version.json',import.meta.url)
+const response = await fetch(manifest,{cache:'no-store'})
+if (!response.ok) throw new Error('ManyWidgets assets are unavailable')
+const {version} = await response.json()
+if (!/^[a-f0-9]{16}$/.test(version)) throw new Error('Invalid ManyWidgets asset version')
+await import(new URL('./'+version+'/socket-card.js',import.meta.url).href)

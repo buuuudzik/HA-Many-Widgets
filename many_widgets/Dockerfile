@@ -1,0 +1,7 @@
+FROM node:24-alpine
+WORKDIR /app
+COPY server.mjs dashboard-loader.js ./
+ENV MANY_WIDGETS_CONFIG=/homeassistant MANY_WIDGETS_INGRESS_ONLY=1
+COPY web ./web
+EXPOSE 8099
+CMD ["node", "server.mjs"]
