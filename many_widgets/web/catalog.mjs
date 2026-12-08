@@ -1,4 +1,9 @@
 export const dashboardResource = '/local/manywidgets/dashboard.js'
+export const phaseSensors = {
+  voltage:'voltageSensor',current:'currentSensor',power_factor:'powerFactor',
+  power_active:'powerSensor',power_reactive:'reactivePower',power_apparent:'apparentPower',
+  total_forward_active_energy:'energyTotal',total_forward_reactive_energy:'reactiveEnergy',
+}
 export const widgets = [
   {id:'socket',type:'custom:manywidgets-socket',
     optionalEntities:[0,3,4,5],
@@ -19,17 +24,25 @@ export const widgets = [
   {id:'energy-monitor',type:'custom:energy-monitor',
     entities:['sensor.home_power','sensor.home_energy','sensor.meter_temperature','sensor.meter_total_forward_active_energy'],
     fields:['powerSensor','energyTotal','temperature','historyEnergy'],
+    phaseKeys:Object.keys(phaseSensors),
     yaml:(entities,options)=>energyYaml('energy-monitor',['power','energy','temperature','total_energy'],entities,options)},
   {id:'energy-mini',type:'custom:energy-mini',
     entities:['sensor.home_power','sensor.home_energy','sensor.line_voltage','sensor.line_current'],
     fields:['powerSensor','energyTotal','voltageSensor','currentSensor'],
+    phaseKeys:['voltage','current','power_factor'],
     yaml:(entities,options)=>energyYaml('energy-mini',['power','energy','voltage','current'],entities,options)},
   {id:'nice-pie-chart',type:'custom:nice-pie-chart',
-    entities:['sensor.kitchen_energy','sensor.office_energy','sensor.heating_energy'],
-    fields:['series1','series2','series3'],
-    yaml:(entities,options)=>[
+    entities:['sensor.kitchen_energy','sensor.office_energy','sensor.heating_energy','sensor.home_power'],
+    optionalEntities:[1,2,3],
+    fields:['series1','series2','series3','mainMeter'],
+    yaml:([first,second,third,sum],options)=>[
       'type: custom:nice-pie-chart','title: '+JSON.stringify(options.name || 'Nice Pie Chart'),
-      'unit: " kWh"','decimal_places: 1','entities:',...entities.map(entity=>'  - entity: '+entity),
+      'unit: '+JSON.stringify(options.unit === undefined ? ' kWh' : options.unit ? ' '+options.unit : ''),
+      'decimal_places: 1', ...(sum ? ['sum: '+sum] : []), 'entities:',
+      ...[first,second,third].flatMap((entity,index)=>entity?[
+        '  - entity: '+entity,
+        ...(options.seriesNames?.[index] ? ['    name: '+JSON.stringify(options.seriesNames[index])] : []),
+      ]:[]),
     ].join('\n')},
 ]
 
@@ -38,8 +51,15 @@ export function resourceFor(widget) {
 }
 
 function energyYaml(type,keys,entities,options) {
+  const phaseLines = options.phases?.some(phase=>Object.values(phase).some(Boolean))
+    ? [type==='energy-monitor'?'  phases:':'phases:',...options.phases.flatMap(phase=>{
+        const entries=Object.entries(phase).filter(([,entity])=>entity)
+        const indent=type==='energy-monitor'?'    ':'  '
+        return entries.length ? entries.map(([key,entity],index)=>indent+(index?'  ':'- ')+key+': '+entity)
+          : [indent+'- {}']
+      })] : []
   return ['type: custom:'+type,'title: '+JSON.stringify(options.name || type),'entities:',
-    ...keys.map((key,index)=>'  '+key+': '+entities[index])].join('\n')
+    ...keys.map((key,index)=>'  '+key+': '+entities[index]),...phaseLines].join('\n')
 }
 
 export function widgetYaml(widget, entities = widget.entities, options = {}) {
@@ -49,5 +69,7 @@ export function widgetYaml(widget, entities = widget.entities, options = {}) {
       entity.split('.')[0] !== widget.entities[index].split('.')[0]
   })) throw new Error('invalidEntity')
   if (widget.id==='socket' && options.energyDisplay==='today' && !entities[5]) throw new Error('invalidEntity')
+  if (options.phases?.some(phase=>Object.entries(phase).some(([key,entity])=>
+    entity && (!widget.phaseKeys?.includes(key) || !/^sensor\.[a-z0-9_]+$/.test(entity))))) throw new Error('invalidEntity')
   return widget.yaml(entities,options)+'\n'
 }

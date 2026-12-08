@@ -1,4 +1,4 @@
-import {resourceFor, widgets, widgetYaml} from './catalog.mjs'
+import {phaseSensors, resourceFor, widgets, widgetYaml} from './catalog.mjs'
 import {languages, resolveLanguage, translate} from './locale.mjs'
 
 import './socket-card.mjs'
@@ -11,6 +11,7 @@ const installation = 'https://my.home-assistant.io/redirect/supervisor_add_addon
 const dialog = $('#widget-dialog')
 const drafts = new Map()
 const names = new Map()
+const extras = new Map()
 let socketOptions = {name:'',icon:'',showChart:true,energyDisplay:'total'}
 let section = 'catalog', query = '', active, statusTimer
 let preference = 'auto'
@@ -200,16 +201,38 @@ async function showImportedDemo(widget) {
       [id,Array.from({length:7},(_,i)=>({start:Date.parse(start_time)+i*86400000,change:1+i*.35}))])),
   }
   const config={title:translate(widget.id,language())}
-  if (widget.id==='nice-pie-chart') Object.assign(config,{unit:' kWh',decimal_places:1,
-    entities:widget.entities.map((entity,i)=>({entity,name:translate('series'+(i+1),language())}))})
+  if (widget.id==='nice-pie-chart') {
+    const {unit='kWh',seriesNames=[]}=configOptions(widget)
+    const values=drafts.get(widget.id) || widget.entities
+    const sum=values[3] ? widget.entities[3] : undefined
+    Object.assign(config,{unit:unit?' '+unit:'',decimal_places:1,sum,
+      entities:widget.entities.slice(0,3).flatMap((entity,i)=>values[i]?[{entity,name:seriesNames[i] || translate('series'+(i+1),language())}]:[])})
+    for (const entity of config.entities) states[entity.entity].attributes.unit_of_measurement=unit
+    if (sum) states[sum]={state:'12',attributes:{unit_of_measurement:unit}}
+  }
   card.setConfig(config)
   host.replaceChildren(card)
+}
+
+function additionalFields(widget) {
+  const values=extras.get(widget.id)
+  if (widget.phaseKeys) return `<details class="phase-fields"><summary>${t('phases')} · ${t('optional')}</summary>
+    ${[1,2,3].map(phase=>`<fieldset><legend>L${phase}</legend>${widget.phaseKeys.map(key=>`
+      <label>${t(phaseSensors[key])}
+        <input data-phase="${phase-1}" data-phase-key="${key}" value="${escape(values?.phases[phase-1][key] || '')}"
+          placeholder="sensor.${key}_l${phase}" spellcheck="false" autocapitalize="off">
+      </label>`).join('')}</fieldset>`).join('')}</details>`
+  if (widget.id==='nice-pie-chart') return `<label>${t('unit')}
+    <input id="series-unit" list="pie-units" value="${escape(values?.unit ?? 'kWh')}" spellcheck="false">
+    <datalist id="pie-units"><option value="W"><option value="kW"><option value="Wh"><option value="kWh"><option value="MWh"></datalist>
+    </label>`
+  return ''
 }
 
 function openWidget(widget) {
   active = widget
   const socket=widget.id==='socket'
-  const values = drafts.get(widget.id) || (socket?[...widget.entities.slice(0,5),'']:widget.entities)
+  const values = drafts.get(widget.id) || (socket || widget.id==='nice-pie-chart'?[...widget.entities.slice(0,-1),'']:widget.entities)
   dialog.innerHTML = `<header><div><h2 id="widget-title">${t(widget.id)}</h2></div>
     <button data-close aria-label="${t('close')}" title="${t('close')}">×</button></header>
     <div class="detail"><section><p class="eyebrow">${t('demo')} · ${t('sample')}</p>${socket?'<manywidgets-socket id="socket-demo"></manywidgets-socket>':'<div data-imported-demo></div>'}</section>
@@ -217,7 +240,10 @@ function openWidget(widget) {
         <input id="widget-name" value="${escape(socket?socketOptions.name:names.get(widget.id) || '')}" placeholder="${t(widget.id)}"></label>${socket?`<label>${t('icon')}
         <input id="socket-icon" value="${escape(socketOptions.icon)}" placeholder="mdi:power-socket-eu" spellcheck="false"></label>`: ''}<div id="entities">${widget.entities.map((entity,index)=>`<label>${t((widget.fields || ['socketSwitch','powerSensor','energySensor','currentSensor','voltageSensor','energyToday'])[index])} <code>${entity.split('.')[0]}.*</code>
         ${widget.optionalEntities?.includes(index)?`<small>${t('optional')}</small>`:''}
-        <input name="entity" value="${escape(values[index])}" placeholder="${entity}" spellcheck="false" autocapitalize="off"></label>`).join('')}</div>
+        <input name="entity" value="${escape(values[index])}" placeholder="${entity}" spellcheck="false" autocapitalize="off"></label>
+        ${widget.id==='nice-pie-chart' && index<3?`<label>${t('seriesName')} · ${t(widget.fields[index])}
+          <input data-series-name value="${escape(extras.get(widget.id)?.seriesNames[index] || '')}"></label>`:''}`).join('')}</div>
+        ${additionalFields(widget)}
         ${socket?`<label>${t('energyDisplay')}
           <select id="energy-display">
             <option value="total">${t('energyTotal')}</option>
@@ -243,7 +269,7 @@ function openWidget(widget) {
 
 function configOptions(widget) {
   const name=widget.id==='socket'?socketOptions.name:names.get(widget.id)
-  return {...socketOptions,icon:socketOptions.icon.trim(),name:name?.trim() || translate(widget.id,language())}
+  return {...socketOptions,...extras.get(widget.id),icon:socketOptions.icon.trim(),name:name?.trim() || translate(widget.id,language())}
 }
 
 function updateYaml() {
@@ -254,6 +280,14 @@ function updateYaml() {
     if (!entities[5]) selection.value='total'
     socketOptions.energyDisplay=selection.value
   }
+  if (active.phaseKeys) {
+    const phases=[{},{},{}]
+    for (const input of dialog.querySelectorAll('[data-phase]')) phases[Number(input.dataset.phase)][input.dataset.phaseKey]=input.value.trim()
+    extras.set(active.id,{phases})
+  }
+  if (active.id==='nice-pie-chart') extras.set(active.id,{
+    unit:$('#series-unit').value.trim(),seriesNames:[...dialog.querySelectorAll('[data-series-name]')].map(input=>input.value.trim()),
+  })
   drafts.set(active.id,entities)
   let yaml = ''
   try { yaml = widgetYaml(active,entities,configOptions(active)) } catch {}
@@ -310,9 +344,10 @@ document.addEventListener('input',({target})=>{
     updateSocketDemo()
   }
   if (target.id==='widget-name' && active?.id!=='socket') { names.set(active.id,target.value); updateYaml() }
-  if (target.name==='entity' && dialog.contains(target)) {
+  if (dialog.contains(target) && (target.name==='entity' || target.matches('[data-phase],[data-series-name],#series-unit'))) {
     updateYaml()
     if (active.id==='socket') updateSocketDemo()
+    if (active.id==='nice-pie-chart' && $('#yaml').value) void showImportedDemo(active).catch(()=>{})
   }
 })
 document.addEventListener('change',({target})=>{

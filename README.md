@@ -29,13 +29,23 @@ Power socket shows live power in W and your choice of total or today’s energy 
 
 If resources are managed in YAML or the install button is unavailable, register `/local/manywidgets/dashboard.js` once as a JavaScript module in dashboard resources. If this is the first time Home Assistant has a `www` directory, restart Home Assistant. ManyWidgets installs new card files when the app starts after an update. Reload the dashboard to load them under the same resource URL. **Uninstall** unregisters the custom card resource. Existing cards stay in dashboard configuration and load again if you reinstall the resource.
 
+### Socket size in Sections
+
+The socket defaults to 6 columns by 2 rows. In dashboard edit mode, use the card’s **Layout** tab or add this to its YAML. Match both numbers to the card beside it.
+
+```yaml
+grid_options:
+  columns: 6
+  rows: 2
+```
+
 ### More cards
 
 | Card | Configuration |
 | --- | --- |
-| Energy Monitor | Live power, meter readings, temperature and phase measurements. Set `entities.power`, `energy`, `temperature`, and `total_energy`. You can override L1–L3 through `entities.phases`. The power and energy charts use Recorder history and statistics. |
-| Energy Mini | Live power, energy, voltage and current from `entities`. Optionally add three `phases` and `price_per_kwh` with `currency` for estimated costs. |
-| Nice Pie Chart | Compare numeric entities in `entities`, optionally with display names, a `unit`, `decimal_places`, and a `sum` value or entity. |
+| Energy Monitor | Live power, meter readings, temperature and phase measurements. Set `entities.power`, `energy`, `temperature`, and `total_energy`. Expand **Phase sensors** to override L1–L3 through `entities.phases`. Blank fields keep the example entity IDs. The power and energy charts use Recorder history and statistics. |
+| Energy Mini | Live power, energy, voltage and current from `entities`. Expand **Phase sensors** to add up to three `phases` and `price_per_kwh` with `currency` for estimated costs. |
+| Nice Pie Chart | Set display names and a unit, such as W, kW, or kWh. With a main meter in `sum`, the positive difference appears as **Other**. Numeric states without a unit are treated as already using the chosen unit. |
 
 For YAML-managed resources use the URL shown for each card in ManyWidgets. If a standalone copy of one of these cards is already registered, remove its old resource before installing the ManyWidgets copy. Both versions use the same card type.
 
@@ -43,7 +53,7 @@ The dashboard card uses the current Home Assistant session for readings, history
 
 ## Polski
 
-Katalog zawiera kartę gniazdka, Monitor energii, Miernik energii mini i Wykres kołowy. Każda karta ma demo, osobny przycisk instalacji i własny adres zasobu. Jeśli karta była wcześniej instalowana ręcznie, usuń stary zasób przed dodaniem wersji z ManyWidgets.
+Katalog zawiera kartę gniazdka, Monitor energii, Miernik energii mini i Wykres kołowy. W **Encjach faz** ustawisz sensory L1–L3. Na wykresie kołowym możesz podać nazwy serii, jednostkę i licznik główny. Dodatnia różnica trafia do **Pozostałych**. Domyślny rozmiar gniazdka w sekcjach to 6 kolumn na 2 wiersze. Każda karta ma demo, osobny przycisk instalacji i własny adres zasobu. Jeśli karta była wcześniej instalowana ręcznie, usuń stary zasób przed dodaniem wersji z ManyWidgets.
 
 Użyj przycisku instalacji powyżej, a następnie zainstaluj i uruchom **ManyWidgets** w Home Assistant. W katalogu wyszukaj kartę, sprawdź demo i wpisz encje. Przy własnej karcie pomiarowej administrator klika **Zainstaluj** raz. Potem wybierz **Kopiuj YAML** i wklej go w edytorze dashboardu przez **Dodaj kartę → Ręczna**.
 

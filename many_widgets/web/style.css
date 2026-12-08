@@ -74,3 +74,7 @@ manywidgets-socket { --card-background-color: var(--bg); --primary-text-color: v
 .support-link { padding: .35rem .6rem; border: 1px solid var(--line); border-radius: .45rem; text-decoration: none; font-weight: 650; }
 .coffee { background: #ffdd57; color: #242011; border-color: #ffdd57; }
 .panel .detail-actions { margin-top: .75rem; }
+
+.phase-fields fieldset { display:grid; gap:.45rem; margin:.6rem 0 0; border:1px solid var(--line); border-radius:.6rem; }
+.phase-fields label { display:grid; gap:.2rem; }
+.phase-fields input,[data-series-name],#series-unit { width:100%; min-width:0; border:1px solid var(--line); border-radius:.45rem; padding:.45rem; background:var(--bg); }

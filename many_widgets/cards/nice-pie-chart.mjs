@@ -5,6 +5,8 @@ import {
   svg,
 } from "lit";
 
+import {resolveLanguage,translate} from "../web/locale.mjs";
+
 const CARD_VERSION = "1.0.1";
 
 // główna karta
@@ -16,25 +18,24 @@ class NicePieChart extends LitElement {
     };
   }
 
-  formatEntityValue(entityId) {
-    const entity = this.hass.states[entityId];
-    if (!entity) return "N/A";
-    return this.formatValue(entity.state);
-  }
-
   formatValue(value) {
-    if (Number.isNaN(parseFloat(value))) {
-      return "N/A";
-    }
+    if (!Number.isFinite(value)) return "—";
     const unit = this.config.unit || "";
-    value = parseFloat(value).toFixed(this.config.decimal_places || 0);
-    return `${value}${unit}`.trim();
+    return (value.toFixed(this.config.decimal_places || 0)+unit).trim();
   }
 
   getNumber(entityId) {
-    const state = this.hass?.states?.[entityId]?.state;
-    const num = Number(state);
-    return isNaN(num) ? 0 : num;
+    const entity = this.hass?.states?.[entityId];
+    if (!entity?.state?.trim()) return null;
+    const value = Number(entity.state);
+    if (!Number.isFinite(value) || value < 0) return null;
+    const source = entity.attributes?.unit_of_measurement;
+    const target = this.config.unit?.trim();
+    if (!source || !target || source === target) return value;
+    for (const units of [{mW:.001,W:1,kW:1000,MW:1e6},{Wh:1,kWh:1000,MWh:1e6}]) {
+      if (Object.hasOwn(units,source) && Object.hasOwn(units,target)) return value*units[source]/units[target];
+    }
+    return null;
   }
 
   polarToCartesian(cx, cy, r, angleDeg) {
@@ -76,7 +77,9 @@ class NicePieChart extends LitElement {
   }
 
   render() {
-    const { entities = [], sum, sumTitle = "Suma", unit = "" } = this.config;
+    const { entities = [], sum, unit = "" } = this.config;
+    const language=resolveLanguage(this.hass?.locale?.language || this.hass?.language);
+    const sumTitle=this.config.sumTitle || translate('total',language);
 
     let currentAngle = 0;
 
@@ -99,7 +102,7 @@ class NicePieChart extends LitElement {
       if (value > 0) {
         allKnownValue += value;
       }
-      return { name: item.name || item.entity, value, entity: item.entity };
+      return { name: item.name || this.hass?.states?.[item.entity]?.attributes?.friendly_name || item.entity, value, entity: item.entity };
     });
 
     let total;
@@ -107,7 +110,7 @@ class NicePieChart extends LitElement {
     if (typeof sum === "number") {
       total = sum;
     } else if (typeof sum === "string") {
-      total = this.getNumber(sum);
+      total = this.getNumber(sum) ?? allKnownValue;
     } else {
       total = allKnownValue;
     }
@@ -116,7 +119,7 @@ class NicePieChart extends LitElement {
     const unknownValue = Math.max(0, total - allKnownValue);
     if (unknownValue > 0) {
       pieElements.push({
-        name: this.config.unknownTitle || "Nieznane",
+        name: this.config.unknownTitle || translate('other',language),
         value: unknownValue,
         entity: "unknown",
       });

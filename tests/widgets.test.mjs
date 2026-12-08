@@ -46,6 +46,17 @@ test('the daily energy display is optional and requires a separate entity',()=>{
   assert.throws(()=>widgetYaml(widgets[0],[...sensors.slice(0,5),''],{energyDisplay:'today'}),/invalidEntity/)
 })
 
+test('phase and pie fields generate the card-specific YAML',()=>{
+  const phases=[{voltage:'sensor.l1'},{},{current:'sensor.l3'}]
+  assert.match(widgetYaml(widgets[1],undefined,{phases}),/  phases:\n    - voltage: sensor\.l1\n    - \{\}\n    - current: sensor\.l3/)
+  assert.match(widgetYaml(widgets[2],undefined,{phases}),/^phases:\n  - voltage: sensor\.l1/m)
+  const yaml=widgetYaml(widgets[3],['sensor.kitchen','','','sensor.main'],{unit:'kW',seriesNames:['Kitchen: main']})
+  assert.match(yaml,/^sum: sensor\.main$/m)
+  assert.match(yaml,/^unit: " kW"$/m)
+  assert.match(yaml,/^    name: "Kitchen: main"$/m)
+  assert.doesNotMatch(yaml,/entity: *$/m)
+})
+
 test('the chart starts at HA midnight, including a daylight saving transition',()=>{
   assert.equal(new Date(dayStart(Date.parse('2026-03-29T13:00:00Z'),'Europe/Warsaw')).toISOString(),
     '2026-03-28T23:00:00.000Z')
