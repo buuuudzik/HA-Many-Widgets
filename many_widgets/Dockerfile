@@ -3,6 +3,7 @@ WORKDIR /app
 COPY package*.json ./
 RUN npm ci
 COPY cards ./cards
+COPY tools ./tools
 COPY web/locale.mjs ./web/locale.mjs
 RUN npm run build
 

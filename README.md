@@ -12,7 +12,8 @@ A Home Assistant app for finding, previewing, configuring, and copying dashboard
 1. Use the installation button above, then install and start **ManyWidgets** in the Home Assistant app store.
 2. Open **ManyWidgets** in Home Assistant. Search the catalog, open a demo, and enter your entity IDs.
 3. Select **Install** next to each card you want to use. An administrator account can register the resource directly.
-4. In the dashboard editor, select **Add card → Manual**, paste the YAML, and save.
+4. To check pasted or generated configuration, open **Test YAML** in the card configurator. The preview reads your Home Assistant data when available and uses sample data otherwise. It leaves the dashboard unchanged and disables device controls.
+5. In the dashboard editor, select **Add card → Manual**, paste the YAML, and save.
 
 Power socket shows live power in W and your choice of total or today’s energy in kWh, with an optional chart at the bottom. The information icon opens a scrollable panel with live power, both configured energy readings, current, and voltage. Press **×** to close it. If a switch entity is configured, the top-right button shows its icon and On/Off state and lets you switch the socket. You can set a title, an icon such as `mdi:meter-electric-outline`, and whether to show the power chart since midnight in the Home Assistant timezone. The chart uses Recorder history for the power sensor.
 
@@ -53,7 +54,7 @@ The dashboard card uses the current Home Assistant session for readings, history
 
 ## Polski
 
-Katalog zawiera kartę gniazdka, Monitor energii, Miernik energii mini i Wykres kołowy. W **Encjach faz** ustawisz sensory L1–L3. Na wykresie kołowym możesz podać nazwy serii, jednostkę i licznik główny. Dodatnia różnica trafia do **Pozostałych**. Domyślny rozmiar gniazdka w sekcjach to 6 kolumn na 2 wiersze. Każda karta ma demo, osobny przycisk instalacji i własny adres zasobu. Jeśli karta była wcześniej instalowana ręcznie, usuń stary zasób przed dodaniem wersji z ManyWidgets.
+Katalog zawiera kartę gniazdka, Monitor energii, Miernik energii mini i Wykres kołowy. W konfiguratorze rozwiń **Testuj YAML**, aby wkleić ustawienia i sprawdzić je na podglądzie. W **Encjach faz** ustawisz sensory L1–L3. Na wykresie kołowym możesz podać nazwy serii, jednostkę i licznik główny. Dodatnia różnica trafia do **Pozostałych**. Domyślny rozmiar gniazdka w sekcjach to 6 kolumn na 2 wiersze. Każda karta ma demo, osobny przycisk instalacji i własny adres zasobu. Jeśli karta była wcześniej instalowana ręcznie, usuń stary zasób przed dodaniem wersji z ManyWidgets.
 
 Użyj przycisku instalacji powyżej, a następnie zainstaluj i uruchom **ManyWidgets** w Home Assistant. W katalogu wyszukaj kartę, sprawdź demo i wpisz encje. Przy własnej karcie pomiarowej administrator klika **Zainstaluj** raz. Potem wybierz **Kopiuj YAML** i wklej go w edytorze dashboardu przez **Dodaj kartę → Ręczna**.
 

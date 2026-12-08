@@ -221,7 +221,7 @@ class ManyWidgetsSocket extends HTMLElement {
     toggle.title=canSwitch?t(on?'on':'off'):t('socketSwitch')
     this.$('switch-state').textContent=canSwitch?t(on?'onShort':'offShort'):'—'
     toggle.setAttribute('aria-pressed',String(on))
-    toggle.disabled=this.pending || !canSwitch
+    toggle.disabled=this.pending || !canSwitch || typeof hass.callService!=='function'
     this.$('error').textContent=t('error')
     this.$('chart').hidden=config.show_chart===false
     this.$('history-empty').textContent=t('noHistory')
@@ -232,7 +232,7 @@ class ManyWidgetsSocket extends HTMLElement {
   async toggle() {
     const entity=this.config.entity, hass=this._hass
     const state=hass.states[entity]?.state
-    if (!entity || this.pending || !['on','off'].includes(state)) return
+    if (!entity || this.pending || typeof hass.callService!=='function' || !['on','off'].includes(state)) return
     this.pending=true
     this.$('error').hidden=true
     this.render()

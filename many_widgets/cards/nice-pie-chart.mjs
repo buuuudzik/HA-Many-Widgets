@@ -224,12 +224,15 @@ class NicePieChart extends LitElement {
   }
 
   setConfig(config) {
-    if (
-      !config.entities ||
-      !Array.isArray(config.entities) ||
-      config.entities.length === 0
-    ) {
-      throw new Error("Musisz podać listę encji w konfiguracji karty.");
+    if (!Array.isArray(config.entities) || !config.entities.length ||
+        config.entities.some(item=>typeof item?.entity!=="string" || !item.entity ||
+          (item.name!==undefined && typeof item.name!=="string"))) {
+      throw new Error("Provide an entities list with an entity ID and optional name in each item.");
+    }
+    if (config.unit!==undefined && typeof config.unit!=="string") throw new Error("unit must be a string.");
+    if (config.decimal_places!==undefined &&
+        (!Number.isInteger(config.decimal_places) || config.decimal_places<0 || config.decimal_places>100)) {
+      throw new Error("decimal_places must be an integer from 0 to 100.");
     }
 
     this.config = config;

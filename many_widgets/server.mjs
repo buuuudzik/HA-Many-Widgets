@@ -16,7 +16,7 @@ const dashboardEntries = {
 
 async function installDashboardAssets(root) {
   const path = join(root,'www','manywidgets')
-  const content = new Map(bundled)
+  const content = new Map([...bundled].filter(([name])=>!name.startsWith('yaml-config.js')))
   for (const name of ['socket-card','locale']) {
     const source = await readFile(new URL('web/'+name+'.mjs',import.meta.url),'utf8')
     content.set(name+'.js',source.replace("'./locale.mjs'","'./locale.js'"))

@@ -78,3 +78,10 @@ manywidgets-socket { --card-background-color: var(--bg); --primary-text-color: v
 .phase-fields fieldset { display:grid; gap:.45rem; margin:.6rem 0 0; border:1px solid var(--line); border-radius:.6rem; }
 .phase-fields label { display:grid; gap:.2rem; }
 .phase-fields input,[data-series-name],#series-unit { width:100%; min-width:0; border:1px solid var(--line); border-radius:.45rem; padding:.45rem; background:var(--bg); }
+
+.yaml-tester { border-block:1px solid var(--line); padding-block:.65rem; }
+.yaml-tester summary { cursor:pointer; font-weight:650; }
+.yaml-tester label { display:grid; gap:.3rem; margin-block:.65rem; }
+#yaml-test-status { margin-block:.6rem; white-space:pre-wrap; overflow-wrap:anywhere; }
+.yaml-error { color:var(--ink); border-inline-start:3px solid #d96851; padding-inline-start:.55rem; }
+#yaml-preview:not(:empty) { margin-top:.65rem; }

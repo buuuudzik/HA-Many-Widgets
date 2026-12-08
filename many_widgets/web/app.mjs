@@ -12,6 +12,7 @@ const dialog = $('#widget-dialog')
 const drafts = new Map()
 const names = new Map()
 const extras = new Map()
+const yamlDrafts = new Map()
 let socketOptions = {name:'',icon:'',showChart:true,energyDisplay:'total'}
 let section = 'catalog', query = '', active, statusTimer
 let preference = 'auto'
@@ -229,6 +230,91 @@ function additionalFields(widget) {
   return ''
 }
 
+function yamlTester(widget) {
+  return `<details class="yaml-tester" ${yamlDrafts.has(widget.id)?'open':''}>
+    <summary>${t('yamlTest')}</summary>
+    <label>${t('yamlPaste')}
+      <textarea id="yaml-input" rows="9" spellcheck="false">${escape(yamlDrafts.get(widget.id) || '')}</textarea>
+    </label>
+    <div class="detail-actions">
+      <button type="button" class="primary" data-test-yaml>${t('yamlTest')}</button>
+      <button type="button" data-use-generated>${t('yamlGenerated')}</button>
+    </div>
+    <p id="yaml-test-status" role="status" hidden></p>
+    <div id="yaml-preview"></div>
+  </details>`
+}
+
+const samples = {
+  entity:['on',''], power:[126,'W'], energy:[3.42,'kWh'], energy_today:[.28,'kWh'],
+  current:[.55,'A'], voltage:[230,'V'], temperature:[24,'°C'], total_energy:[3.42,'kWh'],
+  power_factor:[.98,''], power_active:[126,'W'], power_reactive:[12,'var'], power_apparent:[128,'VA'],
+  total_forward_active_energy:[3.42,'kWh'],total_forward_reactive_energy:[.12,'kvarh'],
+}
+
+function sampleYamlHass(config) {
+  const states=Object.create(null)
+  const add=(id,key)=>{
+    if (typeof id!=='string' || !Object.hasOwn(samples,key)) return
+    const [state,unit]=samples[key]
+    states[id]={state:String(state),attributes:{unit_of_measurement:unit}}
+  }
+  for (const [key,id] of Object.entries(config)) add(id,key.replace(/_entity$/,''))
+  if (Array.isArray(config.entities)) {
+    const unit=config.unit?.trim() || ''
+    config.entities.forEach((item,index)=>{
+      if (typeof item?.entity==='string') states[item.entity]={state:String(index+2),attributes:{unit_of_measurement:unit}}
+    })
+    if (typeof config.sum==='string') {
+      const total=Object.values(states).reduce((sum,state)=>sum+Number(state.state),0)
+      states[config.sum]={state:String(total+2),attributes:{unit_of_measurement:unit}}
+    }
+  } else {
+    for (const [key,id] of Object.entries(config.entities || {})) add(id,key)
+    for (const phase of config.entities?.phases || config.phases || []) {
+      for (const [key,id] of Object.entries(phase)) add(id,key)
+    }
+  }
+  return {states,language:language(),config:{time_zone:Intl.DateTimeFormat().resolvedOptions().timeZone},
+    callApi:async ()=>[],callWS:async ()=>({})}
+}
+
+async function testYaml() {
+  const widget=active
+  const input=$('#yaml-input'), output=$('#yaml-preview'), status=$('#yaml-test-status')
+  const button=dialog.querySelector('[data-test-yaml]')
+  const source=input.value
+  button.disabled=true
+  output.replaceChildren()
+  status.hidden=true
+  status.classList.remove('yaml-error')
+  const stillCurrent=()=>dialog.open && output.isConnected && input.value===source
+  try {
+    const {parseWidgetYaml}=await import('./bundled/yaml-config.js')
+    const config=parseWidgetYaml(source,widget.type)
+    if (widget.id!=='socket') await import('./bundled/'+widget.id+'.js')
+    if (!stillCurrent()) return
+    const card=document.createElement(widget.type.slice('custom:'.length))
+    card.setConfig(config)
+    const hass=homeAssistant()
+    card.hass=hass ? {
+      states:hass.states,config:hass.config,locale:hass.locale,language:hass.language,
+      callApi:hass.callApi?.bind(hass),callWS:hass.callWS?.bind(hass),
+    } : sampleYamlHass(config)
+    output.replaceChildren(card)
+    status.textContent=translate(hass?'yamlReady':'yamlSample',language())
+    status.hidden=false
+  } catch (error) {
+    if (!stillCurrent()) return
+    const key=error?.message
+    const parserError=['yamlInvalid','yamlMapping','yamlType','yamlTooLong'].includes(key)
+    const detail=parserError?error.detail:key
+    status.textContent=translate(parserError?key:'yamlConfig',language())+(detail?' '+detail:'')
+    status.hidden=false
+    status.classList.add('yaml-error')
+  } finally { button.disabled=false }
+}
+
 function openWidget(widget) {
   active = widget
   const socket=widget.id==='socket'
@@ -255,6 +341,7 @@ function openWidget(widget) {
         <textarea id="yaml" aria-label="YAML" readonly rows="9" spellcheck="false"></textarea>
         <div class="detail-actions"><button class="primary" data-copy="${widget.id}">${t('copy')}</button>
         </div>
+        ${yamlTester(widget)}
         ${resourceHelp(widget)}
       </section></div><div class="dialog-status" role="status" hidden></div>`
   updateYaml()
@@ -294,6 +381,7 @@ function updateYaml() {
   $('#yaml').value = yaml
   $('#entity-error').hidden = Boolean(yaml)
   dialog.querySelector('[data-copy]').disabled = !yaml
+  dialog.querySelector('[data-use-generated]').disabled = !yaml
 }
 function announce(key) {
   const status = dialog.open ? dialog.querySelector('.dialog-status') : $('#status')
@@ -334,9 +422,24 @@ document.addEventListener('click',event=>{
       catch { const input=button.closest('.resource-help').querySelector('input'); input.focus(); input.select(); announce('manualResource') }
     })()
   }
-  if ('close' in data) dialog.close()
+  if ('testYaml' in data) void testYaml()
+  if ('useGenerated' in data) {
+    const input=$('#yaml-input')
+    input.value=$('#yaml').value
+    input.dispatchEvent(new Event('input',{bubbles:true}))
+    input.focus()
+  }
+  if ('close' in data) {
+    $('#yaml-preview')?.replaceChildren()
+    dialog.close()
+  }
 })
 document.addEventListener('input',({target})=>{
+  if (target.id==='yaml-input') {
+    yamlDrafts.set(active.id,target.value)
+    $('#yaml-preview').replaceChildren()
+    $('#yaml-test-status').hidden=true
+  }
   if (target.id==='search') { query=target.value; renderCards() }
   if (active?.id==='socket' && ['widget-name','socket-icon','socket-chart','energy-display'].includes(target.id)) {
     Object.assign(socketOptions,{name:$('#widget-name').value,icon:$('#socket-icon').value,showChart:$('#socket-chart').checked})
@@ -357,5 +460,6 @@ document.addEventListener('change',({target})=>{
   render()
   $('#language').focus()
 })
+dialog.addEventListener('close',()=>$('#yaml-preview')?.replaceChildren())
 render()
 void manageResource()
