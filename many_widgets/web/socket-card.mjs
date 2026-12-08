@@ -4,7 +4,6 @@ const validEntity = (entity,domain) => typeof entity==='string' && entity.starts
 const unavailable = new Set(['unknown','unavailable',''])
 const number = value => value == null || unavailable.has(value) || !Number.isFinite(Number(value)) ? null : Number(value)
 const labels = {
-  energy:['Energy','Energia','Energie','Energía','Énergie','Energia','Energia'],
   current:['Current','Prąd','Strom','Corriente','Courant','Corrente','Corrente'],
   voltage:['Voltage','Napięcie','Spannung','Tensión','Tension','Tensione','Tensão'],
   power:['Power','Moc','Leistung','Potencia','Puissance','Potenza','Potência'],
@@ -68,11 +67,14 @@ class ManyWidgetsSocket extends HTMLElement {
       #info ha-icon{--mdc-icon-size:17px}
       [hidden]{display:none!important}
       .energy,small{font-size:.77rem;color:var(--secondary-text-color,#4e6359)}
+      .energy small{display:block;text-align:end;line-height:1.15}
       .chart{margin:0 -.75rem -.65rem}
       .chart small{display:block;margin:0 .75rem .45rem}
       canvas{display:block;width:100%;height:43px}
-      dialog{position:absolute;inset:0;box-sizing:border-box;margin:0;width:100%;max-width:none;height:100%;max-height:none;overflow:auto;background:var(--ha-card-background,var(--card-background-color,#fff));color:inherit;border:0;padding:.6rem .75rem;z-index:1}
-      dl{display:grid;grid-template-columns:1fr auto;gap:.15rem .5rem;margin:.25rem 0;font-size:.85rem}
+      dialog{position:absolute;inset:0;box-sizing:border-box;margin:0;width:100%;max-width:none;height:100%;max-height:none;overflow:hidden;background:var(--ha-card-background,var(--card-background-color,#fff));color:inherit;border:0;padding:.6rem .75rem;z-index:1}
+      dialog[open]{display:flex;flex-direction:column;gap:.3rem}
+      .detail-scroll{min-height:0;overflow:auto;overscroll-behavior:contain}
+      dl{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:.35rem .5rem;margin:.25rem 0;font-size:.85rem}
       dd{margin:0;font-variant-numeric:tabular-nums}
       .error{color:var(--error-color,#b00020)}
     </style>
@@ -90,17 +92,26 @@ class ManyWidgetsSocket extends HTMLElement {
         <button id="info" type="button" aria-controls="overlay" aria-expanded="false">
           <ha-icon icon="mdi:information-outline" aria-hidden="true"></ha-icon><span class="icon-fallback" aria-hidden="true">ⓘ</span>
         </button>
-        <small class="energy" id="energy"></small>
+        <div class="energy" id="energy"><span id="energy-value"></span><small id="energy-kind"></small></div>
       </div>
       <small id="error" class="error" role="status" hidden></small>
       <div class="chart" id="chart" hidden><canvas width="480" height="72" role="img"></canvas><small id="history-empty" hidden></small></div>
       <dialog id="overlay" aria-labelledby="measurements">
         <header><strong id="measurements"></strong><button id="close" type="button">×</button></header>
-        <dl><dt id="current-label"></dt><dd id="current"></dd><dt id="voltage-label"></dt><dd id="voltage"></dd></dl>
+        <div class="detail-scroll" tabindex="0" role="region" aria-labelledby="measurements">
+          <dl>
+            <dt id="detail-power-label"></dt><dd id="detail-power"></dd>
+            <dt id="detail-energy-label"></dt><dd id="detail-energy"></dd>
+            <dt id="detail-today-label"></dt><dd id="detail-today"></dd>
+            <dt id="current-label"></dt><dd id="current"></dd>
+            <dt id="voltage-label"></dt><dd id="voltage"></dd>
+          </dl>
+        </div>
       </dialog>
     </ha-card>`
     this.$('info').onclick = () => {
       this.$('overlay').show()
+      this.$('overlay').querySelector('.detail-scroll').scrollTop=0
       this.$('info').setAttribute('aria-expanded','true')
       this.$('close').focus()
     }
@@ -121,8 +132,10 @@ class ManyWidgetsSocket extends HTMLElement {
   setConfig(config) {
     if ((config.entity && !validEntity(config.entity,'switch')) ||
         !['power_entity','energy_entity'].every(key=>validEntity(config[key],'sensor')) ||
-        !['current_entity','voltage_entity'].every(key=>!config[key] || validEntity(config[key],'sensor'))) {
-      throw new Error('Provide valid power and energy sensor IDs and, optionally, a switch and current or voltage sensors.')
+        !['current_entity','voltage_entity','energy_today_entity'].every(key=>!config[key] || validEntity(config[key],'sensor')) ||
+        (config.energy_display!==undefined && !['total','today'].includes(config.energy_display)) ||
+        (config.energy_display==='today' && !config.energy_today_entity)) {
+      throw new Error('Check the configured entity IDs and provide an energy_today_entity when energy_display is today.')
     }
     this.config = {...config}
     this.historyRequest = null
@@ -153,19 +166,31 @@ class ManyWidgetsSocket extends HTMLElement {
     const format=(value,suffix)=>value===null ? '—' :
       new Intl.NumberFormat(language,{maximumFractionDigits:2}).format(value)+' '+suffix
     const power=powerWatts(state('power_entity')?.state,unit('power_entity'))
-    const energy=number(state('energy_entity')?.state)
-    const energyUnit=unit('energy_entity') ?? 'kWh'
-    const kwh=energy===null ? null : energy*({Wh:.001,MWh:1000,GWh:1000000}[energyUnit] ?? 1)
+    const energyKwh=key=>{
+      const value=number(state(key)?.state)
+      return value===null ? null : value*({Wh:.001,MWh:1000,GWh:1000000}[unit(key)] ?? 1)
+    }
+    const total=energyKwh('energy_entity')
+    const today=energyKwh('energy_today_entity')
+    const daily=config.energy_display==='today'
     this.$('name').textContent=config.name || state('entity')?.attributes?.friendly_name || t('socket')
     this.$('icon').setAttribute('icon',config.icon || 'mdi:power-socket-eu')
     this.$('meter-icon').setAttribute('icon',config.icon || 'mdi:meter-electric-outline')
     this.$('static-icon').hidden=Boolean(config.entity)
-    this.$('info').hidden=!(config.current_entity || config.voltage_entity)
     this.$('watts').textContent=power===null?'—':new Intl.NumberFormat(language,{maximumFractionDigits:2}).format(power)
     this.$('watts-unit').hidden=power===null
     this.$('power').setAttribute('aria-label',t('power')+' '+format(power,'W'))
-    this.$('energy').textContent=format(kwh,'kWh')
-    this.$('energy').setAttribute('aria-label',t('energy')+' '+format(kwh,'kWh'))
+    const energyLabel=t(daily?'energyToday':'energyTotal')
+    const energyValue=format(daily?today:total,'kWh')
+    this.$('energy-value').textContent=energyValue
+    this.$('energy-kind').textContent=energyLabel
+    this.$('detail-power-label').textContent=t('power')
+    this.$('detail-power').textContent=format(power,'W')
+    this.$('detail-energy-label').textContent=t('energyTotal')
+    this.$('detail-energy').textContent=format(total,'kWh')
+    this.$('detail-today-label').textContent=t('energyToday')
+    this.$('detail-today').textContent=format(today,'kWh')
+    this.$('detail-today-label').hidden=this.$('detail-today').hidden=!config.energy_today_entity
     this.$('current').textContent=format(number(state('current_entity')?.state),unit('current_entity') ?? 'A')
     this.$('voltage').textContent=format(number(state('voltage_entity')?.state),unit('voltage_entity') ?? 'V')
     this.$('measurements').textContent=t('details')

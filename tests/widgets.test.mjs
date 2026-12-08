@@ -17,7 +17,7 @@ test('each catalog entry generates YAML and has a translated title',()=>{
 })
 
 test('meter-only card omits the switch and supports custom name, icon and chart setting',()=>{
-  const yaml=widgetYaml(widgets[0],['','sensor.power','sensor.energy','',''],{
+  const yaml=widgetYaml(widgets[0],['','sensor.power','sensor.energy','','',''],{
     name:'Room: "kitchen"',icon:'mdi:meter-electric-outline',showChart:false,
   })
   assert.match(yaml,/^power_entity: sensor\.power$/m)
@@ -26,8 +26,18 @@ test('meter-only card omits the switch and supports custom name, icon and chart 
   assert.match(yaml,/^icon: "mdi:meter-electric-outline"$/m)
   assert.ok(yaml.includes('name: '+JSON.stringify('Room: "kitchen"')))
   assert.doesNotMatch(yaml,/^entity:|^current_entity:|^voltage_entity:/m)
-  assert.throws(()=>widgetYaml(widgets[0],['light.a','sensor.b','sensor.c','','']),/invalidEntity/)
-  assert.throws(()=>widgetYaml(widgets[0],['','','sensor.c','','']),/invalidEntity/)
+  assert.throws(()=>widgetYaml(widgets[0],['light.a','sensor.b','sensor.c','','','']),/invalidEntity/)
+  assert.throws(()=>widgetYaml(widgets[0],['','','sensor.c','','','']),/invalidEntity/)
+})
+
+test('the daily energy display is optional and requires a separate entity',()=>{
+  const sensors=['','sensor.power','sensor.energy','','','sensor.energy_today']
+  assert.doesNotMatch(widgetYaml(widgets[0]),/^energy_display:/m)
+  const yaml=widgetYaml(widgets[0],sensors,{energyDisplay:'today'})
+  assert.match(yaml,/^energy_entity: sensor\.energy$/m)
+  assert.match(yaml,/^energy_today_entity: sensor\.energy_today$/m)
+  assert.match(yaml,/^energy_display: today$/m)
+  assert.throws(()=>widgetYaml(widgets[0],[...sensors.slice(0,5),''],{energyDisplay:'today'}),/invalidEntity/)
 })
 
 test('the chart starts at HA midnight, including a daylight saving transition',()=>{

@@ -10,7 +10,7 @@ const official = 'https://www.home-assistant.io/dashboards/'
 const installation = 'https://my.home-assistant.io/redirect/supervisor_add_addon_repository/?repository_url='+encodeURIComponent('https://github.com/buuuudzik/HA-Many-Widgets')
 const dialog = $('#widget-dialog')
 const drafts = new Map()
-let socketOptions = {name:'',icon:'',showChart:true}
+let socketOptions = {name:'',icon:'',showChart:true,energyDisplay:'total'}
 let section = 'catalog', query = '', active, statusTimer
 let preference = 'auto'
 try { preference = localStorage.getItem('manywidgets-language') || 'auto' } catch {}
@@ -130,13 +130,14 @@ function resourceHelp() {
 function updateSocketDemo() {
   const card = $('#socket-demo')
   if (!card) return
-  const [entity,power,energy,current,voltage] = widgets[0].entities
+  const [entity,power,energy,current,voltage,energyToday] = widgets[0].entities
   const now=Date.now()/1000
   if (!card.demoHass) {
     const hass={language:language(),states:{
       [entity]:{state:'on'},
       [power]:{state:'126',attributes:{unit_of_measurement:'W'}},
       [energy]:{state:'3.42',attributes:{unit_of_measurement:'kWh'}},
+      [energyToday]:{state:'.28',attributes:{unit_of_measurement:'kWh'}},
       [current]:{state:'.55',attributes:{unit_of_measurement:'A'}},
       [voltage]:{state:'230',attributes:{unit_of_measurement:'V'}},
     },callWS:async ({start_time})=>{
@@ -153,22 +154,29 @@ function updateSocketDemo() {
   }
   const values=drafts.get('socket') || widgets[0].entities
   card.setConfig({entity:values[0]?entity:undefined,power_entity:power,energy_entity:energy,
-    current_entity:values[3]?current:undefined,voltage_entity:values[4]?voltage:undefined,icon:socketOptions.icon.trim(),
+    current_entity:values[3]?current:undefined,voltage_entity:values[4]?voltage:undefined,
+    energy_today_entity:values[5]?energyToday:undefined,energy_display:socketOptions.energyDisplay,icon:socketOptions.icon.trim(),
     name:socketOptions.name.trim() || translate('socket',language()),show_chart:socketOptions.showChart})
   card.hass=card.demoHass
 }
 
 function openWidget(widget) {
   active = widget
-  const values = drafts.get(widget.id) || widget.entities
+  const values = drafts.get(widget.id) || [...widget.entities.slice(0,5),'']
   dialog.innerHTML = `<header><div><h2 id="widget-title">${t(widget.id)}</h2></div>
     <button data-close aria-label="${t('close')}" title="${t('close')}">×</button></header>
     <div class="detail"><section><p class="eyebrow">${t('demo')} · ${t('sample')}</p><manywidgets-socket id="socket-demo"></manywidgets-socket></section>
       <section class="configuration"><label>${t('cardName')}
         <input id="socket-name" value="${escape(socketOptions.name)}" placeholder="${t('socket')}"></label><label>${t('icon')}
-        <input id="socket-icon" value="${escape(socketOptions.icon)}" placeholder="mdi:power-socket-eu" spellcheck="false"></label><div id="entities">${widget.entities.map((entity,index)=>`<label>${t(['socketSwitch','powerSensor','energySensor','currentSensor','voltageSensor'][index])} <code>${entity.split('.')[0]}.*</code>
+        <input id="socket-icon" value="${escape(socketOptions.icon)}" placeholder="mdi:power-socket-eu" spellcheck="false"></label><div id="entities">${widget.entities.map((entity,index)=>`<label>${t(['socketSwitch','powerSensor','energySensor','currentSensor','voltageSensor','energyToday'][index])} <code>${entity.split('.')[0]}.*</code>
         ${widget.optionalEntities?.includes(index)?`<small>${t('optional')}</small>`:''}
         <input name="entity" value="${escape(values[index])}" placeholder="${entity}" spellcheck="false" autocapitalize="off"></label>`).join('')}</div>
+        <label>${t('energyDisplay')}
+          <select id="energy-display">
+            <option value="total">${t('energyTotal')}</option>
+            <option value="today" ${socketOptions.energyDisplay==='today'?'selected':''}>${t('energyToday')}</option>
+          </select>
+        </label>
         <label class="chart-choice"><input type="checkbox" id="socket-chart" ${socketOptions.showChart?'checked':''}> ${t('showChart')}</label>
         <p id="entity-error" role="status" hidden>${t('invalidEntity')}</p>
         <textarea id="yaml" aria-label="YAML" readonly rows="9" spellcheck="false"></textarea>
@@ -184,6 +192,10 @@ function openWidget(widget) {
 
 function updateYaml() {
   const entities = [...dialog.querySelectorAll('[name="entity"]')].map(input=>input.value.trim())
+  const selection=$('#energy-display')
+  selection.options[1].disabled=!entities[5]
+  if (!entities[5]) selection.value='total'
+  socketOptions.energyDisplay=selection.value
   drafts.set(active.id,entities)
   let yaml = ''
   try { yaml = widgetYaml(active,entities,{...socketOptions,icon:socketOptions.icon.trim(),name:socketOptions.name.trim() || translate('socket',language())}) } catch {}
@@ -234,8 +246,8 @@ document.addEventListener('click',event=>{
 })
 document.addEventListener('input',({target})=>{
   if (target.id==='search') { query=target.value; renderCards() }
-  if (['socket-name','socket-icon','socket-chart'].includes(target.id)) {
-    socketOptions = {name:$('#socket-name').value,icon:$('#socket-icon').value,showChart:$('#socket-chart').checked}
+  if (['socket-name','socket-icon','socket-chart','energy-display'].includes(target.id)) {
+    Object.assign(socketOptions,{name:$('#socket-name').value,icon:$('#socket-icon').value,showChart:$('#socket-chart').checked})
     updateYaml()
     updateSocketDemo()
   }
