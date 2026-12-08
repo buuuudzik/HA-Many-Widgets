@@ -9,6 +9,8 @@ A Home Assistant app for finding, previewing, configuring, and copying dashboard
 
 ## English
 
+Each catalog card has an inline preview with sample readings and local chart data. Open **Demo · Configure** for the full card.
+
 1. Use the installation button above, then install and start **ManyWidgets** in the Home Assistant app store.
 2. Open **ManyWidgets** in Home Assistant. Search the catalog, open a demo, and enter your entity IDs.
 3. Select **Install** next to each card you want to use. An administrator account can register the resource directly.
@@ -54,6 +56,8 @@ The dashboard card uses the current Home Assistant session for readings, history
 
 ## Polski
 
+Każda karta w katalogu ma podgląd z przykładowymi odczytami i lokalnymi danymi wykresów. Pełną kartę otworzysz przez **Demo · Konfiguruj**.
+
 Katalog zawiera kartę gniazdka, Monitor energii, Miernik energii mini i Wykres kołowy. W konfiguratorze rozwiń **Testuj YAML**, aby wkleić ustawienia i sprawdzić je na podglądzie. W **Encjach faz** ustawisz sensory L1–L3. Na wykresie kołowym możesz podać nazwy serii, jednostkę i licznik główny. Dodatnia różnica trafia do **Pozostałych**. Domyślny rozmiar gniazdka w sekcjach to 6 kolumn na 2 wiersze. Każda karta ma demo, osobny przycisk instalacji i własny adres zasobu. Jeśli karta była wcześniej instalowana ręcznie, usuń stary zasób przed dodaniem wersji z ManyWidgets.
 
 Użyj przycisku instalacji powyżej, a następnie zainstaluj i uruchom **ManyWidgets** w Home Assistant. W katalogu wyszukaj kartę, sprawdź demo i wpisz encje. Przy własnej karcie pomiarowej administrator klika **Zainstaluj** raz. Potem wybierz **Kopiuj YAML** i wklej go w edytorze dashboardu przez **Dodaj kartę → Ręczna**.
@@ -61,6 +65,8 @@ Użyj przycisku instalacji powyżej, a następnie zainstaluj i uruchom **ManyWid
 Karta pomiarowa pokazuje moc w W oraz wybrany odczyt energii w kWh. Opcjonalna encja energii dzisiaj pozwala pokazać zużycie od początku dnia. W przewijanych szczegółach widać moc, oba skonfigurowane odczyty energii, prąd i napięcie. **×** zamyka panel. Encja `switch.*` jest opcjonalna. Po jej pominięciu ikona w prawym górnym rogu wskazuje licznik i nie steruje zasilaniem. Możesz nadać nazwę, podać ikonę `mdi:` i wyłączyć wykres dzisiejszej mocy. Aktualizacja dodatku podmienia pliki pod tym samym adresem. Po aktualizacji odśwież dashboard. Jeśli zasoby są zarządzane w YAML, dopisz jednorazowo moduł `/local/manywidgets/dashboard.js`.
 
 ## Deutsch
+
+Jede Karte im Katalog zeigt eine Vorschau mit lokalen Beispieldaten. Die vollständige Karte öffnest du über **Demo · Konfigurieren**.
 
 Der Katalog enthält Messsteckdose, Energiemonitor, Energiemesser Mini und Kreisdiagramm. Jede Karte hat eine Demo und eine eigene Ressource.
 
@@ -70,6 +76,8 @@ Die Karte zeigt Leistung in W und wahlweise die Gesamtenergie oder den heutigen 
 
 ## Español
 
+Cada tarjeta del catálogo incluye una vista previa con datos de ejemplo locales. Abre **Demo · Configurar** para ver la tarjeta completa.
+
 El catálogo incluye enchufe con medidor, monitor de energía, medidor mini y gráfico circular. Cada tarjeta tiene una demo y su propio recurso.
 
 Añade ManyWidgets a Home Assistant con el botón de arriba, instala la aplicación e iníciala. Busca una tarjeta, prueba la demo e introduce las entidades. Para el enchufe con medidor selecciona **Instalar** una vez con una cuenta de administrador. Copia el YAML y pégalo en **Añadir tarjeta → Manual**.
@@ -77,6 +85,8 @@ Añade ManyWidgets a Home Assistant con el botón de arriba, instala la aplicaci
 La tarjeta muestra potencia en W y permite elegir la energía total o la del día en kWh. Ambas lecturas configuradas aparecen en los detalles desplazables. El icono de información abre la vista de corriente y tensión y **×** la cierra. El interruptor, el nombre, el icono `mdi:` y el gráfico diario son opcionales. Recarga el panel tras actualizar la aplicación. En configuración YAML, añade el módulo `/local/manywidgets/dashboard.js` una sola vez.
 
 ## Français
+
+Chaque carte du catalogue affiche un aperçu avec des données locales. Ouvrez **Démo · Configurer** pour afficher la carte complète.
 
 Le catalogue propose une prise avec mesure, un suivi énergétique, un compteur mini et un diagramme circulaire. Chaque carte a une démo et sa propre ressource.
 
@@ -86,6 +96,8 @@ La carte affiche la puissance en W et, au choix, l’énergie totale ou celle du
 
 ## Italiano
 
+Ogni scheda del catalogo mostra un’anteprima con dati di esempio locali. Apri **Demo · Configura** per vedere la scheda completa.
+
 Il catalogo include presa con misurazione, monitor energia, misuratore mini e grafico a torta. Ogni scheda ha una demo e una propria risorsa.
 
 Aggiungi ManyWidgets a Home Assistant con il pulsante in alto, installa l’app e avviala. Cerca una scheda, prova la demo e inserisci le entità. Per la presa con misurazione seleziona **Installa** una volta da amministratore. Copia lo YAML e incollalo in **Aggiungi scheda → Manuale**.
@@ -93,6 +105,8 @@ Aggiungi ManyWidgets a Home Assistant con il pulsante in alto, installa l’app 
 La scheda mostra la potenza in W e, a scelta, l’energia totale o quella di oggi in kWh. Entrambe le letture configurate appaiono nei dettagli scorrevoli. L’icona delle informazioni apre la vista di corrente e tensione, **×** la chiude. Interruttore, nome, icona `mdi:` e grafico giornaliero sono facoltativi. Ricarica il dashboard dopo gli aggiornamenti. Per le risorse YAML, aggiungi il modulo `/local/manywidgets/dashboard.js` una sola volta.
 
 ## Português
+
+Cada cartão do catálogo inclui uma pré-visualização com dados de exemplo locais. Abra **Demo · Configurar** para ver o cartão completo.
 
 O catálogo inclui tomada com medição, monitor de energia, medidor mini e gráfico circular. Cada cartão tem uma demo e o seu próprio recurso.
 

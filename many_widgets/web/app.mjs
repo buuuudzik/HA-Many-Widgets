@@ -39,10 +39,23 @@ function renderCards() {
   $('#results').innerHTML = visible.map(widget=>`<article class="card">
     <div class="card-body"><div class="card-label"><code>${widget.type}</code></div>
     <h2>${t(widget.id)}</h2>
+    <div class="catalog-demo" role="group" aria-label="${t('sample')}" data-catalog-demo="${widget.id}"></div>
     <div class="card-actions"><button data-open="${widget.id}">${t('demo')} · ${t('configure')}</button>
       <button class="primary" data-copy="${widget.id}">${t('copy')}</button>
       ${installButton(widget)}</div></div>
   </article>`).join('') || `<p class="empty" role="status">${t('empty')}</p>`
+  for (const widget of visible) {
+    const host = document.querySelector(`[data-catalog-demo="${widget.id}"]`)
+    if (widget.id==='socket') {
+      const card = document.createElement('manywidgets-socket')
+      setSocketDemo(card,{name:translate(widget.id,language()),show_chart:true})
+      host.replaceChildren(card)
+    } else {
+      void mountImportedDemo(widget,host,true).catch(()=>{
+        if (host.isConnected) host.textContent=translate('demoUnavailable',language())
+      })
+    }
+  }
   $('#count').textContent = new Intl.NumberFormat(language()).format(visible.length)+' / '+widgets.length
 }
 
@@ -134,9 +147,7 @@ function resourceHelp(widget) {
     ${installButton(widget)} <button data-resource="${widget.id}">${t('copyResource')}</button></section>`
 }
 
-function updateSocketDemo() {
-  const card = $('#socket-demo')
-  if (!card) return
+function setSocketDemo(card,config) {
   const [entity,power,energy,current,voltage,energyToday] = widgets[0].entities
   const now=Date.now()/1000
   if (!card.demoHass) {
@@ -159,18 +170,30 @@ function updateSocketDemo() {
     }}
     card.demoHass=hass
   }
-  const values=drafts.get('socket') || widgets[0].entities
-  card.setConfig({entity:values[0]?entity:undefined,power_entity:power,energy_entity:energy,
-    current_entity:values[3]?current:undefined,voltage_entity:values[4]?voltage:undefined,
-    energy_today_entity:values[5]?energyToday:undefined,energy_display:socketOptions.energyDisplay,icon:socketOptions.icon.trim(),
-    name:socketOptions.name.trim() || translate('socket',language()),show_chart:socketOptions.showChart})
+  card.setConfig({entity,power_entity:power,energy_entity:energy,current_entity:current,
+    voltage_entity:voltage,energy_today_entity:energyToday,...config})
   card.hass=card.demoHass
 }
 
+function updateSocketDemo() {
+  const card = $('#socket-demo')
+  if (!card) return
+  const values=drafts.get('socket') || widgets[0].entities
+  const [entity,,,current,voltage,energyToday] = widgets[0].entities
+  setSocketDemo(card,{entity:values[0]?entity:undefined,current_entity:values[3]?current:undefined,
+    voltage_entity:values[4]?voltage:undefined,energy_today_entity:values[5]?energyToday:undefined,
+    energy_display:socketOptions.energyDisplay,icon:socketOptions.icon.trim(),
+    name:socketOptions.name.trim() || translate('socket',language()),show_chart:socketOptions.showChart})
+}
+
 async function showImportedDemo(widget) {
-  await import('./bundled/'+widget.id+'.js')
   const host=dialog.querySelector('[data-imported-demo]')
-  if (!host || active!==widget || !dialog.open) return
+  if (host) await mountImportedDemo(widget,host)
+}
+
+async function mountImportedDemo(widget,host,compact=false) {
+  await import('./bundled/'+widget.id+'.js')
+  if (!host.isConnected || (!compact && (active!==widget || !dialog.open))) return
   const types={
     'energy-monitor':['W','kWh','°C','kWh'],
     'energy-mini':['W','kWh','V','A'],
@@ -183,7 +206,7 @@ async function showImportedDemo(widget) {
   }
   const states=Object.fromEntries(widget.entities.map((id,index)=>[id,
     {state:String(readings[widget.id][index]),attributes:{unit_of_measurement:types[widget.id][index]}}]))
-  if (widget.id==='energy-monitor') {
+  if (widget.id==='energy-monitor' && !compact) {
     for (let phase=1;phase<=3;phase++) {
       for (const [key,value,unit] of [
         ['voltage',230,'V'],['current',2.1,'A'],['power_factor',.97,''],['power_active',480,'W'],
@@ -194,17 +217,19 @@ async function showImportedDemo(widget) {
   }
   const now=Date.now()
   const card=document.createElement(widget.id)
+  card.catalogPreview=compact
   card.hass={language:language(),config:{time_zone:Intl.DateTimeFormat().resolvedOptions().timeZone},states,
     callApi:async ()=>Object.entries(states).filter(([,state])=>state.attributes.unit_of_measurement==='W')
       .map(([entity_id,state])=>[.5,.9,.7,1].map((factor,index)=>({...state,entity_id,state:String(Number(state.state)*factor),
         last_changed:new Date(now-(3-index)*3600000).toISOString()}))),
     callWS:async ({statistic_ids,start_time})=>Object.fromEntries(statistic_ids.map(id=>
-      [id,Array.from({length:7},(_,i)=>({start:Date.parse(start_time)+i*86400000,change:1+i*.35}))])),
+      [id,widget.id==='energy-mini' ? [{start:Date.parse(start_time),change:1.75}] :
+        Array.from({length:7},(_,i)=>({start:Date.parse(start_time)+i*86400000,change:1+i*.35}))])),
   }
   const config={title:translate(widget.id,language())}
   if (widget.id==='nice-pie-chart') {
-    const {unit='kWh',seriesNames=[]}=configOptions(widget)
-    const values=drafts.get(widget.id) || widget.entities
+    const {unit='kWh',seriesNames=[]}=compact ? {} : configOptions(widget)
+    const values=(compact ? null : drafts.get(widget.id)) || widget.entities
     const sum=values[3] ? widget.entities[3] : undefined
     Object.assign(config,{unit:unit?' '+unit:'',decimal_places:1,sum,
       entities:widget.entities.slice(0,3).flatMap((entity,i)=>values[i]?[{entity,name:seriesNames[i] || translate('series'+(i+1),language())}]:[])})

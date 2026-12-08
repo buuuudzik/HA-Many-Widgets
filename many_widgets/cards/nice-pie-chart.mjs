@@ -130,7 +130,7 @@ class NicePieChart extends LitElement {
         <div class="card">
           <div class="title">${this.config.title || "Nice Pie Chart"}</div>
 
-          <svg width="${size}" height="${size}" viewBox="0 0 ${size} ${size}">
+          <svg width="${this.catalogPreview ? 106 : size}" height="${this.catalogPreview ? 106 : size}" viewBox="0 0 ${size} ${size}">
             ${pieElements.map((item, index) => {
               const { value } = item;
               if (value <= 0 || total <= 0) return null;

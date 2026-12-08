@@ -154,7 +154,7 @@ function chartPath(points, x, y) {
 
 class EnergyMonitor extends LitElement {
   static get properties() {
-    return { hass: {}, config: {}, page: {}, period: {}, chartType: {}, powerHistory: {}, energyHistory: {},
+    return { hass: {}, config: {}, catalogPreview: {}, page: {}, period: {}, chartType: {}, powerHistory: {}, energyHistory: {},
       powerError: {}, energyError: {}, loadingPower: {}, loadingEnergy: {} };
   }
   constructor() {
@@ -175,7 +175,7 @@ class EnergyMonitor extends LitElement {
   getGridOptions() { return { columns: "full", min_columns: 6, rows: "auto" }; }
   connectedCallback() {
     super.connectedCallback();
-    this._timer = window.setInterval(() => this.refresh(), 60000);
+    if (!this.catalogPreview) this._timer = window.setInterval(() => this.refresh(), 60000);
     this.refresh();
   }
   disconnectedCallback() {
@@ -221,7 +221,8 @@ class EnergyMonitor extends LitElement {
     if (this.loadingPower || this.loadingEnergy || (!force && Date.now() < this._nextRefresh)) return;
     const request = ++this._request, now = Date.now(), states = this.hass.states;
     this._nextRefresh = now + REFRESH_INTERVAL;
-    this.loadingPower = this.loadingEnergy = true;
+    this.loadingPower = true;
+    this.loadingEnergy = !this.catalogPreview;
     this.powerError = this.energyError = "";
     const from = now - 4 * 3600000;
     const path = `history/period/${encodeURIComponent(new Date(from).toISOString())}` +
@@ -242,7 +243,7 @@ class EnergyMonitor extends LitElement {
         if (request === this._request) { this.powerHistory = null; this.powerError = `Nie udało się pobrać historii mocy: ${error.message || String(error)}`; }
       } finally { if (request === this._request) this.loadingPower = false; }
     })();
-    const energy = (async () => {
+    const energy = this.catalogPreview ? Promise.resolve() : (async () => {
       try {
         const response = await this.hass.callWS({
           type: "recorder/statistics_during_period", start_time: new Date(range.start).toISOString(),
@@ -337,6 +338,16 @@ class EnergyMonitor extends LitElement {
     let zone;
     try { zone = this.timeZone; new Intl.DateTimeFormat("pl-PL", { timeZone: zone }).format(); }
     catch (error) { return html`<ha-card class="${themeClass}"><section class="error">${error.message || String(error)}</section></ha-card>`; }
+    if (this.catalogPreview) return html`<ha-card class="${themeClass} catalog-preview">
+      <header><div class="title"><ha-icon icon="mdi:lightning-bolt-outline"></ha-icon>
+        <strong>${this.config.title || "Monitor energii"}</strong></div></header>
+      <section>
+        <div class="hero"><span>Moc chwilowa · suma faz</span><div><strong>${power.value}</strong> ${power.unit}</div></div>
+        <div class="summary"><div><span>Licznik energii</span><strong>${format(this.value(e.energy, "kWh"), 1)} <small>kWh</small></strong></div>
+          <div><span>Temperatura</span><strong>${format(this.value(e.temperature, "°C"), 1)} <small>°C</small></strong></div></div>
+        ${this.powerHistory ? this.chart(this.powerHistory, "power", zone) : ""}
+      </section>
+    </ha-card>`;
     const periodLabel = this.energyHistory ? new Intl.DateTimeFormat("pl-PL", { timeZone: zone, month: "long", year: "numeric" })
       .format(new Date(this.energyHistory.start)) : "";
     return html`<ha-card class="${themeClass}">
@@ -409,6 +420,7 @@ class EnergyMonitor extends LitElement {
         --energy-line-l2: #ffc078; --energy-line-l3: #ff8cc4;
       }
       header { display: flex; justify-content: space-between; align-items: center; padding: 18px 22px 10px; }
+      .catalog-preview header, .catalog-preview section { padding:10px 12px; }
       .title { display: flex; align-items: center; gap: 7px; font-size: 15px; }
       .title ha-icon { color: #007c63; --mdc-icon-size: 20px; }
       button, select { font: inherit; color: inherit; cursor: pointer; }

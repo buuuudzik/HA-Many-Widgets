@@ -40,8 +40,11 @@ main { padding-block: 2.3rem 3rem; }
 .results { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,16rem),1fr)); gap:.8rem; margin-top:1rem; }
 .card,.panel { background: var(--paper); border: 1px solid var(--line); border-radius: .9rem; box-shadow: var(--shadow); }
 .card { padding: .65rem; display: flex; flex-direction: column; min-width: 0; }
-.card-body { display: grid; gap: .55rem; padding: .7rem .25rem .25rem; flex: 1; grid-template-rows: auto 1fr auto; }
+.card-body { display: grid; gap: .55rem; padding: .7rem .25rem .25rem; flex: 1; grid-template-rows: auto auto 1fr auto; }
 .card-label { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .25rem; color: var(--muted); font-size: .78rem; }
+.catalog-demo { min-width:0; align-self:stretch; padding:.45rem; border:1px solid var(--line); border-radius:.65rem; background:var(--bg); }
+.catalog-demo > * { display:block; min-width:0; --ha-card-background:var(--paper); --primary-text-color:var(--ink); --secondary-text-color:var(--muted); }
+.catalog-demo manywidgets-socket { height:120px; }
 .card-actions { margin-top: .25rem; }
 .panel { padding: 1.2rem; max-width: 46rem; }
 .panel p { margin-block: .8rem; }
