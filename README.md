@@ -1,6 +1,6 @@
 # ManyWidgets
 
-A Home Assistant app for finding, previewing, configuring, and copying dashboard cards. The catalog currently includes one compact power socket card with an interactive sample-data demo.
+A Home Assistant app for finding, previewing, configuring, and copying dashboard cards. The catalog includes Power Socket, Energy Monitor, Energy Mini, and Nice Pie Chart. Each card has a demo with sample data.
 
 [![Add ManyWidgets to Home Assistant](https://my.home-assistant.io/badges/supervisor_add_addon_repository.svg)](https://my.home-assistant.io/redirect/supervisor_add_addon_repository/?repository_url=https%3A%2F%2Fgithub.com%2Fbuuuudzik%2FHA-Many-Widgets)
 [![Buy me a coffee](https://img.shields.io/badge/Buy%20me%20a%20coffee-FFDD00?style=for-the-badge&logo=buymeacoffee&logoColor=black)](https://buymeacoffee.com/buuuudzik)
@@ -10,8 +10,8 @@ A Home Assistant app for finding, previewing, configuring, and copying dashboard
 ## English
 
 1. Use the installation button above, then install and start **ManyWidgets** in the Home Assistant app store.
-2. Open **ManyWidgets** in Home Assistant. Search or filter the catalog, open a demo, and enter your entity IDs.
-3. For **Power socket**, select **Install** from an administrator account to register its dashboard resource.
+2. Open **ManyWidgets** in Home Assistant. Search the catalog, open a demo, and enter your entity IDs.
+3. Select **Install** next to each card you want to use. An administrator account can register the resource directly.
 4. In the dashboard editor, select **Add card → Manual**, paste the YAML, and save.
 
 Power socket shows live power in W and your choice of total or today’s energy in kWh, with an optional chart at the bottom. The information icon opens a scrollable panel with live power, both configured energy readings, current, and voltage. Press **×** to close it. If a switch entity is configured, the top-right button shows its icon and On/Off state and lets you switch the socket. You can set a title, an icon such as `mdi:meter-electric-outline`, and whether to show the power chart since midnight in the Home Assistant timezone. The chart uses Recorder history for the power sensor.
@@ -29,9 +29,21 @@ Power socket shows live power in W and your choice of total or today’s energy 
 
 If resources are managed in YAML or the install button is unavailable, register `/local/manywidgets/dashboard.js` once as a JavaScript module in dashboard resources. If this is the first time Home Assistant has a `www` directory, restart Home Assistant. ManyWidgets installs new card files when the app starts after an update. Reload the dashboard to load them under the same resource URL. **Uninstall** unregisters the custom card resource. Existing cards stay in dashboard configuration and load again if you reinstall the resource.
 
+### More cards
+
+| Card | Configuration |
+| --- | --- |
+| Energy Monitor | Live power, meter readings, temperature and phase measurements. Set `entities.power`, `energy`, `temperature`, and `total_energy`. You can override L1–L3 through `entities.phases`. The power and energy charts use Recorder history and statistics. |
+| Energy Mini | Live power, energy, voltage and current from `entities`. Optionally add three `phases` and `price_per_kwh` with `currency` for estimated costs. |
+| Nice Pie Chart | Compare numeric entities in `entities`, optionally with display names, a `unit`, `decimal_places`, and a `sum` value or entity. |
+
+For YAML-managed resources use the URL shown for each card in ManyWidgets. If a standalone copy of one of these cards is already registered, remove its old resource before installing the ManyWidgets copy. Both versions use the same card type.
+
 The dashboard card uses the current Home Assistant session for readings, history, and switching. The ManyWidgets app serves the catalog and copies static card assets. It does not proxy entity operations.
 
 ## Polski
+
+Katalog zawiera kartę gniazdka, Monitor energii, Miernik energii mini i Wykres kołowy. Każda karta ma demo, osobny przycisk instalacji i własny adres zasobu. Jeśli karta była wcześniej instalowana ręcznie, usuń stary zasób przed dodaniem wersji z ManyWidgets.
 
 Użyj przycisku instalacji powyżej, a następnie zainstaluj i uruchom **ManyWidgets** w Home Assistant. W katalogu wyszukaj kartę, sprawdź demo i wpisz encje. Przy własnej karcie pomiarowej administrator klika **Zainstaluj** raz. Potem wybierz **Kopiuj YAML** i wklej go w edytorze dashboardu przez **Dodaj kartę → Ręczna**.
 
@@ -39,11 +51,15 @@ Karta pomiarowa pokazuje moc w W oraz wybrany odczyt energii w kWh. Opcjonalna e
 
 ## Deutsch
 
+Der Katalog enthält Messsteckdose, Energiemonitor, Energiemesser Mini und Kreisdiagramm. Jede Karte hat eine Demo und eine eigene Ressource.
+
 ManyWidgets über die Schaltfläche oben zum Home-Assistant-App-Store hinzufügen, installieren und starten. Im Katalog eine Karte suchen, die Demo öffnen und Entitäten eintragen. Für die Messsteckdose einmal als Administrator **Installieren** wählen. Dann das YAML kopieren und über **Karte hinzufügen → Manuell** einfügen.
 
 Die Karte zeigt Leistung in W und wahlweise die Gesamtenergie oder den heutigen Verbrauch in kWh. Beide konfigurierten Energiewerte stehen in den scrollbaren Details. Das Info-Symbol öffnet die Ansicht für Strom und Spannung, **×** schließt sie. Schalter, Name, `mdi:`-Symbol und Tagesdiagramm sind optional. Nach App-Updates das Dashboard neu laden. Bei YAML-Ressourcen das Modul `/local/manywidgets/dashboard.js` einmal hinzufügen.
 
 ## Español
+
+El catálogo incluye enchufe con medidor, monitor de energía, medidor mini y gráfico circular. Cada tarjeta tiene una demo y su propio recurso.
 
 Añade ManyWidgets a Home Assistant con el botón de arriba, instala la aplicación e iníciala. Busca una tarjeta, prueba la demo e introduce las entidades. Para el enchufe con medidor selecciona **Instalar** una vez con una cuenta de administrador. Copia el YAML y pégalo en **Añadir tarjeta → Manual**.
 
@@ -51,17 +67,23 @@ La tarjeta muestra potencia en W y permite elegir la energía total o la del dí
 
 ## Français
 
+Le catalogue propose une prise avec mesure, un suivi énergétique, un compteur mini et un diagramme circulaire. Chaque carte a une démo et sa propre ressource.
+
 Ajoutez ManyWidgets à Home Assistant avec le bouton ci-dessus, installez l’application et démarrez-la. Recherchez une carte, essayez la démo et renseignez les entités. Pour la prise avec mesure, cliquez une fois sur **Installer** avec un compte administrateur. Copiez le YAML dans **Ajouter une carte → Manuel**.
 
 La carte affiche la puissance en W et, au choix, l’énergie totale ou celle du jour en kWh. Les deux valeurs configurées figurent dans les détails défilants. L’icône d’information ouvre la vue du courant et de la tension, et **×** la ferme. L’interrupteur, le nom, l’icône `mdi:` et le graphique du jour sont facultatifs. Rechargez le tableau de bord après une mise à jour. Pour les ressources YAML, ajoutez le module `/local/manywidgets/dashboard.js` une seule fois.
 
 ## Italiano
 
+Il catalogo include presa con misurazione, monitor energia, misuratore mini e grafico a torta. Ogni scheda ha una demo e una propria risorsa.
+
 Aggiungi ManyWidgets a Home Assistant con il pulsante in alto, installa l’app e avviala. Cerca una scheda, prova la demo e inserisci le entità. Per la presa con misurazione seleziona **Installa** una volta da amministratore. Copia lo YAML e incollalo in **Aggiungi scheda → Manuale**.
 
 La scheda mostra la potenza in W e, a scelta, l’energia totale o quella di oggi in kWh. Entrambe le letture configurate appaiono nei dettagli scorrevoli. L’icona delle informazioni apre la vista di corrente e tensione, **×** la chiude. Interruttore, nome, icona `mdi:` e grafico giornaliero sono facoltativi. Ricarica il dashboard dopo gli aggiornamenti. Per le risorse YAML, aggiungi il modulo `/local/manywidgets/dashboard.js` una sola volta.
 
 ## Português
+
+O catálogo inclui tomada com medição, monitor de energia, medidor mini e gráfico circular. Cada cartão tem uma demo e o seu próprio recurso.
 
 Use o botão acima para adicionar ManyWidgets ao Home Assistant, instale a aplicação e inicie-a. Pesquise um cartão, experimente a demo e introduza as entidades. Para a tomada com medição, escolha **Instalar** uma vez com uma conta de administrador. Copie o YAML e cole em **Adicionar cartão → Manual**.
 

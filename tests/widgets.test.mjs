@@ -1,6 +1,6 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
-import {widgets,widgetYaml} from '../many_widgets/web/catalog.mjs'
+import {resourceFor,widgets,widgetYaml} from '../many_widgets/web/catalog.mjs'
 import {languages,resolveLanguage,translate} from '../many_widgets/web/locale.mjs'
 
 globalThis.HTMLElement = class {}
@@ -16,6 +16,12 @@ test('each catalog entry generates YAML and has a translated title',()=>{
   assert.equal(resolveLanguage('ja'),'en')
 })
 
+test('imported cards keep independent resources and preserve the original socket URL',()=>{
+  assert.deepEqual(widgets.map(resourceFor),[
+    '/local/manywidgets/dashboard.js','/local/manywidgets/energy-monitor.js',
+    '/local/manywidgets/energy-mini.js','/local/manywidgets/nice-pie-chart.js',
+  ])
+})
 test('meter-only card omits the switch and supports custom name, icon and chart setting',()=>{
   const yaml=widgetYaml(widgets[0],['','sensor.power','sensor.energy','','',''],{
     name:'Room: "kitchen"',icon:'mdi:meter-electric-outline',showChart:false,

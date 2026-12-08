@@ -1,15 +1,28 @@
 import {createServer} from 'node:http'
-import {mkdir,readFile,rename,writeFile} from 'node:fs/promises'
+import {mkdir,readdir,readFile,rename,writeFile} from 'node:fs/promises'
 import {createHash,randomUUID} from 'node:crypto'
 import {join} from 'node:path'
 
+const bundleDirectory = new URL('web/bundled/',import.meta.url)
+const bundledFiles = await readdir(bundleDirectory)
+const bundled = new Map(await Promise.all(bundledFiles.map(async name=>
+  [name,await readFile(new URL(name,bundleDirectory))])))
+const dashboardEntries = {
+  'dashboard.js':'socket-card.js',
+  'energy-monitor.js':'energy-monitor.js',
+  'energy-mini.js':'energy-mini.js',
+  'nice-pie-chart.js':'nice-pie-chart.js',
+}
+
 async function installDashboardAssets(root) {
   const path = join(root,'www','manywidgets')
-  const sources = ['socket-card.mjs','locale.mjs']
-  const content = await Promise.all(sources.map(async name=>
-    (await readFile(new URL('web/'+name,import.meta.url),'utf8')).replace("'./locale.mjs'","'./locale.js'")))
+  const content = new Map(bundled)
+  for (const name of ['socket-card','locale']) {
+    const source = await readFile(new URL('web/'+name+'.mjs',import.meta.url),'utf8')
+    content.set(name+'.js',source.replace("'./locale.mjs'","'./locale.js'"))
+  }
   const hash = createHash('sha256')
-  for (const file of content) hash.update(file)
+  for (const name of [...content.keys()].sort()) hash.update(name).update(content.get(name))
   const version = hash.digest('hex').slice(0,16)
   const destination = join(path,version)
   await mkdir(destination,{recursive:true})
@@ -18,13 +31,14 @@ async function installDashboardAssets(root) {
     await writeFile(temporary,body)
     await rename(temporary,target)
   }
-  await Promise.all(sources.map((name,index)=>atomic(join(destination,name.replace(/\.mjs$/,'.js')),content[index])))
+  await Promise.all([...content].map(([name,body])=>atomic(join(destination,name),body)))
+  const loader = await readFile(new URL('dashboard-loader.js',import.meta.url),'utf8')
+  await Promise.all(Object.entries(dashboardEntries).map(([name,entry])=>
+    atomic(join(path,name),loader.replace('CARD_ENTRY',entry))))
   await atomic(join(path,'version.json'), JSON.stringify({version}))
-  await atomic(join(path,'dashboard.js'), await readFile(new URL('dashboard-loader.js',import.meta.url)))
 }
 
 if (process.env.MANY_WIDGETS_CONFIG) await installDashboardAssets(process.env.MANY_WIDGETS_CONFIG)
-
 
 const assets = new Map([
   ['', ['index.html', 'text/html']], ['index.html', ['index.html', 'text/html']],
@@ -33,6 +47,10 @@ const assets = new Map([
 ])
 const files = new Map(await Promise.all([...assets].map(async ([route, [name, mime]]) =>
   [route, {mime, body: await readFile(new URL('web/'+name, import.meta.url))}])))
+
+for (const [name,body] of bundled) {
+  if (name.endsWith('.js')) files.set('bundled/'+name,{body,mime:'text/javascript'})
+}
 
 createServer((request, response) => {
   const reply = (status, headers = {}, body = '') => {

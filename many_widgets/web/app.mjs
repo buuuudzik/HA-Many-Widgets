@@ -1,4 +1,4 @@
-import {dashboardResource, widgets, widgetYaml} from './catalog.mjs'
+import {resourceFor, widgets, widgetYaml} from './catalog.mjs'
 import {languages, resolveLanguage, translate} from './locale.mjs'
 
 import './socket-card.mjs'
@@ -10,6 +10,7 @@ const official = 'https://www.home-assistant.io/dashboards/'
 const installation = 'https://my.home-assistant.io/redirect/supervisor_add_addon_repository/?repository_url='+encodeURIComponent('https://github.com/buuuudzik/HA-Many-Widgets')
 const dialog = $('#widget-dialog')
 const drafts = new Map()
+const names = new Map()
 let socketOptions = {name:'',icon:'',showChart:true,energyDisplay:'total'}
 let section = 'catalog', query = '', active, statusTimer
 let preference = 'auto'
@@ -38,7 +39,7 @@ function renderCards() {
     <h2>${t(widget.id)}</h2>
     <div class="card-actions"><button data-open="${widget.id}">${t('demo')} · ${t('configure')}</button>
       <button class="primary" data-copy="${widget.id}">${t('copy')}</button>
-      ${installButton()}</div></div>
+      ${installButton(widget)}</div></div>
   </article>`).join('') || `<p class="empty" role="status">${t('empty')}</p>`
   $('#count').textContent = new Intl.NumberFormat(language()).format(visible.length)+' / '+widgets.length
 }
@@ -57,7 +58,7 @@ function render() {
   } else if (section==='guide') {
     view.innerHTML = `<div class="heading"><h1>${t('guide')}</h1></div>
       <section class="panel"><h2>${t('install')}</h2><ol><li>${t('step1')}</li><li>${t('step2')}</li></ol>
-      <p>${t('permissions')}</p>${resourceHelp()}
+      <p>${t('permissions')}</p>${widgets.map(widget=>resourceHelp(widget)).join('')}
       <div class="detail-actions"><a class="support-link" href="${installation}" target="_blank" rel="noopener">${t('addToHA')} ↗</a>
       <a class="support-link coffee" href="https://buymeacoffee.com/buuuudzik" target="_blank" rel="noopener">☕ Buy me a coffee</a>
       <a href="${official}cards/" target="_blank" rel="noopener">Home Assistant ↗</a></div></section>`
@@ -69,21 +70,23 @@ function render() {
 }
 
 let resourceStatus = 'resourceHelp'
-let registeredResource
+let registeredResources = []
 let registration
 let resourceChecked = false
 
 function syncResourceControls() {
   for (const element of document.querySelectorAll('[data-resource-status]')) {
-    element.textContent=translate(resourceStatus,language())
+    element.textContent=translate(resourceStatus==='resourceReady' && installed(element.dataset.resourceStatus)?'resourceReady':'resourceHelp',language())
   }
   for (const button of document.querySelectorAll('[data-install-widget]')) {
-    button.textContent=translate(registeredResource?'uninstall':'installWidget',language())
+    button.textContent=translate(installed(button.dataset.installWidget)?'uninstall':'installWidget',language())
     button.disabled=Boolean(registration) || !resourceChecked
   }
 }
 
-function manageResource(action='check') {
+const installed = id => registeredResources.find(item=>item.type==='module' &&
+  item.url===resourceFor(widgets.find(widget=>widget.id===id)))
+function manageResource(action='check',id) {
   if (registration) return registration
   const hass=homeAssistant()
   if (!hass?.user?.is_admin || typeof hass.callWS!=='function') {
@@ -94,37 +97,39 @@ function manageResource(action='check') {
     const resources=await hass.callWS({type:'lovelace/resources'})
     resourceChecked=Array.isArray(resources)
     if (!resourceChecked) throw new Error('Unreadable resource list')
-    const installed=resources.find(item=>item.url===dashboardResource && item.type==='module')
-    registeredResource=installed
-    if (action==='remove' && installed) {
+    registeredResources=resources
+    if (action==='check') return
+    const dashboardResource=resourceFor(widgets.find(widget=>widget.id===id))
+    const entry=installed(id)
+    if (action==='remove' && entry) {
       if (!confirm(translate('uninstallPrompt',language()))) return
-      await hass.callWS({type:'lovelace/resources/delete',resource_id:installed.id})
-      registeredResource=undefined
+      await hass.callWS({type:'lovelace/resources/delete',resource_id:entry.id})
+      registeredResources=resources.filter(item=>item.id!==entry.id)
     }
-    if (action==='install' && !installed) {
+    if (action==='install' && !entry) {
       const assets=await fetch('/local/manywidgets/version.json',{cache:'no-store'})
       if (!assets.ok || !/^[a-f0-9]{16}$/.test((await assets.json()).version)) throw new Error('Missing installed assets')
       if (resources.some(item=>item.url===dashboardResource)) throw new Error('Unexpected resource type')
-      registeredResource=await hass.callWS({type:'lovelace/resources/create',url:dashboardResource,res_type:'module'})
+      registeredResources=[...resources,await hass.callWS({type:'lovelace/resources/create',url:dashboardResource,res_type:'module'})]
     }
   }
   registration=(navigator.locks ? navigator.locks.request('manywidgets-resource',change) : change())
-    .then(()=>{resourceChecked=true;resourceStatus=registeredResource?'resourceReady':'resourceHelp'},
+    .then(()=>{resourceChecked=true;resourceStatus='resourceReady'},
       ()=>{resourceStatus='resourceHelp'})
     .finally(()=>{registration=undefined;syncResourceControls()})
   syncResourceControls()
   return registration
 }
 
-function installButton() {
-  return homeAssistant()?.user?.is_admin ? `<button data-install-widget ${!resourceChecked || registration?'disabled':''}>
-    ${t(registeredResource?'uninstall':'installWidget')}</button>` : ''
+function installButton(widget) {
+  return homeAssistant()?.user?.is_admin ? `<button data-install-widget="${widget.id}" ${!resourceChecked || registration?'disabled':''}>
+    ${t(installed(widget.id)?'uninstall':'installWidget')}</button>` : ''
 }
 
-function resourceHelp() {
-  return `<section class="resource-help"><p data-resource-status role="status">${t(resourceStatus)}</p>
-    <input id="resource-url" readonly value="${dashboardResource}" aria-label="${t('resource')}">
-    ${installButton()} <button data-resource>${t('copyResource')}</button></section>`
+function resourceHelp(widget) {
+  return `<section class="resource-help"><p data-resource-status="${widget.id}" role="status">${t(installed(widget.id)?'resourceReady':'resourceHelp')}</p>
+    <input readonly value="${resourceFor(widget)}" aria-label="${t('resource')}">
+    ${installButton(widget)} <button data-resource="${widget.id}">${t('copyResource')}</button></section>`
 }
 
 function updateSocketDemo() {
@@ -160,45 +165,98 @@ function updateSocketDemo() {
   card.hass=card.demoHass
 }
 
+async function showImportedDemo(widget) {
+  await import('./bundled/'+widget.id+'.js')
+  const host=dialog.querySelector('[data-imported-demo]')
+  if (!host || active!==widget || !dialog.open) return
+  const types={
+    'energy-monitor':['W','kWh','°C','kWh'],
+    'energy-mini':['W','kWh','V','A'],
+    'nice-pie-chart':['kWh','kWh','kWh'],
+  }
+  const readings={
+    'energy-monitor':[1430,3421.5,26,3421.5],
+    'energy-mini':[580,264.5,231.5,2.51],
+    'nice-pie-chart':[3.2,1.8,5.1],
+  }
+  const states=Object.fromEntries(widget.entities.map((id,index)=>[id,
+    {state:String(readings[widget.id][index]),attributes:{unit_of_measurement:types[widget.id][index]}}]))
+  if (widget.id==='energy-monitor') {
+    for (let phase=1;phase<=3;phase++) {
+      for (const [key,value,unit] of [
+        ['voltage',230,'V'],['current',2.1,'A'],['power_factor',.97,''],['power_active',480,'W'],
+        ['power_reactive',44,'var'],['power_apparent',487,'VA'],
+        ['total_forward_active_energy',1120,'kWh'],['total_forward_reactive_energy',12,'kvarh'],
+      ]) states['sensor.meter_'+key+'_phase_'+phase]={state:String(value),attributes:{unit_of_measurement:unit}}
+    }
+  }
+  const now=Date.now()
+  const card=document.createElement(widget.id)
+  card.hass={language:language(),config:{time_zone:Intl.DateTimeFormat().resolvedOptions().timeZone},states,
+    callApi:async ()=>Object.entries(states).filter(([,state])=>state.attributes.unit_of_measurement==='W')
+      .map(([entity_id,state])=>[.5,.9,.7,1].map((factor,index)=>({...state,entity_id,state:String(Number(state.state)*factor),
+        last_changed:new Date(now-(3-index)*3600000).toISOString()}))),
+    callWS:async ({statistic_ids,start_time})=>Object.fromEntries(statistic_ids.map(id=>
+      [id,Array.from({length:7},(_,i)=>({start:Date.parse(start_time)+i*86400000,change:1+i*.35}))])),
+  }
+  const config={title:translate(widget.id,language())}
+  if (widget.id==='nice-pie-chart') Object.assign(config,{unit:' kWh',decimal_places:1,
+    entities:widget.entities.map((entity,i)=>({entity,name:translate('series'+(i+1),language())}))})
+  card.setConfig(config)
+  host.replaceChildren(card)
+}
+
 function openWidget(widget) {
   active = widget
-  const values = drafts.get(widget.id) || [...widget.entities.slice(0,5),'']
+  const socket=widget.id==='socket'
+  const values = drafts.get(widget.id) || (socket?[...widget.entities.slice(0,5),'']:widget.entities)
   dialog.innerHTML = `<header><div><h2 id="widget-title">${t(widget.id)}</h2></div>
     <button data-close aria-label="${t('close')}" title="${t('close')}">×</button></header>
-    <div class="detail"><section><p class="eyebrow">${t('demo')} · ${t('sample')}</p><manywidgets-socket id="socket-demo"></manywidgets-socket></section>
+    <div class="detail"><section><p class="eyebrow">${t('demo')} · ${t('sample')}</p>${socket?'<manywidgets-socket id="socket-demo"></manywidgets-socket>':'<div data-imported-demo></div>'}</section>
       <section class="configuration"><label>${t('cardName')}
-        <input id="socket-name" value="${escape(socketOptions.name)}" placeholder="${t('socket')}"></label><label>${t('icon')}
-        <input id="socket-icon" value="${escape(socketOptions.icon)}" placeholder="mdi:power-socket-eu" spellcheck="false"></label><div id="entities">${widget.entities.map((entity,index)=>`<label>${t(['socketSwitch','powerSensor','energySensor','currentSensor','voltageSensor','energyToday'][index])} <code>${entity.split('.')[0]}.*</code>
+        <input id="widget-name" value="${escape(socket?socketOptions.name:names.get(widget.id) || '')}" placeholder="${t(widget.id)}"></label>${socket?`<label>${t('icon')}
+        <input id="socket-icon" value="${escape(socketOptions.icon)}" placeholder="mdi:power-socket-eu" spellcheck="false"></label>`: ''}<div id="entities">${widget.entities.map((entity,index)=>`<label>${t((widget.fields || ['socketSwitch','powerSensor','energySensor','currentSensor','voltageSensor','energyToday'])[index])} <code>${entity.split('.')[0]}.*</code>
         ${widget.optionalEntities?.includes(index)?`<small>${t('optional')}</small>`:''}
         <input name="entity" value="${escape(values[index])}" placeholder="${entity}" spellcheck="false" autocapitalize="off"></label>`).join('')}</div>
-        <label>${t('energyDisplay')}
+        ${socket?`<label>${t('energyDisplay')}
           <select id="energy-display">
             <option value="total">${t('energyTotal')}</option>
             <option value="today" ${socketOptions.energyDisplay==='today'?'selected':''}>${t('energyToday')}</option>
           </select>
         </label>
-        <label class="chart-choice"><input type="checkbox" id="socket-chart" ${socketOptions.showChart?'checked':''}> ${t('showChart')}</label>
+        <label class="chart-choice"><input type="checkbox" id="socket-chart" ${socketOptions.showChart?'checked':''}> ${t('showChart')}</label>` : ''}
         <p id="entity-error" role="status" hidden>${t('invalidEntity')}</p>
         <textarea id="yaml" aria-label="YAML" readonly rows="9" spellcheck="false"></textarea>
         <div class="detail-actions"><button class="primary" data-copy="${widget.id}">${t('copy')}</button>
         </div>
-        ${resourceHelp()}
+        ${resourceHelp(widget)}
       </section></div><div class="dialog-status" role="status" hidden></div>`
   updateYaml()
   if (!dialog.open) dialog.showModal()
-  updateSocketDemo()
+  if (socket) updateSocketDemo()
+  else void showImportedDemo(widget).catch(()=>{
+    const host=dialog.querySelector('[data-imported-demo]')
+    if (host && active===widget) host.textContent=translate('demoUnavailable',language())
+  })
   void manageResource()
+}
+
+function configOptions(widget) {
+  const name=widget.id==='socket'?socketOptions.name:names.get(widget.id)
+  return {...socketOptions,icon:socketOptions.icon.trim(),name:name?.trim() || translate(widget.id,language())}
 }
 
 function updateYaml() {
   const entities = [...dialog.querySelectorAll('[name="entity"]')].map(input=>input.value.trim())
   const selection=$('#energy-display')
-  selection.options[1].disabled=!entities[5]
-  if (!entities[5]) selection.value='total'
-  socketOptions.energyDisplay=selection.value
+  if (selection) {
+    selection.options[1].disabled=!entities[5]
+    if (!entities[5]) selection.value='total'
+    socketOptions.energyDisplay=selection.value
+  }
   drafts.set(active.id,entities)
   let yaml = ''
-  try { yaml = widgetYaml(active,entities,{...socketOptions,icon:socketOptions.icon.trim(),name:socketOptions.name.trim() || translate('socket',language())}) } catch {}
+  try { yaml = widgetYaml(active,entities,configOptions(active)) } catch {}
   $('#yaml').value = yaml
   $('#entity-error').hidden = Boolean(yaml)
   dialog.querySelector('[data-copy]').disabled = !yaml
@@ -212,7 +270,7 @@ function announce(key) {
 }
 async function copyWidget(widget) {
   try {
-    const yaml = widgetYaml(widget,drafts.get(widget.id) || widget.entities,{...socketOptions,icon:socketOptions.icon.trim(),name:socketOptions.name.trim() || translate('socket',language())})
+    const yaml = widgetYaml(widget,drafts.get(widget.id) || widget.entities,configOptions(widget))
     await navigator.clipboard.writeText(yaml)
     announce('copied')
   } catch {
@@ -235,25 +293,26 @@ document.addEventListener('click',event=>{
     if (!dialog.open && !drafts.has(widget.id)) openWidget(widget)
     else void copyWidget(widget)
   }
-  if ('installWidget' in data) void manageResource(registeredResource?'remove':'install')
+  if (data.installWidget) void manageResource(installed(data.installWidget)?'remove':'install',data.installWidget)
   if ('resource' in data) {
     void (async () => {
-      try { await navigator.clipboard.writeText(dashboardResource); announce('copiedResource') }
-      catch { $('#resource-url').focus(); $('#resource-url').select(); announce('manualResource') }
+      try { await navigator.clipboard.writeText(resourceFor(widgets.find(widget=>widget.id===data.resource))); announce('copiedResource') }
+      catch { const input=button.closest('.resource-help').querySelector('input'); input.focus(); input.select(); announce('manualResource') }
     })()
   }
   if ('close' in data) dialog.close()
 })
 document.addEventListener('input',({target})=>{
   if (target.id==='search') { query=target.value; renderCards() }
-  if (['socket-name','socket-icon','socket-chart','energy-display'].includes(target.id)) {
-    Object.assign(socketOptions,{name:$('#socket-name').value,icon:$('#socket-icon').value,showChart:$('#socket-chart').checked})
+  if (active?.id==='socket' && ['widget-name','socket-icon','socket-chart','energy-display'].includes(target.id)) {
+    Object.assign(socketOptions,{name:$('#widget-name').value,icon:$('#socket-icon').value,showChart:$('#socket-chart').checked})
     updateYaml()
     updateSocketDemo()
   }
+  if (target.id==='widget-name' && active?.id!=='socket') { names.set(active.id,target.value); updateYaml() }
   if (target.name==='entity' && dialog.contains(target)) {
     updateYaml()
-    updateSocketDemo()
+    if (active.id==='socket') updateSocketDemo()
   }
 })
 document.addEventListener('change',({target})=>{

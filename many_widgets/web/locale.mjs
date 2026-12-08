@@ -1,6 +1,14 @@
 export const languages = {en:'English',pl:'Polski',de:'Deutsch',es:'Español',fr:'Français',it:'Italiano',pt:'Português'}
 const labels = {
   addToHA:['Add to Home Assistant','Dodaj do Home Assistant','Zu Home Assistant hinzufügen','Añadir a Home Assistant','Ajouter à Home Assistant','Aggiungi a Home Assistant','Adicionar ao Home Assistant'],
+  'energy-monitor':['Energy Monitor','Monitor energii','Energiemonitor','Monitor de energía','Suivi énergétique','Monitor energia','Monitor de energia'],
+  'energy-mini':['Energy Mini','Miernik energii mini','Energiemesser Mini','Medidor de energía mini','Compteur d’énergie mini','Misuratore energia mini','Medidor de energia mini'],
+  'nice-pie-chart':['Nice Pie Chart','Wykres kołowy','Kreisdiagramm','Gráfico circular','Diagramme circulaire','Grafico a torta','Gráfico circular'],
+  temperature:['Temperature','Temperatura','Temperatur','Temperatura','Température','Temperatura','Temperatura'],
+  historyEnergy:['Energy history','Historia energii','Energieverlauf','Historial de energía','Historique énergétique','Storico energia','Histórico de energia'],
+  series1:['Series 1','Seria 1','Reihe 1','Serie 1','Série 1','Serie 1','Série 1'],
+  series2:['Series 2','Seria 2','Reihe 2','Serie 2','Série 2','Serie 2','Série 2'],
+  series3:['Series 3','Seria 3','Reihe 3','Serie 3','Série 3','Série 3','Série 3'],
   socket:['Power socket','Gniazdko z pomiarem','Messsteckdose','Enchufe con medidor','Prise avec mesure','Presa con misurazione','Tomada com medição'],
   icon:['Home Assistant icon','Ikona Home Assistant','Home-Assistant-Symbol','Icono de Home Assistant','Icône Home Assistant','Icona Home Assistant','Ícone Home Assistant'],
   optional:['Optional','Opcjonalne','Optional','Opcional','Facultatif','Facoltativo','Opcional'],
@@ -31,6 +39,7 @@ const labels = {
   heading:['Dashboard cards','Karty do dashboardów','Dashboard-Karten','Tarjetas para paneles','Cartes de tableau de bord','Schede per dashboard','Cartões para painéis'],
   intro:['Find a card, try it with sample data, and copy its YAML into Home Assistant.','Znajdź kartę, sprawdź demo i skopiuj jej YAML do Home Assistant.','Karte finden, mit Beispieldaten ausprobieren und ihr YAML in Home Assistant kopieren.','Busca una tarjeta, pruébala con datos de ejemplo y copia su YAML en Home Assistant.','Trouvez une carte, essayez-la avec des exemples et copiez son YAML dans Home Assistant.','Trova una scheda, provala con dati di esempio e copia il suo YAML in Home Assistant.','Encontre um cartão, experimente-o com dados de exemplo e copie o YAML para o Home Assistant.'],
   search:['Search cards, types or entities','Szukaj kart, typów lub encji','Karten, Typen oder Entitäten suchen','Buscar tarjetas, tipos o entidades','Rechercher des cartes, types ou entités','Cerca schede, tipi o entità','Pesquisar cartões, tipos ou entidades'],
+  demoUnavailable:['Demo unavailable','Podgląd niedostępny','Demo nicht verfügbar','Demo no disponible','Démo indisponible','Demo non disponibile','Demo indisponível'],
   demo:['Demo','Demo','Demo','Demo','Démo','Demo','Demo'],
   configure:['Configure','Konfiguruj','Konfigurieren','Configurar','Configurer','Configura','Configurar'],
   copy:['Copy YAML','Kopiuj YAML','YAML kopieren','Copiar YAML','Copier le YAML','Copia YAML','Copiar YAML'],
