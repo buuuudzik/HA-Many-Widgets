@@ -14,8 +14,6 @@ const labels = {
   "serverPower":["Raspberry Pi power","Zasilanie Raspberry Pi","Raspberry-Pi-Stromversorgung","Alimentación de Raspberry Pi","Alimentation du Raspberry Pi","Alimentazione Raspberry Pi","Alimentação do Raspberry Pi"],
   "serverFan":["HA fan","Wentylator HA","HA-Lüfter","Ventilador de HA","Ventilateur HA","Ventola HA","Ventoinha do HA"],
   "serverNoData":["No data","Brak danych","Keine Daten","Sin datos","Aucune donnée","Nessun dato","Sem dados"],
-  "serverNoHistory":["No history","Brak historii","Kein Verlauf","Sin historial","Aucun historique","Nessuno storico","Sem histórico"],
-  "serverLoading":["Loading…","Ładowanie…","Wird geladen…","Cargando…","Chargement…","Caricamento…","A carregar…"],
   "serverProblem":["Problem","Problem","Problem","Problema","Problème","Problema","Problema"],
   "serverNoPower":["No power","Brak zasilania","Keine Stromversorgung","Sin alimentación","Sans alimentation","Senza alimentazione","Sem alimentação"],
   "serverDiskHistory":["Disk chart range","Zakres wykresu dysku","Zeitraum des Datenträgerdiagramms","Intervalo del gráfico del disco","Période du graphique du disque","Intervallo del grafico del disco","Intervalo do gráfico do disco"],

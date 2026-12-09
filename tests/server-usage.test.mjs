@@ -79,8 +79,30 @@ test('disk graph maps 0%, 50% and 100% to the bottom, center and top',()=>{
     card.history={disk:{start:0,end,points:[
       {time:0,value:0},{time:end/2,value:50},{time:end,value:100},
     ]}}
-    assert.ok(card.chart('disk','Disk',key=>key,true).values.includes('M0.00,46.00L100.00,23.00L200.00,0.00'))
+    assert.ok(card.chart('disk','Disk',key=>key).values.includes('M0.00,46.00L100.00,23.00L200.00,0.00'))
     card.history.disk.points=[{time:0,value:40},{time:end,value:42}]
-    assert.ok(card.chart('disk','Disk',key=>key,true).values.includes('M0.00,27.60L200.00,26.68'))
+    assert.ok(card.chart('disk','Disk',key=>key).values.includes('M0.00,27.60L200.00,26.68'))
+  }
+})
+
+test('CPU and RAM render full-height background charts under the live readings',()=>{
+  const card=new Card()
+  card.setConfig({})
+  card.hass={states:{}}
+  const end=86400000
+  const series={start:0,end,points:[
+    {time:0,value:0},{time:end/2,value:50},{time:end,value:100},
+  ]}
+  card.history={cpu:series,memory:series}
+
+  const loadCards=card.render().values.find(value=>Array.isArray(value) &&
+    value.every(item=>item.strings[0].includes('class="load"')))
+  assert.equal(loadCards.length,2)
+  for (const load of loadCards) {
+    const chart=load.values[1]
+    assert.ok(chart.strings[0].includes('class="chart-background"'))
+    assert.ok(chart.values.includes('M0.00,46.00L100.00,23.00L200.00,0.00'))
+    assert.match(chart.values[1],/last 24 hours/)
+    assert.ok(load.strings[2].includes('class="load-title"'))
   }
 })

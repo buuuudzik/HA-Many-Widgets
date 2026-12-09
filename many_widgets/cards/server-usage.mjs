@@ -216,14 +216,13 @@ class ServerUsage extends LitElement {
     this.error = results.some((result) => result.status === "rejected");
     this.loading = false;
   }
-  chart(key, label, t, background = false) {
+  chart(key, label, t) {
     const { points = [], start, end } = this.history?.[key] || {};
     const period = key === "disk" ? t(this.config.disk_history === "day" ? "serverHistory" : "serverHistory_" + this.config.disk_history) : t("serverHistory");
-    if (!points.some((point) => point.value !== null)) return background ? null :
-      html`<div class="chart-empty">${t(this.loading ? "serverLoading" : "serverNoHistory")}</div>`;
-    return html`<svg class="chart ${background ? "chart-background" : ""}" viewBox="0 0 200 46"
+    if (!points.some((point) => point.value !== null)) return null;
+    return html`<svg class="chart-background" viewBox="0 0 200 46"
       preserveAspectRatio="none" role="img" aria-label="${label} · ${period}">
-      <path d="${chartPath(points, start, end, key === "disk")}" fill="none" stroke="var(--server-chart, #2bac97)"
+      <path d="${chartPath(points, start, end, ["disk", "cpu", "memory"].includes(key))}" fill="none" stroke="var(--server-chart, #2bac97)"
         stroke-width="1.5" vector-effect="non-scaling-stroke"></path></svg>`;
   }
   render() {
@@ -246,7 +245,7 @@ class ServerUsage extends LitElement {
       <header><ha-icon icon="mdi:server-network-outline"></ha-icon><div><h2>${this.config.title || t("serverTitle")}</h2>
         <span>${t("serverUptime")}: ${uptime(states[e.last_boot], this.now, locale, t)}</span></div></header>
       <div class="disk ${diskInfo.kind}" title="${e.disk}">
-        ${this.chart("disk", t("serverDiskUsage"), t, true)}
+        ${this.chart("disk", t("serverDiskUsage"), t)}
         <ha-icon icon="mdi:database-outline"></ha-icon><div class="disk-label"><strong>${t("serverDiskUsage")}</strong><small>${t(diskInfo.label)}</small></div>
         <div class="disk-value">${value(disk)}<small> %</small></div>
         ${disk === null ? html`<div class="track" role="progressbar" aria-label="${t("serverDiskUsage")}" aria-valuetext="${t("serverNoData")}"></div>` :
@@ -255,19 +254,20 @@ class ServerUsage extends LitElement {
       </div>
       <h3><ha-icon icon="mdi:chart-bar"></ha-icon>${t("serverLoad")}</h3>
       <div class="loads">${[{ label: "CPU", icon: "mdi:chip", key: "cpu" }, { label: "RAM", icon: "mdi:memory", key: "memory" }].map((item) => html`
-        <div class="load" title="${e[item.key]}"><div class="load-title"><ha-icon icon="${item.icon}"></ha-icon><strong>${item.label}</strong></div>
-          <div class="load-value">${value(percent(states[e[item.key]]))}<small> %</small></div>${this.chart(item.key, item.label, t)}</div>`)}</div>
+        <div class="load" title="${e[item.key]}">${this.chart(item.key, item.label, t)}
+          <div class="load-title"><ha-icon icon="${item.icon}"></ha-icon><strong>${item.label}</strong></div>
+          <div class="load-value">${value(percent(states[e[item.key]]))}<small> %</small></div></div>`)}</div>
       <div class="history-note">${this.error ? html`<span class="error" role="alert">${t("serverHistoryError")}</span>` :
         html`<span>${t("serverHistory")}${this.config.disk_history !== "day" ? html` · ${t("serverDisk")} — ${t("serverHistory_" + this.config.disk_history)}` : ""}</span>`}
         <button @click="${() => this.refresh(true)}" ?disabled="${this.loading}" aria-label="${t("serverRefresh")}" title="${t("serverRefresh")}"><ha-icon icon="mdi:refresh"></ha-icon></button></div>
       <h3><ha-icon icon="mdi:thermometer"></ha-icon>${t("serverTemperatures")}</h3>
       <div class="rows">${temperatures.map((item) => html`<div class="row" title="${e[item.key]}">
-        ${charts[item.key] ? this.chart(item.key, item.label, t, true) : null}
+        ${charts[item.key] ? this.chart(item.key, item.label, t) : null}
         <ha-icon icon="${item.icon}"></ha-icon><span>${item.label}</span><strong>${value(temperature(states[e[item.key]]))} <small>°C</small></strong></div>`)}</div>
       <h3><ha-icon icon="mdi:cog"></ha-icon>${t("serverHardware")}</h3>
       <div class="rows"><div class="row" title="${e.power_status}"><ha-icon icon="mdi:power"></ha-icon>
         <span>${t("serverPower")}</span><strong class="${supply.kind}">${t(supply.label)}</strong></div>
-        <div class="row" title="${e.fan}">${charts.fan ? this.chart("fan", t("serverFan"), t, true) : null}
+        <div class="row" title="${e.fan}">${charts.fan ? this.chart("fan", t("serverFan"), t) : null}
           <ha-icon icon="mdi:fan"></ha-icon><span>${t("serverFan")}</span>
           <strong>${fan ? value(fan.value) : "—"} <small>${fan?.unit || ""}</small></strong></div></div>
     </ha-card>`;
@@ -304,13 +304,11 @@ class ServerUsage extends LitElement {
       h3 { display: flex; align-items: center; gap: 9px; font-size: 17px; margin: 16px 4px 8px; }
       .loads { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
       .load, .rows { min-width: 0; border: 1px solid var(--divider-color, #e0dfdd); border-radius: 9px; background: var(--server-panel, var(--card-background-color, #fff)); }
-      .load { padding: 8px 9px 3px; }.load-title { display: flex; align-items: center; gap: 9px; font-size: 14px; }
+      .load { padding: 8px 9px; }.load-title { display: flex; align-items: center; gap: 9px; font-size: 14px; }
       .load-value { font-size: 27px; font-weight: 700; }.load-value small { font-size: 15px; }
-      .chart { display: block; width: 100%; height: 36px; overflow: hidden; }
-      .disk, .row { position: relative; isolation: isolate; overflow: hidden; }
-      .chart-background { position: absolute; inset: 0; height: 100%; z-index: -1;
+      .disk, .row, .load { position: relative; isolation: isolate; overflow: hidden; }
+      .chart-background { position: absolute; inset: 0; width: 100%; height: 100%; z-index: -1;
         opacity: .38; pointer-events: none; }
-      .chart-empty { display: grid; place-items: center; height: 36px; font-size: 10px; color: var(--secondary-text-color, #606668); }
       .history-note { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 28px; line-height: 1.4; }
       .history-note button { border: 0; border-radius: 6px; background: transparent; padding: 4px; cursor: pointer; }
       .history-note button:disabled { opacity: .5; cursor: not-allowed; }.history-note button:focus-visible { outline: 2px solid var(--server-icon, #288d81); }
