@@ -70,3 +70,17 @@ test('the configurator preserves the selected disk range in YAML',()=>{
   const config=parseWidgetYaml(widgetYaml(widget,undefined,{disk_history:'month'}),widget.type)
   assert.equal(config.disk_history,'month')
 })
+
+test('disk graph maps 0%, 50% and 100% to the bottom, center and top',()=>{
+  const card=new Card()
+  for (const [period,days] of [['day',1],['week',7],['month',30]]) {
+    card.setConfig({disk_history:period})
+    const end=days*86400000
+    card.history={disk:{start:0,end,points:[
+      {time:0,value:0},{time:end/2,value:50},{time:end,value:100},
+    ]}}
+    assert.ok(card.chart('disk','Disk',key=>key,true).values.includes('M0.00,46.00L100.00,23.00L200.00,0.00'))
+    card.history.disk.points=[{time:0,value:40},{time:end,value:42}]
+    assert.ok(card.chart('disk','Disk',key=>key,true).values.includes('M0.00,27.60L200.00,26.68'))
+  }
+})

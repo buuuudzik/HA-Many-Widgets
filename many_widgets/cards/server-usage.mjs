@@ -120,20 +120,14 @@ function parseHistory(groups, metrics, start, end) {
   ]));
 }
 
-function chartPath(points, start, end, background) {
-  let min = Infinity, max = -Infinity;
-  for (const { value } of points) {
-    if (value === null) continue;
-    min = Math.min(min, value);
-    max = Math.max(max, value);
-  }
-  const span = Math.max(max - min, 1);
-  const center = min + (max - min) / 2;
+function chartPath(points, start, end, fullHeight) {
+  const bottom = fullHeight ? 46 : 44;
+  const height = fullHeight ? 46 : 42;
   let path = "", open = false;
   for (const point of points) {
     if (point.value === null) { open = false; continue; }
     const x = (point.time - start) / Math.max(1, end - start) * 200;
-    const y = background ? 23 - (point.value - center) / span * 30 : 44 - point.value / 100 * 42;
+    const y = bottom - point.value / 100 * height;
     path += `${open ? "L" : "M"}${x.toFixed(2)},${y.toFixed(2)}`;
     open = true;
   }
@@ -229,7 +223,7 @@ class ServerUsage extends LitElement {
       html`<div class="chart-empty">${t(this.loading ? "serverLoading" : "serverNoHistory")}</div>`;
     return html`<svg class="chart ${background ? "chart-background" : ""}" viewBox="0 0 200 46"
       preserveAspectRatio="none" role="img" aria-label="${label} · ${period}">
-      <path d="${chartPath(points, start, end)}" fill="none" stroke="var(--server-chart, #2bac97)"
+      <path d="${chartPath(points, start, end, key === "disk")}" fill="none" stroke="var(--server-chart, #2bac97)"
         stroke-width="1.5" vector-effect="non-scaling-stroke"></path></svg>`;
   }
   render() {
