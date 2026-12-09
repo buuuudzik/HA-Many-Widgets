@@ -53,8 +53,9 @@ test('disk defaults to seven days and supports independent daily and monthly his
 
   await configure({disk_history:'month',charts:{cpu_temperature:true,fan:true}})
   assert.deepEqual(requests,[
-    {ids:[serverEntities.cpu,serverEntities.memory,serverEntities.cpu_temperature],days:1},
+    {ids:[serverEntities.cpu,serverEntities.memory],days:1},
     {ids:[serverEntities.disk],days:30},
+    {ids:[serverEntities.cpu_temperature],days:1/24},
   ])
   assert.equal(card.history.cpu_temperature.points[0].value,40)
   assert.equal(card.history.fan,undefined)
@@ -189,6 +190,9 @@ test('named hosts show combined temperatures, an animated fan, and power faults'
   assert.doesNotMatch(stoppedMarkup,/class="spinning"/)
   assert.match(markup,/class="spinning"/)
   assert.match(markup,/class="temperature-legend"/)
+  assert.match(markup,/aria-label="Temperatures · Last hour"/)
+  assert.equal(card.history.cpu_temperature.end-card.history.cpu_temperature.start,3600000)
+  assert.equal(card.history.disk_temperature.end-card.history.disk_temperature.start,3600000)
   assert.equal(markup.match(/class="temperature-marker"/g).length,2)
   assert.match(markup,/<strong>40 °C/)
   assert.ok(requested.includes(serverEntities.cpu_temperature))

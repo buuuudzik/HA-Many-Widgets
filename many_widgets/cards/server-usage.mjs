@@ -4,7 +4,8 @@ import { resolveLanguage, translate } from "../web/locale.mjs";
 import { serverEntities, diskHistoryDays, defaultDiskHistory, loadHistoryMinutes, temperatureKeys } from "../web/server-usage-config.mjs";
 const TEMPERATURE_COLORS = ["var(--server-chart)", "var(--server-disk-temperature)", "var(--server-board-temperature)"];
 const REFRESH_INTERVAL = 300000;
-const HISTORY_WINDOW = 24 * 3600000;
+const TEMPERATURE_WINDOW = 60 * 60000;
+const HISTORY_WINDOW = 24 * TEMPERATURE_WINDOW;
 const object = (value) => value !== null && typeof value === "object" && !Array.isArray(value);
 const finite = (value) => typeof value === "number" && Number.isFinite(value);
 
@@ -249,14 +250,17 @@ class ServerUsage extends LitElement {
     this.loading = true;
     this.error = false;
     this._nextRefresh = end + REFRESH_INTERVAL;
-    const diskDays = diskHistoryDays[disk_history];
+    const diskWindow = diskHistoryDays[disk_history] * HISTORY_WINDOW;
     const loadMinutes = loadHistoryMinutes[load_history];
-    const groups = diskDays === 1 ? [[metrics, 1]] : [
-      [metrics.filter(([metric]) => metric !== "disk"), 1],
-      [metrics.filter(([metric]) => metric === "disk"), diskDays],
-    ];
-    const results = await Promise.allSettled(groups.map(async ([group, days]) => {
-      const start = end - days * HISTORY_WINDOW;
+    const groups = new Map();
+    for (const metric of metrics) {
+      const [key] = metric;
+      const window = temperatureKeys.includes(key) ? TEMPERATURE_WINDOW : key === "disk" ? diskWindow : HISTORY_WINDOW;
+      if (!groups.has(window)) groups.set(window, []);
+      groups.get(window).push(metric);
+    }
+    const results = await Promise.allSettled(Array.from(groups, async ([window, group]) => {
+      const start = end - window;
       const ids = [...new Set(group.map(([, id]) => id))];
       const path = `history/period/${encodeURIComponent(new Date(start).toISOString())}` +
         `?filter_entity_id=${encodeURIComponent(ids.join(","))}` +
@@ -277,7 +281,9 @@ class ServerUsage extends LitElement {
   }
   chart(key, label, t) {
     const { points = [], start, end } = this.history?.[key] || {};
-    const period = key === "disk" ? t(this.config.disk_history === "day" ? "serverHistory" : "serverHistory_" + this.config.disk_history) : t("serverHistory");
+    const period = temperatureKeys.includes(key) ? t("serverHistory_hour")
+      : key === "disk" && this.config.disk_history !== "day" ? t("serverHistory_" + this.config.disk_history)
+      : t("serverHistory");
     const aggregation = (key === "cpu" || key === "memory") && this.config.load_history !== "raw"
       ? " · " + t("serverLoad_" + this.config.load_history) : "";
     if (!points.some((point) => point.value !== null)) return null;
@@ -311,7 +317,7 @@ class ServerUsage extends LitElement {
       ${hasReadings ? html`<div class="temperature-plot">
         <div class="temperature-scale"><span>${value(high)}°</span><span>${value(low)}°</span></div>
         <svg viewBox="0 0 300 84" preserveAspectRatio="none" role="img"
-          aria-label="${t("serverTemperatures")} · ${t("serverHistory")}">
+          aria-label="${t("serverTemperatures")} · ${t("serverHistory_hour")}">
           <path class="temperature-grid" d="M0,5H300 M0,42H300 M0,79H300" vector-effect="non-scaling-stroke"></path>
           ${temperatures.map((item) => {
             const {points = [], start, end} = this.history?.[item.key] || {};
@@ -377,7 +383,9 @@ class ServerUsage extends LitElement {
       <div class="history-note">${this.error ? html`<span class="error" role="alert">${t("serverHistoryError")}</span>` :
         html`<span>${t("serverHistory")}${this.config.load_history !== "raw" ? html` · CPU/RAM: ${t("serverLoad_" + this.config.load_history)}` : ""}${this.config.disk_history !== "day" ? html` · ${t("serverDisk")} — ${t("serverHistory_" + this.config.disk_history)}` : ""}</span>`}
         <button @click="${() => this.refresh(true)}" ?disabled="${this.loading}" aria-label="${t("serverRefresh")}" title="${t("serverRefresh")}"><ha-icon icon="mdi:refresh"></ha-icon></button></div>
-      ${temperatures.length ? html`<h3><ha-icon icon="mdi:thermometer"></ha-icon>${t("serverTemperatures")}</h3>
+      ${temperatures.length ? html`<h3><ha-icon icon="mdi:thermometer"></ha-icon>${t("serverTemperatures")}
+        ${temperature_view === "chart" || temperatures.some(({key}) => charts[key])
+          ? html`<small class="temperature-period">${t("serverHistory_hour")}</small>` : null}</h3>
         ${temperature_view === "chart" ? this.temperatureChart(temperatures, value, t) :
           html`<div class="rows">${temperatures.map((item) => html`<div class="row" title="${e[item.key]}">
             ${charts[item.key] ? this.chart(item.key, item.label, t) : null}
@@ -444,6 +452,7 @@ class ServerUsage extends LitElement {
       .fan-indicator .spinning { animation: fan-spin var(--fan-period) linear infinite; }
       @keyframes fan-spin { to { transform: rotate(1turn); } }
       @media (prefers-reduced-motion: reduce) { .fan-indicator .spinning { animation: none; } }
+      .temperature-period { margin-inline-start: auto; font-size: 11px; font-weight: normal; color: var(--secondary-text-color, #606668); }
       .temperature-chart { padding: 8px 10px; }
       .temperature-plot { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 6px; align-items: stretch; }
       .temperature-plot svg { width: 100%; height: 84px; overflow: visible; }
