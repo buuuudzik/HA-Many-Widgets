@@ -1,4 +1,4 @@
-import {serverEntities,optionalServerCharts,diskHistoryDays,defaultDiskHistory,loadHistoryMinutes} from "./server-usage-config.mjs"
+import {serverEntities,temperatureKeys,diskHistoryDays,defaultDiskHistory,loadHistoryMinutes} from "./server-usage-config.mjs"
 import {phaseSensors, resourceFor, widgets, widgetYaml} from './catalog.mjs'
 import {languages, resolveLanguage, translate} from './locale.mjs'
 
@@ -197,10 +197,11 @@ function serverDemoHass(config={}) {
   const readings={
     cpu:[5,'%',3],memory:[24.3,'%',1.5],disk:[40.1,'%',.8],
     cpu_temperature:[41.9,'°C',3],disk_temperature:[38.9,'°C',2],
-    pi_temperature:[47.3,'°C',4],fan:[780,'rpm',350],
+    pi_temperature:[47.3,'°C',4],
   }
   const states=Object.fromEntries(Object.entries(readings).map(([key,[value,unit]])=>
     [entities[key],{state:String(value),attributes:{unit_of_measurement:unit}}]))
+  states[entities.fan]={state:'780',attributes:{unit_of_measurement:'rpm'}}
   states[entities.last_boot]={state:new Date(now-(14*60+9)*60000).toISOString()}
   states[entities.power_status]={state:'off',attributes:{device_class:'problem'}}
   return {states,language:language(),callApi:async (_method,path)=>{
@@ -299,8 +300,8 @@ function additionalFields(widget) {
       `<option value="${mode}" ${mode===(values?.temperature_view || 'list')?'selected':''}>
         ${t('serverTemperature_'+mode)}</option>`).join('')}</select>
     </label><details class="phase-fields"><summary>${t('serverBackgroundCharts')}</summary>
-    ${optionalServerCharts.map(key=>`<label class="chart-choice">
-      <input type="checkbox" data-server-chart="${key}" ${(values?.charts?.[key] ?? (key==='fan'))?'checked':''}> ${t('server_'+key)}
+    ${temperatureKeys.map(key=>`<label class="chart-choice">
+      <input type="checkbox" data-server-chart="${key}" ${values?.charts?.[key]?'checked':''}> ${t('server_'+key)}
     </label>`).join('')}</details>`
   if (widget.id==='nice-pie-chart') return `<label>${t('unit')}
     <input id="series-unit" list="pie-units" value="${escape(values?.unit ?? 'kWh')}" spellcheck="false">

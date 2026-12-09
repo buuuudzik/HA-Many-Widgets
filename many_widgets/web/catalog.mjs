@@ -1,4 +1,4 @@
-import {serverEntities,optionalServerCharts,diskHistoryDays,loadHistoryMinutes} from "./server-usage-config.mjs"
+import {serverEntities,temperatureKeys,diskHistoryDays,loadHistoryMinutes} from "./server-usage-config.mjs"
 
 export const dashboardResource = '/local/manywidgets/dashboard.js'
 export const phaseSensors = {
@@ -50,8 +50,7 @@ export const widgets = [
     entities:Object.values(serverEntities),
     fields:Object.keys(serverEntities).map(key=>'server_'+key),
     yaml:(entities,options)=>{
-      const charts=optionalServerCharts.filter(key=>
-        typeof options.charts?.[key]==='boolean' && options.charts[key] !== (key==='fan'))
+      const charts=temperatureKeys.filter(key=>options.charts?.[key]===true)
       return ['type: custom:server-usage',
         ...(Object.hasOwn(diskHistoryDays,options.disk_history) ? ['disk_history: '+options.disk_history] : []),
         ...(loadHistoryMinutes[options.load_history] > 0 ? ['load_history: '+options.load_history] : []),

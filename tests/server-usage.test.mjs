@@ -12,11 +12,11 @@ await import('../many_widgets/cards/server-usage.mjs')
 test('server YAML enables each selected background chart independently',()=>{
   const widget=widgets.find(({id})=>id==='server-usage')
   const config=parseWidgetYaml(widgetYaml(widget,undefined,{charts:{disk_temperature:true,fan:false}}),widget.type)
-  assert.deepEqual(config.charts,{disk_temperature:true,fan:false})
+  assert.deepEqual(config.charts,{disk_temperature:true})
   const card=new Card()
   card.setConfig(config)
   assert.deepEqual(card.config.entities,serverEntities)
-  assert.throws(()=>card.setConfig({charts:{fan:'true'}}),/charts/)
+  assert.doesNotThrow(()=>card.setConfig({charts:{fan:true}}))
   assert.throws(()=>card.setConfig({charts:{cpu:true}}),/charts/)
 })
 
@@ -35,7 +35,7 @@ test('disk defaults to seven days and supports independent daily and monthly his
       requests.push({ids,days})
       return ids.map(id=>{
         const [state,unit]=id===serverEntities.cpu_temperature ? ['104','°F']
-          : id===serverEntities.fan ? ['1500','rpm'] : ['40.1','%']
+          : ['40.1','%']
         return [{entity_id:id,state,attributes:{unit_of_measurement:unit},last_changed:query.get('end_time')}]
       })
     }}
@@ -46,18 +46,18 @@ test('disk defaults to seven days and supports independent daily and monthly his
   }
   await configure({})
   assert.deepEqual(requests,[
-    {ids:[serverEntities.cpu,serverEntities.memory,serverEntities.fan],days:1},
+    {ids:[serverEntities.cpu,serverEntities.memory],days:1},
     {ids:[serverEntities.disk],days:7},
   ])
   assert.equal(card.history.disk.points[0].value,40.1)
 
   await configure({disk_history:'month',charts:{cpu_temperature:true,fan:true}})
   assert.deepEqual(requests,[
-    {ids:[serverEntities.cpu,serverEntities.memory,serverEntities.cpu_temperature,serverEntities.fan],days:1},
+    {ids:[serverEntities.cpu,serverEntities.memory,serverEntities.cpu_temperature],days:1},
     {ids:[serverEntities.disk],days:30},
   ])
   assert.equal(card.history.cpu_temperature.points[0].value,40)
-  assert.equal(card.history.fan.points[0].value,1500)
+  assert.equal(card.history.fan,undefined)
   assert.equal(card.history.pi_temperature,undefined)
 
   await configure({disk_history:'day',charts:{fan:false}})
@@ -181,7 +181,12 @@ test('named hosts show combined temperatures, an animated fan, and power faults'
   const markup=renderTemplate(card.render())
   assert.match(markup,/<h2>NAS<\/h2>/)
   assert.match(markup,/power-indicator bad/)
-  assert.match(markup,/800 <small>rpm/)
+  assert.match(markup,/<header>[\s\S]*class="power-indicator bad"[\s\S]*class="fan-indicator"[\s\S]*<span>800 rpm<\/span>[\s\S]*<\/header>/)
+  assert.ok(!requested.includes(serverEntities.fan))
+  states[serverEntities.fan]={...states[serverEntities.fan],state:'0'}
+  const stoppedMarkup=renderTemplate(card.render())
+  assert.match(stoppedMarkup,/<span>0 rpm<\/span>/)
+  assert.doesNotMatch(stoppedMarkup,/class="spinning"/)
   assert.match(markup,/class="spinning"/)
   assert.match(markup,/class="temperature-legend"/)
   assert.equal(markup.match(/class="temperature-marker"/g).length,2)

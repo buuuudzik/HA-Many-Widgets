@@ -1,7 +1,7 @@
 import { LitElement, html, css, svg } from "lit";
 
 import { resolveLanguage, translate } from "../web/locale.mjs";
-import { serverEntities, optionalServerCharts, diskHistoryDays, defaultDiskHistory, loadHistoryMinutes, temperatureKeys } from "../web/server-usage-config.mjs";
+import { serverEntities, diskHistoryDays, defaultDiskHistory, loadHistoryMinutes, temperatureKeys } from "../web/server-usage-config.mjs";
 const TEMPERATURE_COLORS = ["var(--server-chart)", "var(--server-disk-temperature)", "var(--server-board-temperature)"];
 const REFRESH_INTERVAL = 300000;
 const HISTORY_WINDOW = 24 * 3600000;
@@ -27,8 +27,8 @@ function normalizeConfig(config) {
   }
   const charts = config.charts === undefined ? {} : config.charts;
   if (!object(charts) || Object.entries(charts).some(([key, enabled]) =>
-    !optionalServerCharts.includes(key) || typeof enabled !== "boolean")) {
-    throw new Error("charts: expected boolean options for " + optionalServerCharts.join(", "));
+    (key !== "fan" && !temperatureKeys.includes(key)) || typeof enabled !== "boolean")) {
+    throw new Error("charts: expected boolean options for " + temperatureKeys.join(", "));
   }
   const disk_history = config.disk_history === undefined ? defaultDiskHistory : config.disk_history;
   if (typeof disk_history !== "string" || !Object.hasOwn(diskHistoryDays, disk_history)) {
@@ -40,7 +40,7 @@ function normalizeConfig(config) {
   }
   const temperature_view = config.temperature_view === undefined ? "list" : config.temperature_view;
   if (!["list", "chart"].includes(temperature_view)) throw new Error("temperature_view must be list or chart.");
-  return { ...config, entities, charts: { fan: true, ...charts }, disk_history, load_history, temperature_view };
+  return { ...config, entities, charts, disk_history, load_history, temperature_view };
 }
 
 function numeric(state, unit) {
@@ -231,19 +231,11 @@ class ServerUsage extends LitElement {
   async refresh(force = false) {
     if (!this.isConnected || !this.hass || !this.config) return;
     const { entities, charts, disk_history, load_history, temperature_view } = this.config;
-    const fanState = this.hass.states?.[entities.fan];
     const keys = ["cpu", "memory", "disk", ...temperatureKeys.filter((key) =>
       charts[key] || (temperature_view === "chart" && this.hass.states?.[entities[key]])),
-      ...(charts.fan && fanState ? ["fan"] : []),
     ];
-    const fanUnit = charts.fan ? fanState?.attributes?.unit_of_measurement : undefined;
-    const metrics = keys.map((key) => [key, entities[key],
-      key === "fan" ? (state) => {
-        const reading = fanReading(state);
-        return reading && (!fanUnit || reading.unit === fanUnit) ? reading.value : null;
-      } : key.endsWith("_temperature") ? temperature : percent,
-    ]);
-    const key = JSON.stringify([metrics.map(([metric, id]) => [metric, id]), fanUnit, disk_history, load_history]);
+    const metrics = keys.map((key) => [key, entities[key], temperatureKeys.includes(key) ? temperature : percent]);
+    const key = JSON.stringify([metrics.map(([metric, id]) => [metric, id]), disk_history, load_history]);
     if (key !== this._key) {
       this._key = key;
       this._request++;
@@ -289,14 +281,8 @@ class ServerUsage extends LitElement {
     const aggregation = (key === "cpu" || key === "memory") && this.config.load_history !== "raw"
       ? " · " + t("serverLoad_" + this.config.load_history) : "";
     if (!points.some((point) => point.value !== null)) return null;
-    let verticalPosition = (value) => 46 - value / 100 * 46;
-    if (key === "fan") {
-      const reading = fanReading(this.hass.states?.[this.config.entities.fan]);
-      const maximum = reading?.unit === "%" ? 100 : points.reduce((top, point) => Math.max(top, point.value ?? 0), Math.max(1, reading?.value ?? 0));
-      verticalPosition = (value) => 44 - value / maximum * 40;
-    } else if (temperatureKeys.includes(key)) {
-      verticalPosition = (value) => 44 - value / 100 * 42;
-    }
+    const verticalPosition = temperatureKeys.includes(key)
+      ? (value) => 44 - value / 100 * 42 : (value) => 46 - value / 100 * 46;
     return html`<svg class="chart-background" viewBox="0 0 200 46"
       preserveAspectRatio="none" role="img" aria-label="${label} · ${period}${aggregation}">
       <path d="${chartPath(points, start, end, verticalPosition)}" fill="none" stroke="var(--server-chart, #2bac97)"
@@ -365,8 +351,15 @@ class ServerUsage extends LitElement {
     return html`<ha-card class="${themeClass}">
       <header><ha-icon icon="mdi:server-network-outline"></ha-icon><div><h2>${this.config.name?.trim() || this.config.title || t("serverTitle")}</h2>
         <span>${t("serverUptime")}: ${uptime(states[e.last_boot], this.now, locale, t)}</span></div>
-        ${states[e.power_status] ? html`<ha-icon class="power-indicator ${supply.kind}" role="img"
-          aria-label="${supplyLabel}" title="${supplyLabel}" icon="${supply.kind === "bad" ? "mdi:power-plug-off" : "mdi:power"}"></ha-icon>` : null}
+        ${states[e.power_status] || states[e.fan] ? html`<div class="header-status">
+          ${states[e.power_status] ? html`<ha-icon class="power-indicator ${supply.kind}" role="img"
+            aria-label="${supplyLabel}" title="${supplyLabel}" icon="${supply.kind === "bad" ? "mdi:power-plug-off" : "mdi:power"}"></ha-icon>` : null}
+          ${states[e.fan] ? html`<div class="fan-indicator" role="group" aria-label="${t("serverFan")}" title="${t("serverFan")}">
+            <ha-icon icon="mdi:fan" aria-hidden="true" class="${fanSeconds ? "spinning" : ""}"
+              style="--fan-period: ${fanSeconds}s"></ha-icon>
+            <span>${value(fan?.value)} ${fan?.unit || ""}</span>
+          </div>` : null}
+        </div>` : null}
       </header>
       <div class="disk ${diskInfo.kind}" title="${e.disk}">
         ${this.chart("disk", t("serverDiskUsage"), t)}
@@ -391,12 +384,6 @@ class ServerUsage extends LitElement {
             <ha-icon icon="${item.icon}"></ha-icon><span>${item.label}</span>
             <strong>${value(item.current)} <small>°C</small></strong></div>`)}</div>`}
       ` : null}
-      ${states[e.fan] ? html`<h3><ha-icon icon="mdi:fan"></ha-icon>${t("serverFan")}</h3>
-        <div class="rows fan-panel" title="${e.fan}">${charts.fan ? this.chart("fan", t("serverFan"), t) : null}
-          <strong>${value(fan?.value)} <small>${fan?.unit || ""}</small></strong>
-          <ha-icon icon="mdi:fan" aria-hidden="true" class="${fanSeconds ? "spinning" : ""}"
-            style="--fan-period: ${fanSeconds}s"></ha-icon>
-        </div>` : null}
     </ha-card>`;
   }
   static get styles() {
@@ -415,7 +402,8 @@ class ServerUsage extends LitElement {
       header { display: flex; gap: 12px; align-items: flex-start; margin: 0 8px 14px; }
       header ha-icon { --mdc-icon-size: 30px; } h2 { font-size: 26px; line-height: 1.1; margin: 0; }
       header > div { min-width: 0; overflow-wrap: anywhere; }
-      header .power-indicator { margin-left: auto; --mdc-icon-size: 19px; color: var(--secondary-text-color, #606668); opacity: .7; }
+      .header-status { margin-left: auto; display: flex; align-items: flex-start; gap: 8px; flex: none; }
+      header .power-indicator { --mdc-icon-size: 19px; color: var(--secondary-text-color, #606668); opacity: .7; }
       header .power-indicator.bad { color: var(--error-color, #b72332); opacity: 1; }
       header span, .history-note { color: var(--secondary-text-color, #606668); font-size: 12px; }
       ha-icon { color: var(--server-icon, #288d81); --mdc-icon-size: 22px; flex-shrink: 0; }
@@ -438,7 +426,7 @@ class ServerUsage extends LitElement {
       .load, .rows { min-width: 0; border: 1px solid var(--divider-color, #e0dfdd); border-radius: 9px; background: var(--server-panel, var(--card-background-color, #fff)); }
       .load { padding: 8px 9px; }.load-title { display: flex; align-items: center; gap: 9px; font-size: 14px; }
       .load-value { font-size: 27px; font-weight: 700; }.load-value small { font-size: 15px; }
-      .disk, .row, .load, .fan-panel { position: relative; isolation: isolate; overflow: hidden; }
+      .disk, .row, .load { position: relative; isolation: isolate; overflow: hidden; }
       .chart-background { position: absolute; inset: 0; width: 100%; height: 100%; z-index: -1;
         opacity: .38; pointer-events: none; }
       .history-note { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 28px; line-height: 1.4; }
@@ -449,13 +437,13 @@ class ServerUsage extends LitElement {
         padding: 8px 5px; border-bottom: 1px solid var(--divider-color, #e0dfdd); font-size: 13px; }
       .row span { overflow-wrap: anywhere; }
       .row:last-child { border-bottom: 0; }.row strong { text-align: right; overflow-wrap: anywhere; font-size: 16px; }
-      .row small, .fan-panel small { font-size: 12px; font-weight: 400; }
-      .fan-panel { display: grid; justify-items: center; gap: 5px; padding: 8px; }
-      .fan-panel strong { font-size: 22px; }
-      .fan-panel ha-icon { display: block; --mdc-icon-size: 33px; width: 33px; height: 33px; }
-      .fan-panel .spinning { animation: fan-spin var(--fan-period) linear infinite; }
+      .row small { font-size: 12px; font-weight: 400; }
+      .fan-indicator { display: grid; justify-items: center; gap: 2px; min-width: 24px; }
+      .fan-indicator ha-icon { display: block; --mdc-icon-size: 19px; width: 19px; height: 19px; }
+      .fan-indicator span { font-size: 10px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+      .fan-indicator .spinning { animation: fan-spin var(--fan-period) linear infinite; }
       @keyframes fan-spin { to { transform: rotate(1turn); } }
-      @media (prefers-reduced-motion: reduce) { .fan-panel .spinning { animation: none; } }
+      @media (prefers-reduced-motion: reduce) { .fan-indicator .spinning { animation: none; } }
       .temperature-chart { padding: 8px 10px; }
       .temperature-plot { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 6px; align-items: stretch; }
       .temperature-plot svg { width: 100%; height: 84px; overflow: visible; }

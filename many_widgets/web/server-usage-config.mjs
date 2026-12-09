@@ -11,7 +11,6 @@ export const serverEntities = {
 };
 
 export const temperatureKeys = ["cpu_temperature", "disk_temperature", "pi_temperature"];
-export const optionalServerCharts = [...temperatureKeys, "fan"];
 
 export const diskHistoryDays = {day: 1, week: 7, month: 30};
 export const defaultDiskHistory = "week";
