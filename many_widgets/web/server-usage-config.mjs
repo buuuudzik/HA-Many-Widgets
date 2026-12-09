@@ -10,9 +10,10 @@ export const serverEntities = {
   fan: "sensor.ha_fan_speed",
 };
 
-export const optionalServerCharts = ["cpu_temperature", "disk_temperature", "pi_temperature", "fan"];
+export const temperatureKeys = ["cpu_temperature", "disk_temperature", "pi_temperature"];
+export const optionalServerCharts = [...temperatureKeys, "fan"];
 
 export const diskHistoryDays = {day: 1, week: 7, month: 30};
 export const defaultDiskHistory = "week";
 
-export const loadHistoryMinutes = {raw: 0, max_5m: 5, max_15m: 15};
+export const loadHistoryMinutes = {raw: 0, max_5m: 5, max_15m: 15, max_30m: 30, max_1h: 60, max_1d: 1440};

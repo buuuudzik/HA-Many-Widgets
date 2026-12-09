@@ -1,7 +1,8 @@
-import { LitElement, html, css } from "lit";
+import { LitElement, html, css, svg } from "lit";
 
 import { resolveLanguage, translate } from "../web/locale.mjs";
-import { serverEntities, optionalServerCharts, diskHistoryDays, defaultDiskHistory, loadHistoryMinutes } from "../web/server-usage-config.mjs";
+import { serverEntities, optionalServerCharts, diskHistoryDays, defaultDiskHistory, loadHistoryMinutes, temperatureKeys } from "../web/server-usage-config.mjs";
+const TEMPERATURE_COLORS = ["var(--server-chart)", "var(--server-disk-temperature)", "var(--server-board-temperature)"];
 const REFRESH_INTERVAL = 300000;
 const HISTORY_WINDOW = 24 * 3600000;
 const object = (value) => value !== null && typeof value === "object" && !Array.isArray(value);
@@ -9,6 +10,7 @@ const finite = (value) => typeof value === "number" && Number.isFinite(value);
 
 function normalizeConfig(config) {
   if (!object(config)) throw new Error("Expected a server-usage card configuration.");
+  if (config.name !== undefined && typeof config.name !== "string") throw new Error("name must be a string.");
   if (config.title !== undefined && typeof config.title !== "string") throw new Error("title must be a string.");
   if (config.theme_mode !== undefined && !["auto", "light", "dark"].includes(config.theme_mode)) {
     throw new Error("theme_mode must be auto, light or dark.");
@@ -34,9 +36,11 @@ function normalizeConfig(config) {
   }
   const load_history = config.load_history === undefined ? "raw" : config.load_history;
   if (typeof load_history !== "string" || !Object.hasOwn(loadHistoryMinutes, load_history)) {
-    throw new Error("load_history must be raw, max_5m or max_15m.");
+    throw new Error("load_history must be " + Object.keys(loadHistoryMinutes).join(", ") + ".");
   }
-  return { ...config, entities, charts, disk_history, load_history };
+  const temperature_view = config.temperature_view === undefined ? "list" : config.temperature_view;
+  if (!["list", "chart"].includes(temperature_view)) throw new Error("temperature_view must be list or chart.");
+  return { ...config, entities, charts: { fan: true, ...charts }, disk_history, load_history, temperature_view };
 }
 
 function numeric(state, unit) {
@@ -128,6 +132,21 @@ function peakHistory(points, start, end, minutes) {
   const interval = minutes * 60000;
   const lastBucket = Math.max(0, Math.ceil((end - start) / interval) - 1);
   const simplified = [];
+  if (lastBucket === 0) {
+    const maximum = points.reduce((top, point) => Math.max(top, point.value ?? -Infinity), -Infinity);
+    let first = null;
+    for (const point of points) {
+      if (point.value === null) {
+        if (first !== null) simplified.push({time: first, value: maximum}, {time: point.time, value: maximum});
+        simplified.push(point);
+        first = null;
+      } else {
+        first ??= point.time;
+      }
+    }
+    if (first !== null) simplified.push({time: first, value: maximum}, {time: end, value: maximum});
+    return simplified;
+  }
   let bucket = -1, peak = null, previous = null;
   for (const point of points) {
     const nextBucket = Math.min(lastBucket, Math.floor((point.time - start) / interval));
@@ -161,14 +180,12 @@ function peakHistory(points, start, end, minutes) {
   return simplified;
 }
 
-function chartPath(points, start, end, fullHeight) {
-  const bottom = fullHeight ? 46 : 44;
-  const height = fullHeight ? 46 : 42;
+function chartPath(points, start, end, verticalPosition, width = 200) {
   let path = "", open = false;
   for (const point of points) {
     if (point.value === null) { open = false; continue; }
-    const x = (point.time - start) / Math.max(1, end - start) * 200;
-    const y = bottom - point.value / 100 * height;
+    const x = (point.time - start) / Math.max(1, end - start) * width;
+    const y = verticalPosition(point.value);
     path += `${open ? "L" : "M"}${x.toFixed(2)},${y.toFixed(2)}`;
     open = true;
   }
@@ -213,9 +230,13 @@ class ServerUsage extends LitElement {
   }
   async refresh(force = false) {
     if (!this.isConnected || !this.hass || !this.config) return;
-    const { entities, charts, disk_history, load_history } = this.config;
-    const keys = ["cpu", "memory", "disk", ...optionalServerCharts.filter((key) => charts[key])];
-    const fanUnit = charts.fan ? this.hass.states?.[entities.fan]?.attributes?.unit_of_measurement : undefined;
+    const { entities, charts, disk_history, load_history, temperature_view } = this.config;
+    const fanState = this.hass.states?.[entities.fan];
+    const keys = ["cpu", "memory", "disk", ...temperatureKeys.filter((key) =>
+      charts[key] || (temperature_view === "chart" && this.hass.states?.[entities[key]])),
+      ...(charts.fan && fanState ? ["fan"] : []),
+    ];
+    const fanUnit = charts.fan ? fanState?.attributes?.unit_of_measurement : undefined;
     const metrics = keys.map((key) => [key, entities[key],
       key === "fan" ? (state) => {
         const reading = fanReading(state);
@@ -268,14 +289,61 @@ class ServerUsage extends LitElement {
     const aggregation = (key === "cpu" || key === "memory") && this.config.load_history !== "raw"
       ? " · " + t("serverLoad_" + this.config.load_history) : "";
     if (!points.some((point) => point.value !== null)) return null;
+    let verticalPosition = (value) => 46 - value / 100 * 46;
+    if (key === "fan") {
+      const reading = fanReading(this.hass.states?.[this.config.entities.fan]);
+      const maximum = reading?.unit === "%" ? 100 : points.reduce((top, point) => Math.max(top, point.value ?? 0), Math.max(1, reading?.value ?? 0));
+      verticalPosition = (value) => 44 - value / maximum * 40;
+    } else if (temperatureKeys.includes(key)) {
+      verticalPosition = (value) => 44 - value / 100 * 42;
+    }
     return html`<svg class="chart-background" viewBox="0 0 200 46"
       preserveAspectRatio="none" role="img" aria-label="${label} · ${period}${aggregation}">
-      <path d="${chartPath(points, start, end, ["disk", "cpu", "memory"].includes(key))}" fill="none" stroke="var(--server-chart, #2bac97)"
+      <path d="${chartPath(points, start, end, verticalPosition)}" fill="none" stroke="var(--server-chart, #2bac97)"
         stroke-width="1.5" vector-effect="non-scaling-stroke"></path></svg>`;
+  }
+  temperatureChart(temperatures, value, t) {
+    let low = Infinity, high = -Infinity;
+    for (const item of temperatures) {
+      for (const {value: reading} of this.history?.[item.key]?.points || []) {
+        if (reading === null) continue;
+        low = Math.min(low, reading);
+        high = Math.max(high, reading);
+      }
+      if (item.current !== null) {
+        low = Math.min(low, item.current);
+        high = Math.max(high, item.current);
+      }
+    }
+    const hasReadings = Number.isFinite(low);
+    if (hasReadings) {
+      low = Math.floor((low - 1) / 5) * 5;
+      high = Math.ceil((high + 1) / 5) * 5;
+    }
+    const y = (reading) => 79 - (reading - low) / (high - low) * 74;
+    return html`<div class="rows temperature-chart">
+      ${hasReadings ? html`<div class="temperature-plot">
+        <div class="temperature-scale"><span>${value(high)}°</span><span>${value(low)}°</span></div>
+        <svg viewBox="0 0 300 84" preserveAspectRatio="none" role="img"
+          aria-label="${t("serverTemperatures")} · ${t("serverHistory")}">
+          <path class="temperature-grid" d="M0,5H300 M0,42H300 M0,79H300" vector-effect="non-scaling-stroke"></path>
+          ${temperatures.map((item) => {
+            const {points = [], start, end} = this.history?.[item.key] || {};
+            return svg`<path d="${chartPath(points, start, end, y, 292)}" fill="none" stroke="${item.color}"
+              stroke-width="1.5" vector-effect="non-scaling-stroke"></path>
+              ${item.current === null ? null : svg`<path class="temperature-marker" d="M294,${y(item.current)}h6"
+                stroke="${item.color}" vector-effect="non-scaling-stroke"></path>`}`;
+          })}
+        </svg>
+      </div>` : null}
+      <ul class="temperature-legend">${temperatures.map((item) => html`<li>
+        <i style="background: ${item.color}" aria-hidden="true"></i><span>${item.label}</span>
+        <strong>${value(item.current)} °C</strong></li>`)}</ul>
+    </div>`;
   }
   render() {
     if (!this.config || !this.hass) return html``;
-    const { entities: e, charts } = this.config, states = this.hass.states || {};
+    const { entities: e, charts, temperature_view } = this.config, states = this.hass.states || {};
     const locale = resolveLanguage(this.hass.locale?.language || this.hass.language);
     const t = (key) => translate(key, locale);
     const value = (reading) => display(reading, locale);
@@ -284,14 +352,22 @@ class ServerUsage extends LitElement {
     const themeClass = `${dark ? "dark" : ""} ${mode === "auto" ? "" : `forced-${mode}`}`;
     const disk = percent(states[e.disk]), diskInfo = diskStatus(disk), supply = powerStatus(states[e.power_status]);
     const fan = fanReading(states[e.fan]);
+    const fanSeconds = fan?.value > 0
+      ? Math.min(3, Math.max(.45, fan.unit.toLowerCase() === "rpm" ? 600 / fan.value : 120 / fan.value))
+      : 0;
+    const supplyLabel = `${t("serverPower")}: ${t(supply.label)}`;
     const temperatures = [
       { label: "CPU", icon: "mdi:chip", key: "cpu_temperature" },
       { label: t("serverDisk"), icon: "mdi:harddisk", key: "disk_temperature" },
-      { label: "Raspberry Pi", icon: "mdi:raspberry-pi", key: "pi_temperature" },
-    ];
+      { label: t("serverBoard"), icon: "mdi:developer-board", key: "pi_temperature" },
+    ].map((item, index) => ({...item, color: TEMPERATURE_COLORS[index], current: temperature(states[e[item.key]])}))
+      .filter((item) => states[e[item.key]]);
     return html`<ha-card class="${themeClass}">
-      <header><ha-icon icon="mdi:server-network-outline"></ha-icon><div><h2>${this.config.title || t("serverTitle")}</h2>
-        <span>${t("serverUptime")}: ${uptime(states[e.last_boot], this.now, locale, t)}</span></div></header>
+      <header><ha-icon icon="mdi:server-network-outline"></ha-icon><div><h2>${this.config.name?.trim() || this.config.title || t("serverTitle")}</h2>
+        <span>${t("serverUptime")}: ${uptime(states[e.last_boot], this.now, locale, t)}</span></div>
+        ${states[e.power_status] ? html`<ha-icon class="power-indicator ${supply.kind}" role="img"
+          aria-label="${supplyLabel}" title="${supplyLabel}" icon="${supply.kind === "bad" ? "mdi:power-plug-off" : "mdi:power"}"></ha-icon>` : null}
+      </header>
       <div class="disk ${diskInfo.kind}" title="${e.disk}">
         ${this.chart("disk", t("serverDiskUsage"), t)}
         <ha-icon icon="mdi:database-outline"></ha-icon><div class="disk-label"><strong>${t("serverDiskUsage")}</strong><small>${t(diskInfo.label)}</small></div>
@@ -308,31 +384,39 @@ class ServerUsage extends LitElement {
       <div class="history-note">${this.error ? html`<span class="error" role="alert">${t("serverHistoryError")}</span>` :
         html`<span>${t("serverHistory")}${this.config.load_history !== "raw" ? html` · CPU/RAM: ${t("serverLoad_" + this.config.load_history)}` : ""}${this.config.disk_history !== "day" ? html` · ${t("serverDisk")} — ${t("serverHistory_" + this.config.disk_history)}` : ""}</span>`}
         <button @click="${() => this.refresh(true)}" ?disabled="${this.loading}" aria-label="${t("serverRefresh")}" title="${t("serverRefresh")}"><ha-icon icon="mdi:refresh"></ha-icon></button></div>
-      <h3><ha-icon icon="mdi:thermometer"></ha-icon>${t("serverTemperatures")}</h3>
-      <div class="rows">${temperatures.map((item) => html`<div class="row" title="${e[item.key]}">
-        ${charts[item.key] ? this.chart(item.key, item.label, t) : null}
-        <ha-icon icon="${item.icon}"></ha-icon><span>${item.label}</span><strong>${value(temperature(states[e[item.key]]))} <small>°C</small></strong></div>`)}</div>
-      <h3><ha-icon icon="mdi:cog"></ha-icon>${t("serverHardware")}</h3>
-      <div class="rows"><div class="row" title="${e.power_status}"><ha-icon icon="mdi:power"></ha-icon>
-        <span>${t("serverPower")}</span><strong class="${supply.kind}">${t(supply.label)}</strong></div>
-        <div class="row" title="${e.fan}">${charts.fan ? this.chart("fan", t("serverFan"), t) : null}
-          <ha-icon icon="mdi:fan"></ha-icon><span>${t("serverFan")}</span>
-          <strong>${fan ? value(fan.value) : "—"} <small>${fan?.unit || ""}</small></strong></div></div>
+      ${temperatures.length ? html`<h3><ha-icon icon="mdi:thermometer"></ha-icon>${t("serverTemperatures")}</h3>
+        ${temperature_view === "chart" ? this.temperatureChart(temperatures, value, t) :
+          html`<div class="rows">${temperatures.map((item) => html`<div class="row" title="${e[item.key]}">
+            ${charts[item.key] ? this.chart(item.key, item.label, t) : null}
+            <ha-icon icon="${item.icon}"></ha-icon><span>${item.label}</span>
+            <strong>${value(item.current)} <small>°C</small></strong></div>`)}</div>`}
+      ` : null}
+      ${states[e.fan] ? html`<h3><ha-icon icon="mdi:fan"></ha-icon>${t("serverFan")}</h3>
+        <div class="rows fan-panel" title="${e.fan}">${charts.fan ? this.chart("fan", t("serverFan"), t) : null}
+          <strong>${value(fan?.value)} <small>${fan?.unit || ""}</small></strong>
+          <ha-icon icon="mdi:fan" aria-hidden="true" class="${fanSeconds ? "spinning" : ""}"
+            style="--fan-period: ${fanSeconds}s"></ha-icon>
+        </div>` : null}
     </ha-card>`;
   }
   static get styles() {
     return css`
       :host { display: block; } * { box-sizing: border-box; }
-      ha-card { display: block; padding: 14px; color: var(--primary-text-color, #222329);
+      ha-card { --server-chart: #2bac97; --server-disk-temperature: #b35c16; --server-board-temperature: #6752bb;
+        display: block; padding: 14px; color: var(--primary-text-color, #222329);
         background: var(--ha-card-background, var(--card-background-color, #fcf5ef)); line-height: 1.2; }
       ha-card.forced-light { color-scheme: light; --primary-text-color: #222329; --secondary-text-color: #606668;
         --ha-card-background: #fcf5ef; --card-background-color: #fcf5ef; --divider-color: #e0dfdd; --error-color: #a32129; }
       ha-card.forced-dark { color-scheme: dark; --primary-text-color: #e9f1ef; --secondary-text-color: #b7c8c4;
         --ha-card-background: #1c2926; --card-background-color: #1c2926; --divider-color: #465a54; --error-color: #ff9a9f; }
       ha-card.dark { --server-chart: #54d1b4; --server-icon: #65cfb6; --server-panel: #263733;
+        --server-disk-temperature: #f3ac64; --server-board-temperature: #c1a8ff;
         --server-disk-bg: #59401a; --server-disk-text: #ffd18a; --server-track: #765426; --server-disk-fill: #f2a22c; }
       header { display: flex; gap: 12px; align-items: flex-start; margin: 0 8px 14px; }
       header ha-icon { --mdc-icon-size: 30px; } h2 { font-size: 26px; line-height: 1.1; margin: 0; }
+      header > div { min-width: 0; overflow-wrap: anywhere; }
+      header .power-indicator { margin-left: auto; --mdc-icon-size: 19px; color: var(--secondary-text-color, #606668); opacity: .7; }
+      header .power-indicator.bad { color: var(--error-color, #b72332); opacity: 1; }
       header span, .history-note { color: var(--secondary-text-color, #606668); font-size: 12px; }
       ha-icon { color: var(--server-icon, #288d81); --mdc-icon-size: 22px; flex-shrink: 0; }
       .disk { border-radius: 12px; padding: 14px; display: grid; align-items: center; grid-template-columns: 32px minmax(0, 1fr) auto; gap: 5px 10px;
@@ -354,7 +438,7 @@ class ServerUsage extends LitElement {
       .load, .rows { min-width: 0; border: 1px solid var(--divider-color, #e0dfdd); border-radius: 9px; background: var(--server-panel, var(--card-background-color, #fff)); }
       .load { padding: 8px 9px; }.load-title { display: flex; align-items: center; gap: 9px; font-size: 14px; }
       .load-value { font-size: 27px; font-weight: 700; }.load-value small { font-size: 15px; }
-      .disk, .row, .load { position: relative; isolation: isolate; overflow: hidden; }
+      .disk, .row, .load, .fan-panel { position: relative; isolation: isolate; overflow: hidden; }
       .chart-background { position: absolute; inset: 0; width: 100%; height: 100%; z-index: -1;
         opacity: .38; pointer-events: none; }
       .history-note { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 28px; line-height: 1.4; }
@@ -365,8 +449,23 @@ class ServerUsage extends LitElement {
         padding: 8px 5px; border-bottom: 1px solid var(--divider-color, #e0dfdd); font-size: 13px; }
       .row span { overflow-wrap: anywhere; }
       .row:last-child { border-bottom: 0; }.row strong { text-align: right; overflow-wrap: anywhere; font-size: 16px; }
-      .row small { font-size: 12px; font-weight: 400; }.row strong.good { color: var(--server-icon, #288d81); }
-      .row strong.bad { color: var(--error-color, #a32129); }.row strong.unknown { color: var(--secondary-text-color, #606668); }
+      .row small, .fan-panel small { font-size: 12px; font-weight: 400; }
+      .fan-panel { display: grid; justify-items: center; gap: 5px; padding: 8px; }
+      .fan-panel strong { font-size: 22px; }
+      .fan-panel ha-icon { display: block; --mdc-icon-size: 33px; width: 33px; height: 33px; }
+      .fan-panel .spinning { animation: fan-spin var(--fan-period) linear infinite; }
+      @keyframes fan-spin { to { transform: rotate(1turn); } }
+      @media (prefers-reduced-motion: reduce) { .fan-panel .spinning { animation: none; } }
+      .temperature-chart { padding: 8px 10px; }
+      .temperature-plot { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 6px; align-items: stretch; }
+      .temperature-plot svg { width: 100%; height: 84px; overflow: visible; }
+      .temperature-scale { display: flex; flex-direction: column; justify-content: space-between;
+        color: var(--secondary-text-color, #606668); font-size: 11px; }
+      .temperature-grid { stroke: var(--divider-color, #e0dfdd); fill: none; }
+      .temperature-marker { stroke-width: 4; stroke-linecap: round; }
+      .temperature-legend { display: flex; flex-wrap: wrap; gap: 5px 12px; margin: 6px 0 0; padding: 0; }
+      .temperature-legend li { display: inline-flex; gap: 4px; align-items: center; font-size: 11px; }
+      .temperature-legend i { width: 7px; height: 7px; border-radius: 50%; }
     `;
   }
 }

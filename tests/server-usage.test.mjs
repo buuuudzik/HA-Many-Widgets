@@ -12,7 +12,7 @@ await import('../many_widgets/cards/server-usage.mjs')
 test('server YAML enables each selected background chart independently',()=>{
   const widget=widgets.find(({id})=>id==='server-usage')
   const config=parseWidgetYaml(widgetYaml(widget,undefined,{charts:{disk_temperature:true,fan:false}}),widget.type)
-  assert.deepEqual(config.charts,{disk_temperature:true})
+  assert.deepEqual(config.charts,{disk_temperature:true,fan:false})
   const card=new Card()
   card.setConfig(config)
   assert.deepEqual(card.config.entities,serverEntities)
@@ -46,7 +46,7 @@ test('disk defaults to seven days and supports independent daily and monthly his
   }
   await configure({})
   assert.deepEqual(requests,[
-    {ids:[serverEntities.cpu,serverEntities.memory],days:1},
+    {ids:[serverEntities.cpu,serverEntities.memory,serverEntities.fan],days:1},
     {ids:[serverEntities.disk],days:7},
   ])
   assert.equal(card.history.disk.points[0].value,40.1)
@@ -60,7 +60,7 @@ test('disk defaults to seven days and supports independent daily and monthly his
   assert.equal(card.history.fan.points[0].value,1500)
   assert.equal(card.history.pi_temperature,undefined)
 
-  await configure({disk_history:'day'})
+  await configure({disk_history:'day',charts:{fan:false}})
   assert.deepEqual(requests,[{ids:[serverEntities.cpu,serverEntities.memory,serverEntities.disk],days:1}])
   assert.throws(()=>card.setConfig({disk_history:'year'}),/disk_history/)
 })
@@ -134,7 +134,60 @@ test('load aggregation retains short peaks and Recorder gaps without affecting d
   assert.deepEqual(card.history.disk.points.slice(0,9).map(({value})=>value),samples.map(([,value])=>value))
   await configure('max_15m')
   assert.deepEqual(card.history.cpu.points.slice(0,4).map(({value})=>value),[91,null,45,9])
+  for (const mode of ['max_30m','max_1h']) {
+    await configure(mode)
+    assert.deepEqual(card.history.cpu.points.slice(0,3).map(({value})=>value),[91,null,45])
+    assert.equal(card.history.cpu.end-card.history.cpu.start,86400000)
+  }
+  await configure('max_1d')
+  assert.deepEqual(card.history.cpu.points.map(({value})=>value),[91,91,null,91,91])
+  assert.equal(card.history.cpu.end-card.history.cpu.start,86400000)
   await configure('raw')
   assert.deepEqual(card.history.cpu.points.slice(0,9).map(({value})=>value),samples.map(([,value])=>value))
   assert.throws(()=>card.setConfig({load_history:'average'}),/load_history/)
+})
+
+test('named hosts show combined temperatures, an animated fan, and power faults',async ()=>{
+  const widget=widgets.find(({id})=>id==='server-usage')
+  const config=parseWidgetYaml(widgetYaml(widget,undefined,{
+    name:'NAS',temperature_view:'chart',load_history:'max_1h',
+  }),widget.type)
+  assert.equal(config.name,'NAS')
+  assert.equal(config.temperature_view,'chart')
+  assert.equal(config.load_history,'max_1h')
+  const card=new Card()
+  Object.defineProperty(card,'isConnected',{value:true})
+  const states={
+    [serverEntities.cpu_temperature]:{state:'42',attributes:{unit_of_measurement:'°C'}},
+    [serverEntities.disk_temperature]:{state:'104',attributes:{unit_of_measurement:'°F'}},
+    [serverEntities.power_status]:{state:'on',attributes:{device_class:'problem'}},
+    [serverEntities.fan]:{state:'800',attributes:{unit_of_measurement:'rpm'}},
+  }
+  let requested=[]
+  card.hass={states,callApi:async (_method,path)=>{
+    const params=new URLSearchParams(path.split('?')[1])
+    const ids=params.get('filter_entity_id').split(',')
+    requested.push(...ids)
+    return ids.filter(id=>states[id]).map(entity_id=>[{
+      ...states[entity_id],entity_id,last_changed:params.get('end_time'),
+    }])
+  }}
+  card.setConfig({...config,title:'Old title'})
+  await new Promise(resolve=>setImmediate(resolve))
+
+  const renderTemplate=value=>Array.isArray(value)?value.map(renderTemplate).join(''):
+    value?.strings?value.strings.reduce((output,part,i)=>output+part+renderTemplate(value.values[i]),''):
+      String(value??'')
+  const markup=renderTemplate(card.render())
+  assert.match(markup,/<h2>NAS<\/h2>/)
+  assert.match(markup,/power-indicator bad/)
+  assert.match(markup,/800 <small>rpm/)
+  assert.match(markup,/class="spinning"/)
+  assert.match(markup,/class="temperature-legend"/)
+  assert.equal(markup.match(/class="temperature-marker"/g).length,2)
+  assert.match(markup,/<strong>40 °C/)
+  assert.ok(requested.includes(serverEntities.cpu_temperature))
+  assert.ok(requested.includes(serverEntities.disk_temperature))
+  assert.ok(!requested.includes(serverEntities.pi_temperature))
+  assert.throws(()=>card.setConfig({temperature_view:'table'}),/temperature_view/)
 })

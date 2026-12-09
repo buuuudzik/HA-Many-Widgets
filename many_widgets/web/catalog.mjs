@@ -50,13 +50,15 @@ export const widgets = [
     entities:Object.values(serverEntities),
     fields:Object.keys(serverEntities).map(key=>'server_'+key),
     yaml:(entities,options)=>{
-      const charts=optionalServerCharts.filter(key=>options.charts?.[key]===true)
+      const charts=optionalServerCharts.filter(key=>
+        typeof options.charts?.[key]==='boolean' && options.charts[key] !== (key==='fan'))
       return ['type: custom:server-usage',
         ...(Object.hasOwn(diskHistoryDays,options.disk_history) ? ['disk_history: '+options.disk_history] : []),
         ...(loadHistoryMinutes[options.load_history] > 0 ? ['load_history: '+options.load_history] : []),
-        ...(options.name ? ['title: '+JSON.stringify(options.name)] : []),
+        ...(options.name ? ['name: '+JSON.stringify(options.name)] : []),
+        ...(options.temperature_view==='chart' ? ['temperature_view: chart'] : []),
         'entities:', ...Object.keys(serverEntities).map((key,index)=>'  '+key+': '+entities[index]),
-        ...(charts.length ? ['charts:',...charts.map(key=>'  '+key+': true')] : []),
+        ...(charts.length ? ['charts:',...charts.map(key=>'  '+key+': '+options.charts[key])] : []),
       ].join('\n')
     }},
 ]

@@ -197,7 +197,7 @@ function serverDemoHass(config={}) {
   const readings={
     cpu:[5,'%',3],memory:[24.3,'%',1.5],disk:[40.1,'%',.8],
     cpu_temperature:[41.9,'°C',3],disk_temperature:[38.9,'°C',2],
-    pi_temperature:[47.3,'°C',4],fan:[0,'rpm',700],
+    pi_temperature:[47.3,'°C',4],fan:[780,'rpm',350],
   }
   const states=Object.fromEntries(Object.entries(readings).map(([key,[value,unit]])=>
     [entities[key],{state:String(value),attributes:{unit_of_measurement:unit}}]))
@@ -226,7 +226,7 @@ async function mountImportedDemo(widget,host,compact=false) {
   if (widget.id==='server-usage') {
     const card=document.createElement(widget.id)
     const options=configOptions(widget)
-    const config=compact ? {} : {charts:options.charts,disk_history:options.disk_history,load_history:options.load_history,title:names.get(widget.id)?.trim()}
+    const config=compact ? {} : {charts:options.charts,disk_history:options.disk_history,load_history:options.load_history,temperature_view:options.temperature_view,name:names.get(widget.id)?.trim()}
     card.setConfig(config)
     card.hass=serverDemoHass()
     host.replaceChildren(card)
@@ -294,9 +294,13 @@ function additionalFields(widget) {
     <select id="server-load-history">${Object.keys(loadHistoryMinutes).map(mode=>
       `<option value="${mode}" ${mode===(values?.load_history || 'raw')?'selected':''}>
         ${t('serverLoad_'+mode)}</option>`).join('')}</select>
+    </label><label>${t('serverTemperatureView')}
+    <select id="server-temperature-view">${['list','chart'].map(mode=>
+      `<option value="${mode}" ${mode===(values?.temperature_view || 'list')?'selected':''}>
+        ${t('serverTemperature_'+mode)}</option>`).join('')}</select>
     </label><details class="phase-fields"><summary>${t('serverBackgroundCharts')}</summary>
     ${optionalServerCharts.map(key=>`<label class="chart-choice">
-      <input type="checkbox" data-server-chart="${key}" ${values?.charts[key]?'checked':''}> ${t('server_'+key)}
+      <input type="checkbox" data-server-chart="${key}" ${(values?.charts?.[key] ?? (key==='fan'))?'checked':''}> ${t('server_'+key)}
     </label>`).join('')}</details>`
   if (widget.id==='nice-pie-chart') return `<label>${t('unit')}
     <input id="series-unit" list="pie-units" value="${escape(values?.unit ?? 'kWh')}" spellcheck="false">
@@ -399,7 +403,7 @@ function openWidget(widget) {
     <button data-close aria-label="${t('close')}" title="${t('close')}">×</button></header>
     <div class="detail"><section><p class="eyebrow">${t('demo')} · ${t('sample')}</p>${socket?'<manywidgets-socket id="socket-demo"></manywidgets-socket>':'<div data-imported-demo></div>'}</section>
       <section class="configuration"><label>${t('cardName')}
-        <input id="widget-name" value="${escape(socket?socketOptions.name:names.get(widget.id) || '')}" placeholder="${t(widget.id)}"></label>${socket?`<label>${t('icon')}
+        <input id="widget-name" value="${escape(socket?socketOptions.name:names.get(widget.id) || '')}" placeholder="${t(widget.id==='server-usage'?'serverTitle':widget.id)}"></label>${socket?`<label>${t('icon')}
         <input id="socket-icon" value="${escape(socketOptions.icon)}" placeholder="mdi:power-socket-eu" spellcheck="false"></label>`: ''}<div id="entities">${widget.entities.map((entity,index)=>`<label>${t((widget.fields || ['socketSwitch','powerSensor','energySensor','currentSensor','voltageSensor','energyToday'])[index])} <code>${entity.split('.')[0]}.*</code>
         ${widget.optionalEntities?.includes(index)?`<small>${t('optional')}</small>`:''}
         <input name="entity" value="${escape(values[index])}" placeholder="${entity}" spellcheck="false" autocapitalize="off"></label>
@@ -432,7 +436,7 @@ function openWidget(widget) {
 
 function configOptions(widget) {
   const name=widget.id==='socket'?socketOptions.name:names.get(widget.id)
-  return {...socketOptions,...extras.get(widget.id),icon:socketOptions.icon.trim(),name:name?.trim() || translate(widget.id,language())}
+  return {...socketOptions,...extras.get(widget.id),icon:socketOptions.icon.trim(),name:name?.trim() || translate(widget.id==='server-usage'?'serverTitle':widget.id,language())}
 }
 
 function updateYaml() {
@@ -451,6 +455,7 @@ function updateYaml() {
   if (active.id==='server-usage') extras.set(active.id,{
     disk_history:$('#server-disk-history').value,
     load_history:$('#server-load-history').value,
+    temperature_view:$('#server-temperature-view').value,
     charts:Object.fromEntries([...dialog.querySelectorAll('[data-server-chart]')]
       .map(input=>[input.dataset.serverChart,input.checked])),
   })
@@ -533,7 +538,7 @@ document.addEventListener('input',({target})=>{
     updateYaml()
     if (active.id==='server-usage') void showImportedDemo(active).catch(()=>{})
   }
-  if (dialog.contains(target) && (target.name==='entity' || target.matches('[data-phase],[data-series-name],#series-unit,[data-server-chart],#server-disk-history,#server-load-history'))) {
+  if (dialog.contains(target) && (target.name==='entity' || target.matches('[data-phase],[data-series-name],#series-unit,[data-server-chart],#server-disk-history,#server-load-history,#server-temperature-view'))) {
     updateYaml()
     if (active.id==='socket') updateSocketDemo()
     if (['nice-pie-chart','server-usage'].includes(active.id) && $('#yaml').value) void showImportedDemo(active).catch(()=>{})
