@@ -27,6 +27,7 @@ const labels = {
   "serverTemperature_chart":["Combined chart","Wspólny wykres","Gemeinsames Diagramm","Gráfico combinado","Graphique combiné","Grafico combinato","Gráfico combinado"],
   "serverBoard":["Board","Płyta","Platine","Placa","Carte","Scheda","Placa"],
   "serverDiskHistory":["Disk chart range","Zakres wykresu dysku","Zeitraum des Datenträgerdiagramms","Intervalo del gráfico del disco","Période du graphique du disque","Intervallo del grafico del disco","Intervalo do gráfico do disco"],
+  "serverTemperatureRange":["Temperature chart range","Zakres wykresów temperatur","Zeitraum der Temperaturdiagramme","Intervalo de temperaturas","Période des températures","Intervallo delle temperature","Intervalo das temperaturas"],
   "serverHistory_hour":["Last hour","Ostatnia godzina","Letzte Stunde","Última hora","Dernière heure","Ultima ora","Última hora"],
   "serverHistory_week":["Last 7 days","Ostatnie 7 dni","Letzte 7 Tage","Últimos 7 días","7 derniers jours","Ultimi 7 giorni","Últimos 7 dias"],
   "serverHistory_month":["Last 30 days","Ostatnie 30 dni","Letzte 30 Tage","Últimos 30 días","30 derniers jours","Ultimi 30 giorni","Últimos 30 dias"],

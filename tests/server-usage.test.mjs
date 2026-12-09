@@ -164,14 +164,23 @@ test('named hosts show combined temperatures, an animated fan, and power faults'
     [serverEntities.power_status]:{state:'on',attributes:{device_class:'problem'}},
     [serverEntities.fan]:{state:'800',attributes:{unit_of_measurement:'rpm'}},
   }
-  let requested=[]
+  const requested=[]
+  const calls=[]
+  let finishDay
   card.hass={states,callApi:async (_method,path)=>{
-    const params=new URLSearchParams(path.split('?')[1])
+    const [period,query]=path.split('?')
+    const params=new URLSearchParams(query)
     const ids=params.get('filter_entity_id').split(',')
+    const duration=Date.parse(params.get('end_time'))-Date.parse(decodeURIComponent(period.split('/').at(-1)))
+    calls.push({ids,duration})
     requested.push(...ids)
-    return ids.filter(id=>states[id]).map(entity_id=>[{
+    const response=ids.filter(id=>states[id]).map(entity_id=>[{
       ...states[entity_id],entity_id,last_changed:params.get('end_time'),
     }])
+    if (duration===86400000 && ids.includes(serverEntities.cpu_temperature)) {
+      return new Promise(resolve=>{finishDay=()=>resolve(response)})
+    }
+    return response
   }}
   card.setConfig({...config,title:'Old title'})
   await new Promise(resolve=>setImmediate(resolve))
@@ -198,5 +207,23 @@ test('named hosts show combined temperatures, an animated fan, and power faults'
   assert.ok(requested.includes(serverEntities.cpu_temperature))
   assert.ok(requested.includes(serverEntities.disk_temperature))
   assert.ok(!requested.includes(serverEntities.pi_temperature))
+  assert.match(markup,/aria-pressed="true" aria-label="Last hour"/)
+
+  calls.length=0
+  const diskHistory=card.history.disk
+  const day=card.selectTemperatureRange('1d')
+  assert.deepEqual(calls,[{ids:[serverEntities.cpu_temperature,serverEntities.disk_temperature],duration:86400000}])
+  assert.equal(card.history.disk,diskHistory)
+  assert.equal(card.history.cpu_temperature,undefined)
+  await card.selectTemperatureRange('1h')
+  finishDay()
+  await day
+  assert.equal(card.history.cpu_temperature.end-card.history.cpu_temperature.start,3600000)
+
+  const selectedDay=card.selectTemperatureRange('1d')
+  finishDay()
+  await selectedDay
+  assert.equal(card.history.cpu_temperature.end-card.history.cpu_temperature.start,86400000)
+  assert.match(renderTemplate(card.render()),/aria-pressed="true" aria-label="History: last 24 hours"/)
   assert.throws(()=>card.setConfig({temperature_view:'table'}),/temperature_view/)
 })

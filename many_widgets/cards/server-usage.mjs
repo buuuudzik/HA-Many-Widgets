@@ -4,8 +4,12 @@ import { resolveLanguage, translate } from "../web/locale.mjs";
 import { serverEntities, diskHistoryDays, defaultDiskHistory, loadHistoryMinutes, temperatureKeys } from "../web/server-usage-config.mjs";
 const TEMPERATURE_COLORS = ["var(--server-chart)", "var(--server-disk-temperature)", "var(--server-board-temperature)"];
 const REFRESH_INTERVAL = 300000;
-const TEMPERATURE_WINDOW = 60 * 60000;
-const HISTORY_WINDOW = 24 * TEMPERATURE_WINDOW;
+const HOUR = 60 * 60000;
+const HISTORY_WINDOW = 24 * HOUR;
+const TEMPERATURE_RANGES = {
+  "1h": {duration: HOUR, label: "serverHistory_hour"},
+  "1d": {duration: HISTORY_WINDOW, label: "serverHistory"},
+};
 const object = (value) => value !== null && typeof value === "object" && !Array.isArray(value);
 const finite = (value) => typeof value === "number" && Number.isFinite(value);
 
@@ -194,13 +198,15 @@ function chartPath(points, start, end, verticalPosition, width = 200) {
 }
 
 class ServerUsage extends LitElement {
-  static get properties() { return { hass: {}, config: {}, history: {}, loading: {}, error: {}, now: {} }; }
+  static get properties() { return { hass: {}, config: {}, history: {}, loading: {}, error: {}, now: {}, temperatureRange: {state: true} }; }
   constructor() {
     super();
     this.history = null;
     this.loading = false;
     this.error = false;
     this.now = Date.now();
+    this.temperatureRange = "1h";
+    this._requestedTemperatureRange = null;
     this._request = 0;
     this._key = "";
     this._nextRefresh = 0;
@@ -229,6 +235,11 @@ class ServerUsage extends LitElement {
     super.updated(changed);
     if (changed.has("hass") || changed.has("config")) this.refresh();
   }
+  selectTemperatureRange(range) {
+    if (this.temperatureRange === range) return;
+    this.temperatureRange = range;
+    return this.refresh();
+  }
   async refresh(force = false) {
     if (!this.isConnected || !this.hass || !this.config) return;
     const { entities, charts, disk_history, load_history, temperature_view } = this.config;
@@ -237,7 +248,11 @@ class ServerUsage extends LitElement {
     ];
     const metrics = keys.map((key) => [key, entities[key], temperatureKeys.includes(key) ? temperature : percent]);
     const key = JSON.stringify([metrics.map(([metric, id]) => [metric, id]), disk_history, load_history]);
-    if (key !== this._key) {
+    const sourcesChanged = key !== this._key;
+    const rangeChanged = this.temperatureRange !== this._requestedTemperatureRange;
+    const temperaturesOnly = rangeChanged && !sourcesChanged &&
+      ["cpu", "memory", "disk"].every((metric) => this.history?.[metric]);
+    if (sourcesChanged) {
       this._key = key;
       this._request++;
       this.history = null;
@@ -245,17 +260,25 @@ class ServerUsage extends LitElement {
       this.loading = false;
       this._nextRefresh = 0;
     }
-    if (this.loading || (!force && Date.now() < this._nextRefresh)) return;
+    if (!rangeChanged && (this.loading || (!force && Date.now() < this._nextRefresh))) return;
+    this._requestedTemperatureRange = this.temperatureRange;
+    const temperatureWindow = TEMPERATURE_RANGES[this.temperatureRange].duration;
+    const existing = temperaturesOnly
+      ? Object.fromEntries(Object.entries(this.history).filter(([metric]) => !temperatureKeys.includes(metric)))
+      : {};
+    if (rangeChanged && !sourcesChanged) this.history = existing;
     const request = ++this._request, end = Date.now();
     this.loading = true;
     this.error = false;
-    this._nextRefresh = end + REFRESH_INTERVAL;
+    if (!temperaturesOnly) this._nextRefresh = end + REFRESH_INTERVAL;
     const diskWindow = diskHistoryDays[disk_history] * HISTORY_WINDOW;
     const loadMinutes = loadHistoryMinutes[load_history];
     const groups = new Map();
     for (const metric of metrics) {
       const [key] = metric;
-      const window = temperatureKeys.includes(key) ? TEMPERATURE_WINDOW : key === "disk" ? diskWindow : HISTORY_WINDOW;
+      const isTemperature = temperatureKeys.includes(key);
+      if (temperaturesOnly && !isTemperature) continue;
+      const window = isTemperature ? temperatureWindow : key === "disk" ? diskWindow : HISTORY_WINDOW;
       if (!groups.has(window)) groups.set(window, []);
       groups.get(window).push(metric);
     }
@@ -274,14 +297,14 @@ class ServerUsage extends LitElement {
         }]);
     }));
     if (request !== this._request) return;
-    this.history = Object.fromEntries(results.flatMap((result) =>
-      result.status === "fulfilled" ? result.value : []));
+    this.history = {...existing, ...Object.fromEntries(results.flatMap((result) =>
+      result.status === "fulfilled" ? result.value : []))};
     this.error = results.some((result) => result.status === "rejected");
     this.loading = false;
   }
   chart(key, label, t) {
     const { points = [], start, end } = this.history?.[key] || {};
-    const period = temperatureKeys.includes(key) ? t("serverHistory_hour")
+    const period = temperatureKeys.includes(key) ? t(TEMPERATURE_RANGES[this.temperatureRange].label)
       : key === "disk" && this.config.disk_history !== "day" ? t("serverHistory_" + this.config.disk_history)
       : t("serverHistory");
     const aggregation = (key === "cpu" || key === "memory") && this.config.load_history !== "raw"
@@ -317,7 +340,7 @@ class ServerUsage extends LitElement {
       ${hasReadings ? html`<div class="temperature-plot">
         <div class="temperature-scale"><span>${value(high)}°</span><span>${value(low)}°</span></div>
         <svg viewBox="0 0 300 84" preserveAspectRatio="none" role="img"
-          aria-label="${t("serverTemperatures")} · ${t("serverHistory_hour")}">
+          aria-label="${t("serverTemperatures")} · ${t(TEMPERATURE_RANGES[this.temperatureRange].label)}">
           <path class="temperature-grid" d="M0,5H300 M0,42H300 M0,79H300" vector-effect="non-scaling-stroke"></path>
           ${temperatures.map((item) => {
             const {points = [], start, end} = this.history?.[item.key] || {};
@@ -385,7 +408,11 @@ class ServerUsage extends LitElement {
         <button @click="${() => this.refresh(true)}" ?disabled="${this.loading}" aria-label="${t("serverRefresh")}" title="${t("serverRefresh")}"><ha-icon icon="mdi:refresh"></ha-icon></button></div>
       ${temperatures.length ? html`<h3><ha-icon icon="mdi:thermometer"></ha-icon>${t("serverTemperatures")}
         ${temperature_view === "chart" || temperatures.some(({key}) => charts[key])
-          ? html`<small class="temperature-period">${t("serverHistory_hour")}</small>` : null}</h3>
+          ? html`<span class="temperature-ranges" role="group" aria-label="${t("serverTemperatureRange")}">
+            ${Object.entries(TEMPERATURE_RANGES).map(([range, {label}]) => html`<button type="button"
+              aria-pressed="${range === this.temperatureRange}" aria-label="${t(label)}"
+              @click="${() => this.selectTemperatureRange(range)}">${range}</button>`)}
+          </span>` : null}</h3>
         ${temperature_view === "chart" ? this.temperatureChart(temperatures, value, t) :
           html`<div class="rows">${temperatures.map((item) => html`<div class="row" title="${e[item.key]}">
             ${charts[item.key] ? this.chart(item.key, item.label, t) : null}
@@ -452,7 +479,14 @@ class ServerUsage extends LitElement {
       .fan-indicator .spinning { animation: fan-spin var(--fan-period) linear infinite; }
       @keyframes fan-spin { to { transform: rotate(1turn); } }
       @media (prefers-reduced-motion: reduce) { .fan-indicator .spinning { animation: none; } }
-      .temperature-period { margin-inline-start: auto; font-size: 11px; font-weight: normal; color: var(--secondary-text-color, #606668); }
+      .temperature-ranges { margin-inline-start: auto; display: inline-flex; gap: 2px; padding: 2px;
+        border: 1px solid var(--divider-color, #e0dfdd); border-radius: 8px; }
+      .temperature-ranges button { border: 0; border-radius: 5px; background: transparent; padding: 4px 8px;
+        color: var(--secondary-text-color, #606668); font: inherit; font-size: 11px; cursor: pointer; }
+      .temperature-ranges button[aria-pressed="true"] { background: var(--server-chart-active, #e7f5ef);
+        color: var(--server-chart-active-text, #155d51); }
+      .dark .temperature-ranges { --server-chart-active: #234b36; --server-chart-active-text: #a4e9bc; }
+      .temperature-ranges button:focus-visible { outline: 2px solid var(--server-icon, #288d81); }
       .temperature-chart { padding: 8px 10px; }
       .temperature-plot { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 6px; align-items: stretch; }
       .temperature-plot svg { width: 100%; height: 84px; overflow: visible; }
