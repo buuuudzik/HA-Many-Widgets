@@ -1,7 +1,7 @@
 import { LitElement, html, css } from "lit";
 
 import { resolveLanguage, translate } from "../web/locale.mjs";
-import { serverEntities, optionalServerCharts } from "../web/server-usage-config.mjs";
+import { serverEntities, optionalServerCharts, diskHistoryDays, defaultDiskHistory } from "../web/server-usage-config.mjs";
 const REFRESH_INTERVAL = 300000;
 const HISTORY_WINDOW = 24 * 3600000;
 const object = (value) => value !== null && typeof value === "object" && !Array.isArray(value);
@@ -28,7 +28,11 @@ function normalizeConfig(config) {
     !optionalServerCharts.includes(key) || typeof enabled !== "boolean")) {
     throw new Error("charts: expected boolean options for " + optionalServerCharts.join(", "));
   }
-  return { ...config, entities, charts };
+  const disk_history = config.disk_history === undefined ? defaultDiskHistory : config.disk_history;
+  if (typeof disk_history !== "string" || !Object.hasOwn(diskHistoryDays, disk_history)) {
+    throw new Error("disk_history must be day, week or month.");
+  }
+  return { ...config, entities, charts, disk_history };
 }
 
 function numeric(state, unit) {
@@ -174,7 +178,7 @@ class ServerUsage extends LitElement {
   }
   async refresh(force = false) {
     if (!this.isConnected || !this.hass || !this.config) return;
-    const { entities, charts } = this.config;
+    const { entities, charts, disk_history } = this.config;
     const keys = ["cpu", "memory", "disk", ...optionalServerCharts.filter((key) => charts[key])];
     const fanUnit = charts.fan ? this.hass.states?.[entities.fan]?.attributes?.unit_of_measurement : undefined;
     const metrics = keys.map((key) => [key, entities[key],
@@ -183,8 +187,7 @@ class ServerUsage extends LitElement {
         return reading && (!fanUnit || reading.unit === fanUnit) ? reading.value : null;
       } : key.endsWith("_temperature") ? temperature : percent,
     ]);
-    const ids = [...new Set(metrics.map(([, id]) => id))];
-    const key = JSON.stringify([metrics.map(([metric, id]) => [metric, id]), fanUnit]);
+    const key = JSON.stringify([metrics.map(([metric, id]) => [metric, id]), fanUnit, disk_history]);
     if (key !== this._key) {
       this._key = key;
       this._request++;
@@ -194,33 +197,39 @@ class ServerUsage extends LitElement {
       this._nextRefresh = 0;
     }
     if (this.loading || (!force && Date.now() < this._nextRefresh)) return;
-    const request = ++this._request, end = Date.now(), start = end - HISTORY_WINDOW;
+    const request = ++this._request, end = Date.now();
     this.loading = true;
     this.error = false;
     this._nextRefresh = end + REFRESH_INTERVAL;
-    try {
+    const diskDays = diskHistoryDays[disk_history];
+    const groups = diskDays === 1 ? [[metrics, 1]] : [
+      [metrics.filter(([metric]) => metric !== "disk"), 1],
+      [metrics.filter(([metric]) => metric === "disk"), diskDays],
+    ];
+    const results = await Promise.allSettled(groups.map(async ([group, days]) => {
+      const start = end - days * HISTORY_WINDOW;
+      const ids = [...new Set(group.map(([, id]) => id))];
       const path = `history/period/${encodeURIComponent(new Date(start).toISOString())}` +
         `?filter_entity_id=${encodeURIComponent(ids.join(","))}` +
         `&end_time=${encodeURIComponent(new Date(end).toISOString())}&significant_changes_only=0`;
       const response = await this.hass.callApi("GET", path);
-      const series = parseHistory(response, metrics, start, end);
-      if (request === this._request) this.history = { start, end, series };
-    } catch {
-      if (request === this._request) {
-        this.history = null;
-        this.error = true;
-      }
-    } finally {
-      if (request === this._request) this.loading = false;
-    }
+      return Object.entries(parseHistory(response, group, start, end))
+        .map(([metric, points]) => [metric, { points, start, end }]);
+    }));
+    if (request !== this._request) return;
+    this.history = Object.fromEntries(results.flatMap((result) =>
+      result.status === "fulfilled" ? result.value : []));
+    this.error = results.some((result) => result.status === "rejected");
+    this.loading = false;
   }
   chart(key, label, t, background = false) {
-    const points = this.history?.series[key] || [];
+    const { points = [], start, end } = this.history?.[key] || {};
+    const period = key === "disk" ? t(this.config.disk_history === "day" ? "serverHistory" : "serverHistory_" + this.config.disk_history) : t("serverHistory");
     if (!points.some((point) => point.value !== null)) return background ? null :
       html`<div class="chart-empty">${t(this.loading ? "serverLoading" : "serverNoHistory")}</div>`;
     return html`<svg class="chart ${background ? "chart-background" : ""}" viewBox="0 0 200 46"
-      preserveAspectRatio="none" role="img" aria-label="${label} · ${t("serverHistory")}">
-      <path d="${chartPath(points, this.history.start, this.history.end, background)}" fill="none" stroke="var(--server-chart, #2bac97)"
+      preserveAspectRatio="none" role="img" aria-label="${label} · ${period}">
+      <path d="${chartPath(points, start, end)}" fill="none" stroke="var(--server-chart, #2bac97)"
         stroke-width="1.5" vector-effect="non-scaling-stroke"></path></svg>`;
   }
   render() {
@@ -255,7 +264,7 @@ class ServerUsage extends LitElement {
         <div class="load" title="${e[item.key]}"><div class="load-title"><ha-icon icon="${item.icon}"></ha-icon><strong>${item.label}</strong></div>
           <div class="load-value">${value(percent(states[e[item.key]]))}<small> %</small></div>${this.chart(item.key, item.label, t)}</div>`)}</div>
       <div class="history-note">${this.error ? html`<span class="error" role="alert">${t("serverHistoryError")}</span>` :
-        html`<span>${t("serverHistory")}</span>`}
+        html`<span>${t("serverHistory")}${this.config.disk_history !== "day" ? html` · ${t("serverDisk")} — ${t("serverHistory_" + this.config.disk_history)}` : ""}</span>`}
         <button @click="${() => this.refresh(true)}" ?disabled="${this.loading}" aria-label="${t("serverRefresh")}" title="${t("serverRefresh")}"><ha-icon icon="mdi:refresh"></ha-icon></button></div>
       <h3><ha-icon icon="mdi:thermometer"></ha-icon>${t("serverTemperatures")}</h3>
       <div class="rows">${temperatures.map((item) => html`<div class="row" title="${e[item.key]}">

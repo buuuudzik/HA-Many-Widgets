@@ -1,4 +1,4 @@
-import {serverEntities,optionalServerCharts} from "./server-usage-config.mjs"
+import {serverEntities,optionalServerCharts,diskHistoryDays,defaultDiskHistory} from "./server-usage-config.mjs"
 import {phaseSensors, resourceFor, widgets, widgetYaml} from './catalog.mjs'
 import {languages, resolveLanguage, translate} from './locale.mjs'
 
@@ -206,13 +206,14 @@ function serverDemoHass(config={}) {
   return {states,language:language(),callApi:async (_method,path)=>{
     const params=new URLSearchParams(path.split('?')[1])
     const end=Date.parse(params.get('end_time'))
+    const start=Date.parse(decodeURIComponent(path.split('?')[0].split('/').at(-1)))
     const ids=params.get('filter_entity_id').split(',')
     return Object.entries(readings).filter(([key])=>ids.includes(entities[key])).map(([key,[value,unit,variation]])=>
       Array.from({length:97},(_,index)=>({
         entity_id:entities[key],
         state:String(Math.max(0,value+(index===96?0:Math.sin(index*.31+variation)*variation))),
         attributes:{unit_of_measurement:unit},
-        last_changed:new Date(end-(96-index)*900000).toISOString(),
+        last_changed:new Date(start+(end-start)*index/96).toISOString(),
       })))
   }}
 }
@@ -222,7 +223,8 @@ async function mountImportedDemo(widget,host,compact=false) {
   if (!host.isConnected || (!compact && (active!==widget || !dialog.open))) return
   if (widget.id==='server-usage') {
     const card=document.createElement(widget.id)
-    const config=compact ? {} : {charts:configOptions(widget).charts,title:names.get(widget.id)?.trim()}
+    const options=configOptions(widget)
+    const config=compact ? {} : {charts:options.charts,disk_history:options.disk_history,title:names.get(widget.id)?.trim()}
     card.setConfig(config)
     card.hass=serverDemoHass()
     host.replaceChildren(card)
@@ -282,7 +284,11 @@ function additionalFields(widget) {
         <input data-phase="${phase-1}" data-phase-key="${key}" value="${escape(values?.phases[phase-1][key] || '')}"
           placeholder="sensor.${key}_l${phase}" spellcheck="false" autocapitalize="off">
       </label>`).join('')}</fieldset>`).join('')}</details>`
-  if (widget.id==='server-usage') return `<details class="phase-fields"><summary>${t('serverBackgroundCharts')}</summary>
+  if (widget.id==='server-usage') return `<label>${t('serverDiskHistory')}
+    <select id="server-disk-history">${Object.keys(diskHistoryDays).map(period=>
+      `<option value="${period}" ${period===(values?.disk_history || defaultDiskHistory)?'selected':''}>
+        ${t(period==='day'?'serverHistory':'serverHistory_'+period)}</option>`).join('')}</select>
+    </label><details class="phase-fields"><summary>${t('serverBackgroundCharts')}</summary>
     ${optionalServerCharts.map(key=>`<label class="chart-choice">
       <input type="checkbox" data-server-chart="${key}" ${values?.charts[key]?'checked':''}> ${t('server_'+key)}
     </label>`).join('')}</details>`
@@ -437,6 +443,7 @@ function updateYaml() {
     extras.set(active.id,{phases})
   }
   if (active.id==='server-usage') extras.set(active.id,{
+    disk_history:$('#server-disk-history').value,
     charts:Object.fromEntries([...dialog.querySelectorAll('[data-server-chart]')]
       .map(input=>[input.dataset.serverChart,input.checked])),
   })
@@ -519,7 +526,7 @@ document.addEventListener('input',({target})=>{
     updateYaml()
     if (active.id==='server-usage') void showImportedDemo(active).catch(()=>{})
   }
-  if (dialog.contains(target) && (target.name==='entity' || target.matches('[data-phase],[data-series-name],#series-unit,[data-server-chart]'))) {
+  if (dialog.contains(target) && (target.name==='entity' || target.matches('[data-phase],[data-series-name],#series-unit,[data-server-chart],#server-disk-history'))) {
     updateYaml()
     if (active.id==='socket') updateSocketDemo()
     if (['nice-pie-chart','server-usage'].includes(active.id) && $('#yaml').value) void showImportedDemo(active).catch(()=>{})

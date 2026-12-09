@@ -20,31 +20,53 @@ test('server YAML enables each selected background chart independently',()=>{
   assert.throws(()=>card.setConfig({charts:{cpu:true}}),/charts/)
 })
 
-test('dashboard requests disk history by default and adds only enabled sensor histories',async ()=>{
+test('disk defaults to seven days and supports independent daily and monthly history',async ()=>{
   const card=new Card()
   Object.defineProperty(card,'isConnected',{value:true})
-  let requested
+  const requests=[]
   card.hass={states:{[serverEntities.fan]:{attributes:{unit_of_measurement:'rpm'}}},
     callApi:async (method,path)=>{
       assert.equal(method,'GET')
-      const query=new URLSearchParams(path.split('?')[1])
-      requested=query.get('filter_entity_id').split(',')
-      return requested.map(id=>{
+      const [period,params]=path.split('?')
+      const query=new URLSearchParams(params)
+      const ids=query.get('filter_entity_id').split(',')
+      const start=Date.parse(decodeURIComponent(period.split('/').at(-1)))
+      const days=(Date.parse(query.get('end_time'))-start)/86400000
+      requests.push({ids,days})
+      return ids.map(id=>{
         const [state,unit]=id===serverEntities.cpu_temperature ? ['104','°F']
           : id===serverEntities.fan ? ['1500','rpm'] : ['40.1','%']
         return [{entity_id:id,state,attributes:{unit_of_measurement:unit},last_changed:query.get('end_time')}]
       })
     }}
-  card.setConfig({})
-  await Promise.resolve()
-  assert.deepEqual(requested,[serverEntities.cpu,serverEntities.memory,serverEntities.disk])
-  assert.equal(card.history.series.disk[0].value,40.1)
+  const configure=async config=>{
+    requests.length=0
+    card.setConfig(config)
+    await new Promise(resolve=>setImmediate(resolve))
+  }
+  await configure({})
+  assert.deepEqual(requests,[
+    {ids:[serverEntities.cpu,serverEntities.memory],days:1},
+    {ids:[serverEntities.disk],days:7},
+  ])
+  assert.equal(card.history.disk.points[0].value,40.1)
 
-  card.setConfig({charts:{cpu_temperature:true,fan:true}})
-  await Promise.resolve()
-  assert.deepEqual(requested,[serverEntities.cpu,serverEntities.memory,serverEntities.disk,
-    serverEntities.cpu_temperature,serverEntities.fan])
-  assert.equal(card.history.series.cpu_temperature[0].value,40)
-  assert.equal(card.history.series.fan[0].value,1500)
-  assert.equal(card.history.series.pi_temperature,undefined)
+  await configure({disk_history:'month',charts:{cpu_temperature:true,fan:true}})
+  assert.deepEqual(requests,[
+    {ids:[serverEntities.cpu,serverEntities.memory,serverEntities.cpu_temperature,serverEntities.fan],days:1},
+    {ids:[serverEntities.disk],days:30},
+  ])
+  assert.equal(card.history.cpu_temperature.points[0].value,40)
+  assert.equal(card.history.fan.points[0].value,1500)
+  assert.equal(card.history.pi_temperature,undefined)
+
+  await configure({disk_history:'day'})
+  assert.deepEqual(requests,[{ids:[serverEntities.cpu,serverEntities.memory,serverEntities.disk],days:1}])
+  assert.throws(()=>card.setConfig({disk_history:'year'}),/disk_history/)
+})
+
+test('the configurator preserves the selected disk range in YAML',()=>{
+  const widget=widgets.find(({id})=>id==='server-usage')
+  const config=parseWidgetYaml(widgetYaml(widget,undefined,{disk_history:'month'}),widget.type)
+  assert.equal(config.disk_history,'month')
 })
