@@ -1,6 +1,6 @@
 # ManyWidgets
 
-A Home Assistant app for finding, previewing, configuring, and copying dashboard cards. The catalog includes Power Socket, Energy Monitor, Energy Mini, and Nice Pie Chart. Each card has a demo with sample data.
+A Home Assistant app for finding, previewing, configuring, and copying dashboard cards. The catalog includes Power Socket, Energy Monitor, Energy Mini, Nice Pie Chart, and Server Usage. Each card has a demo with sample data.
 
 [![Add ManyWidgets to Home Assistant](https://my.home-assistant.io/badges/supervisor_add_addon_repository.svg)](https://my.home-assistant.io/redirect/supervisor_add_addon_repository/?repository_url=https%3A%2F%2Fgithub.com%2Fbuuuudzik%2FHA-Many-Widgets)
 [![Buy me a coffee](https://img.shields.io/badge/Buy%20me%20a%20coffee-FFDD00?style=for-the-badge&logo=buymeacoffee&logoColor=black)](https://buymeacoffee.com/buuuudzik)
@@ -49,10 +49,26 @@ grid_options:
 | Energy Monitor | Live power, meter readings, temperature and phase measurements. Set `entities.power`, `energy`, `temperature`, and `total_energy`. Expand **Phase sensors** to override L1–L3 through `entities.phases`. Blank fields keep the example entity IDs. The power and energy charts use Recorder history and statistics. |
 | Energy Mini | Live power, energy, voltage and current from `entities`. Expand **Phase sensors** to add up to three `phases` and `price_per_kwh` with `currency` for estimated costs. |
 | Nice Pie Chart | Set display names and a unit, such as W, kW, or kWh. With a main meter in `sum`, the positive difference appears as **Other**. Numeric states without a unit are treated as already using the chosen unit. |
+| Server Usage | Uptime, disk usage, CPU, RAM, temperatures, Raspberry Pi power and fan speed. The disk, CPU and RAM charts use the last 24 hours of Recorder history. |
 
 For YAML-managed resources use the URL shown for each card in ManyWidgets. If a standalone copy of one of these cards is already registered, remove its old resource before installing the ManyWidgets copy. Both versions use the same card type.
 
 The dashboard card uses the current Home Assistant session for readings, history, and switching. The ManyWidgets app serves the catalog and copies static card assets. It does not proxy entity operations.
+
+### Server Usage
+
+Install the card from the catalog or register `/local/manywidgets/server-usage.js` as a JavaScript module. The configurator generates the entity mapping for your server. To enable background charts for individual temperatures or the fan, select them in the configurator or add their keys under `charts`.
+
+```yaml
+type: custom:server-usage
+charts:
+  cpu_temperature: true
+  disk_temperature: true
+  pi_temperature: true
+  fan: true
+```
+
+All four switches default to `false`. Recorder must include each sensor you want to chart.
 
 ## Polski
 
@@ -64,6 +80,8 @@ Użyj przycisku instalacji powyżej, a następnie zainstaluj i uruchom **ManyWid
 
 Karta pomiarowa pokazuje moc w W oraz wybrany odczyt energii w kWh. Opcjonalna encja energii dzisiaj pozwala pokazać zużycie od początku dnia. W przewijanych szczegółach widać moc, oba skonfigurowane odczyty energii, prąd i napięcie. **×** zamyka panel. Encja `switch.*` jest opcjonalna. Po jej pominięciu ikona w prawym górnym rogu wskazuje licznik i nie steruje zasilaniem. Możesz nadać nazwę, podać ikonę `mdi:` i wyłączyć wykres dzisiejszej mocy. Aktualizacja dodatku podmienia pliki pod tym samym adresem. Po aktualizacji odśwież dashboard. Jeśli zasoby są zarządzane w YAML, dopisz jednorazowo moduł `/local/manywidgets/dashboard.js`.
 
+Karta **Wykorzystanie serwera** pokazuje m.in. wykres zajętości dysku z ostatnich 24 godzin. Włącz wybrane wykresy w tle w konfiguratorze lub ustaw `true` pod `charts` dla `cpu_temperature`, `disk_temperature`, `pi_temperature` lub `fan`. Historia pochodzi z Recorder. Zasób karty to `/local/manywidgets/server-usage.js`.
+
 ## Deutsch
 
 Jede Karte im Katalog zeigt eine Vorschau mit lokalen Beispieldaten. Die vollständige Karte öffnest du über **Demo · Konfigurieren**.
@@ -73,6 +91,8 @@ Der Katalog enthält Messsteckdose, Energiemonitor, Energiemesser Mini und Kreis
 ManyWidgets über die Schaltfläche oben zum Home-Assistant-App-Store hinzufügen, installieren und starten. Im Katalog eine Karte suchen, die Demo öffnen und Entitäten eintragen. Für die Messsteckdose einmal als Administrator **Installieren** wählen. Dann das YAML kopieren und über **Karte hinzufügen → Manuell** einfügen.
 
 Die Karte zeigt Leistung in W und wahlweise die Gesamtenergie oder den heutigen Verbrauch in kWh. Beide konfigurierten Energiewerte stehen in den scrollbaren Details. Das Info-Symbol öffnet die Ansicht für Strom und Spannung, **×** schließt sie. Schalter, Name, `mdi:`-Symbol und Tagesdiagramm sind optional. Nach App-Updates das Dashboard neu laden. Bei YAML-Ressourcen das Modul `/local/manywidgets/dashboard.js` einmal hinzufügen.
+
+**Serverauslastung** zeigt die Datenträgerbelegung der letzten 24 Stunden. Hintergrunddiagramme für Temperaturen und Lüfter lassen sich unter `charts` mit `cpu_temperature`, `disk_temperature`, `pi_temperature` und `fan` einzeln aktivieren.
 
 ## Español
 
@@ -84,6 +104,8 @@ Añade ManyWidgets a Home Assistant con el botón de arriba, instala la aplicaci
 
 La tarjeta muestra potencia en W y permite elegir la energía total o la del día en kWh. Ambas lecturas configuradas aparecen en los detalles desplazables. El icono de información abre la vista de corriente y tensión y **×** la cierra. El interruptor, el nombre, el icono `mdi:` y el gráfico diario son opcionales. Recarga el panel tras actualizar la aplicación. En configuración YAML, añade el módulo `/local/manywidgets/dashboard.js` una sola vez.
 
+**Uso del servidor** muestra el uso del disco de las últimas 24 horas. Activa los gráficos de fondo de temperatura y ventilador por separado en `charts` con `cpu_temperature`, `disk_temperature`, `pi_temperature` y `fan`.
+
 ## Français
 
 Chaque carte du catalogue affiche un aperçu avec des données locales. Ouvrez **Démo · Configurer** pour afficher la carte complète.
@@ -93,6 +115,8 @@ Le catalogue propose une prise avec mesure, un suivi énergétique, un compteur 
 Ajoutez ManyWidgets à Home Assistant avec le bouton ci-dessus, installez l’application et démarrez-la. Recherchez une carte, essayez la démo et renseignez les entités. Pour la prise avec mesure, cliquez une fois sur **Installer** avec un compte administrateur. Copiez le YAML dans **Ajouter une carte → Manuel**.
 
 La carte affiche la puissance en W et, au choix, l’énergie totale ou celle du jour en kWh. Les deux valeurs configurées figurent dans les détails défilants. L’icône d’information ouvre la vue du courant et de la tension, et **×** la ferme. L’interrupteur, le nom, l’icône `mdi:` et le graphique du jour sont facultatifs. Rechargez le tableau de bord après une mise à jour. Pour les ressources YAML, ajoutez le module `/local/manywidgets/dashboard.js` une seule fois.
+
+**Utilisation du serveur** affiche l’utilisation du disque sur 24 heures. Activez les graphiques de température et du ventilateur individuellement dans `charts` avec `cpu_temperature`, `disk_temperature`, `pi_temperature` et `fan`.
 
 ## Italiano
 
@@ -104,6 +128,8 @@ Aggiungi ManyWidgets a Home Assistant con il pulsante in alto, installa l’app 
 
 La scheda mostra la potenza in W e, a scelta, l’energia totale o quella di oggi in kWh. Entrambe le letture configurate appaiono nei dettagli scorrevoli. L’icona delle informazioni apre la vista di corrente e tensione, **×** la chiude. Interruttore, nome, icona `mdi:` e grafico giornaliero sono facoltativi. Ricarica il dashboard dopo gli aggiornamenti. Per le risorse YAML, aggiungi il modulo `/local/manywidgets/dashboard.js` una sola volta.
 
+**Utilizzo del server** mostra l’utilizzo del disco nelle ultime 24 ore. Attiva singolarmente i grafici di temperatura e ventola in `charts` con `cpu_temperature`, `disk_temperature`, `pi_temperature` e `fan`.
+
 ## Português
 
 Cada cartão do catálogo inclui uma pré-visualização com dados de exemplo locais. Abra **Demo · Configurar** para ver o cartão completo.
@@ -113,3 +139,5 @@ O catálogo inclui tomada com medição, monitor de energia, medidor mini e grá
 Use o botão acima para adicionar ManyWidgets ao Home Assistant, instale a aplicação e inicie-a. Pesquise um cartão, experimente a demo e introduza as entidades. Para a tomada com medição, escolha **Instalar** uma vez com uma conta de administrador. Copie o YAML e cole em **Adicionar cartão → Manual**.
 
 O cartão mostra potência em W e permite escolher a energia total ou a do dia em kWh. Ambas as leituras configuradas aparecem nos detalhes roláveis. O ícone de informação abre a vista de corrente e tensão e **×** fecha-a. O interruptor, o nome, o ícone `mdi:` e o gráfico diário são opcionais. Recarregue o painel após atualizar a aplicação. Para recursos YAML, adicione o módulo `/local/manywidgets/dashboard.js` uma única vez.
+
+**Utilização do servidor** mostra a utilização do disco nas últimas 24 horas. Ative os gráficos de temperatura e da ventoinha individualmente em `charts` com `cpu_temperature`, `disk_temperature`, `pi_temperature` e `fan`.

@@ -1,0 +1,13 @@
+export const serverEntities = {
+  cpu: "sensor.system_monitor_obciazenie_procesora",
+  cpu_temperature: "sensor.system_monitor_temperatura_procesora",
+  memory: "sensor.system_monitor_memory_usage",
+  disk: "sensor.system_monitor_disk_usage",
+  disk_temperature: "sensor.hwmon_temperatures_ssdpr_px600_500_80",
+  pi_temperature: "sensor.hwmon_temperatures_rp1_adc",
+  last_boot: "sensor.system_monitor_ostatnie_uruchomienie",
+  power_status: "binary_sensor.rpi_power_status",
+  fan: "sensor.ha_fan_speed",
+};
+
+export const optionalServerCharts = ["cpu_temperature", "disk_temperature", "pi_temperature", "fan"];

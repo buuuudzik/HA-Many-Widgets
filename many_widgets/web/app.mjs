@@ -1,3 +1,4 @@
+import {serverEntities,optionalServerCharts} from "./server-usage-config.mjs"
 import {phaseSensors, resourceFor, widgets, widgetYaml} from './catalog.mjs'
 import {languages, resolveLanguage, translate} from './locale.mjs'
 
@@ -191,9 +192,42 @@ async function showImportedDemo(widget) {
   if (host) await mountImportedDemo(widget,host)
 }
 
+function serverDemoHass(config={}) {
+  const now=Date.now(), entities={...serverEntities,...config.entities}
+  const readings={
+    cpu:[5,'%',3],memory:[24.3,'%',1.5],disk:[40.1,'%',.8],
+    cpu_temperature:[41.9,'°C',3],disk_temperature:[38.9,'°C',2],
+    pi_temperature:[47.3,'°C',4],fan:[0,'rpm',700],
+  }
+  const states=Object.fromEntries(Object.entries(readings).map(([key,[value,unit]])=>
+    [entities[key],{state:String(value),attributes:{unit_of_measurement:unit}}]))
+  states[entities.last_boot]={state:new Date(now-(14*60+9)*60000).toISOString()}
+  states[entities.power_status]={state:'off',attributes:{device_class:'problem'}}
+  return {states,language:language(),callApi:async (_method,path)=>{
+    const params=new URLSearchParams(path.split('?')[1])
+    const end=Date.parse(params.get('end_time'))
+    const ids=params.get('filter_entity_id').split(',')
+    return Object.entries(readings).filter(([key])=>ids.includes(entities[key])).map(([key,[value,unit,variation]])=>
+      Array.from({length:97},(_,index)=>({
+        entity_id:entities[key],
+        state:String(Math.max(0,value+(index===96?0:Math.sin(index*.31+variation)*variation))),
+        attributes:{unit_of_measurement:unit},
+        last_changed:new Date(end-(96-index)*900000).toISOString(),
+      })))
+  }}
+}
+
 async function mountImportedDemo(widget,host,compact=false) {
   await import('./bundled/'+widget.id+'.js')
   if (!host.isConnected || (!compact && (active!==widget || !dialog.open))) return
+  if (widget.id==='server-usage') {
+    const card=document.createElement(widget.id)
+    const config=compact ? {} : {charts:configOptions(widget).charts,title:names.get(widget.id)?.trim()}
+    card.setConfig(config)
+    card.hass=serverDemoHass()
+    host.replaceChildren(card)
+    return
+  }
   const types={
     'energy-monitor':['W','kWh','°C','kWh'],
     'energy-mini':['W','kWh','V','A'],
@@ -248,6 +282,10 @@ function additionalFields(widget) {
         <input data-phase="${phase-1}" data-phase-key="${key}" value="${escape(values?.phases[phase-1][key] || '')}"
           placeholder="sensor.${key}_l${phase}" spellcheck="false" autocapitalize="off">
       </label>`).join('')}</fieldset>`).join('')}</details>`
+  if (widget.id==='server-usage') return `<details class="phase-fields"><summary>${t('serverBackgroundCharts')}</summary>
+    ${optionalServerCharts.map(key=>`<label class="chart-choice">
+      <input type="checkbox" data-server-chart="${key}" ${values?.charts[key]?'checked':''}> ${t('server_'+key)}
+    </label>`).join('')}</details>`
   if (widget.id==='nice-pie-chart') return `<label>${t('unit')}
     <input id="series-unit" list="pie-units" value="${escape(values?.unit ?? 'kWh')}" spellcheck="false">
     <datalist id="pie-units"><option value="W"><option value="kW"><option value="Wh"><option value="kWh"><option value="MWh"></datalist>
@@ -278,6 +316,7 @@ const samples = {
 }
 
 function sampleYamlHass(config) {
+  if (config.type==='custom:server-usage') return serverDemoHass(config)
   const states=Object.create(null)
   const add=(id,key)=>{
     if (typeof id!=='string' || !Object.hasOwn(samples,key)) return
@@ -397,6 +436,10 @@ function updateYaml() {
     for (const input of dialog.querySelectorAll('[data-phase]')) phases[Number(input.dataset.phase)][input.dataset.phaseKey]=input.value.trim()
     extras.set(active.id,{phases})
   }
+  if (active.id==='server-usage') extras.set(active.id,{
+    charts:Object.fromEntries([...dialog.querySelectorAll('[data-server-chart]')]
+      .map(input=>[input.dataset.serverChart,input.checked])),
+  })
   if (active.id==='nice-pie-chart') extras.set(active.id,{
     unit:$('#series-unit').value.trim(),seriesNames:[...dialog.querySelectorAll('[data-series-name]')].map(input=>input.value.trim()),
   })
@@ -471,11 +514,15 @@ document.addEventListener('input',({target})=>{
     updateYaml()
     updateSocketDemo()
   }
-  if (target.id==='widget-name' && active?.id!=='socket') { names.set(active.id,target.value); updateYaml() }
-  if (dialog.contains(target) && (target.name==='entity' || target.matches('[data-phase],[data-series-name],#series-unit'))) {
+  if (target.id==='widget-name' && active?.id!=='socket') {
+    names.set(active.id,target.value)
+    updateYaml()
+    if (active.id==='server-usage') void showImportedDemo(active).catch(()=>{})
+  }
+  if (dialog.contains(target) && (target.name==='entity' || target.matches('[data-phase],[data-series-name],#series-unit,[data-server-chart]'))) {
     updateYaml()
     if (active.id==='socket') updateSocketDemo()
-    if (active.id==='nice-pie-chart' && $('#yaml').value) void showImportedDemo(active).catch(()=>{})
+    if (['nice-pie-chart','server-usage'].includes(active.id) && $('#yaml').value) void showImportedDemo(active).catch(()=>{})
   }
 })
 document.addEventListener('change',({target})=>{

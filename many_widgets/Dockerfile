@@ -4,7 +4,7 @@ COPY package*.json ./
 RUN npm ci
 COPY cards ./cards
 COPY tools ./tools
-COPY web/locale.mjs ./web/locale.mjs
+COPY web/locale.mjs web/server-usage-config.mjs ./web/
 RUN npm run build
 
 FROM node:24-alpine

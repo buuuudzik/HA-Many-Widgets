@@ -1,0 +1,329 @@
+import { LitElement, html, css } from "lit";
+
+import { resolveLanguage, translate } from "../web/locale.mjs";
+import { serverEntities, optionalServerCharts } from "../web/server-usage-config.mjs";
+const REFRESH_INTERVAL = 300000;
+const HISTORY_WINDOW = 24 * 3600000;
+const object = (value) => value !== null && typeof value === "object" && !Array.isArray(value);
+const finite = (value) => typeof value === "number" && Number.isFinite(value);
+
+function normalizeConfig(config) {
+  if (!object(config)) throw new Error("Expected a server-usage card configuration.");
+  if (config.title !== undefined && typeof config.title !== "string") throw new Error("title must be a string.");
+  if (config.theme_mode !== undefined && !["auto", "light", "dark"].includes(config.theme_mode)) {
+    throw new Error("theme_mode must be auto, light or dark.");
+  }
+  if (config.entities !== undefined && !object(config.entities)) throw new Error("entities must be a mapping.");
+  const overrides = config.entities || {};
+  if (Object.keys(overrides).some((key) => !Object.hasOwn(serverEntities, key))) throw new Error("Unknown key in entities.");
+  const entities = { ...serverEntities, ...overrides };
+  for (const [key, id] of Object.entries(entities)) {
+    const domain = key === "power_status" ? "binary_sensor" : "sensor";
+    if (typeof id !== "string" || !new RegExp(`^${domain}\\.[a-z0-9_]+$`).test(id)) {
+      throw new Error(`Invalid entity in entities.${key}.`);
+    }
+  }
+  const charts = config.charts === undefined ? {} : config.charts;
+  if (!object(charts) || Object.entries(charts).some(([key, enabled]) =>
+    !optionalServerCharts.includes(key) || typeof enabled !== "boolean")) {
+    throw new Error("charts: expected boolean options for " + optionalServerCharts.join(", "));
+  }
+  return { ...config, entities, charts };
+}
+
+function numeric(state, unit) {
+  if (!state || typeof state.state !== "string" || !state.state.trim()) return null;
+  const value = Number(state.state);
+  if (!Number.isFinite(value) || state.attributes?.unit_of_measurement !== unit) return null;
+  return value;
+}
+
+function percent(state) {
+  const value = numeric(state, "%");
+  return value !== null && value >= 0 && value <= 100 ? value : null;
+}
+
+function temperature(state) {
+  const celsius = numeric(state, "°C");
+  if (celsius !== null) return celsius;
+  const fahrenheit = numeric(state, "°F");
+  return fahrenheit === null ? null : (fahrenheit - 32) * 5 / 9;
+}
+
+function fanReading(state) {
+  const unit = state?.attributes?.unit_of_measurement;
+  if (typeof unit !== "string" || !unit.trim()) return null;
+  const value = numeric(state, unit);
+  return value !== null && value >= 0 ? { value, unit } : null;
+}
+
+function display(value, locale, digits = 1) {
+  return finite(value) ? value.toLocaleString(locale, { maximumFractionDigits: digits }) : "—";
+}
+
+function uptime(state, now, locale, t) {
+  if (!state || typeof state.state !== "string" || !state.state.trim()) return t("serverNoData");
+  const time = Date.parse(state.state);
+  if (!Number.isFinite(time) || time > now) return t("serverNoData");
+  const minutes = Math.floor((now - time) / 60000);
+  const days = Math.floor(minutes / 1440), hours = Math.floor(minutes % 1440 / 60);
+  const format = (value, unit) => new Intl.NumberFormat(locale, { style: "unit", unit }).format(value);
+  return days ? `${format(days, "day")} ${format(hours, "hour")}`
+    : hours ? `${format(hours, "hour")} ${format(minutes % 60, "minute")}` : format(minutes, "minute");
+}
+
+function powerStatus(state) {
+  if (!state || !["on", "off"].includes(state.state)) return { label: "serverNoData", kind: "unknown" };
+  const deviceClass = state.attributes?.device_class;
+  if (deviceClass === "problem") return state.state === "on"
+    ? { label: "serverProblem", kind: "bad" } : { label: "OK", kind: "good" };
+  if (deviceClass === "power") return state.state === "on"
+    ? { label: "OK", kind: "good" } : { label: "serverNoPower", kind: "bad" };
+  return { label: state.state === "on" ? "on" : "off", kind: "unknown" };
+}
+
+function diskStatus(value) {
+  if (value === null) return { label: "serverNoData", kind: "unknown" };
+  if (value >= 95) return { label: "serverCriticalDisk", kind: "bad" };
+  if (value >= 90) return { label: "serverLowDisk", kind: "warning" };
+  return { label: "serverDiskSpace", kind: "good" };
+}
+
+function parseHistory(groups, metrics, start, end) {
+  if (!Array.isArray(groups) || groups.some((group) => !Array.isArray(group))) {
+    throw new Error("Invalid Home Assistant history response.");
+  }
+  const ids = [...new Set(metrics.map(([, id]) => id))];
+  const byId = Object.fromEntries(ids.map((id) => [id, []]));
+  for (const group of groups) {
+    for (const item of group) {
+      if (!item || !Object.hasOwn(byId, item.entity_id)) continue;
+      const time = Date.parse(item.last_updated || item.last_changed);
+      if (!Number.isFinite(time)) throw new Error(`Invalid history timestamp for ${item.entity_id}.`);
+      byId[item.entity_id].push({ time, state: item });
+    }
+  }
+  for (const id of ids) {
+    const points = byId[id].sort((a, b) => a.time - b.time);
+    const initial = points.filter((point) => point.time <= start).at(-1);
+    const visible = points.filter((point) => point.time > start && point.time <= end);
+    if (initial) visible.unshift({ ...initial, time: start });
+    if (visible.length) visible.push({ ...visible[visible.length - 1], time: end });
+    byId[id] = visible;
+  }
+  return Object.fromEntries(metrics.map(([key, id, read]) => [key,
+    byId[id].map(({ time, state }) => ({ time, value: read(state) })),
+  ]));
+}
+
+function chartPath(points, start, end, background) {
+  let min = Infinity, max = -Infinity;
+  for (const { value } of points) {
+    if (value === null) continue;
+    min = Math.min(min, value);
+    max = Math.max(max, value);
+  }
+  const span = Math.max(max - min, 1);
+  const center = min + (max - min) / 2;
+  let path = "", open = false;
+  for (const point of points) {
+    if (point.value === null) { open = false; continue; }
+    const x = (point.time - start) / Math.max(1, end - start) * 200;
+    const y = background ? 23 - (point.value - center) / span * 30 : 44 - point.value / 100 * 42;
+    path += `${open ? "L" : "M"}${x.toFixed(2)},${y.toFixed(2)}`;
+    open = true;
+  }
+  return path;
+}
+
+class ServerUsage extends LitElement {
+  static get properties() { return { hass: {}, config: {}, history: {}, loading: {}, error: {}, now: {} }; }
+  constructor() {
+    super();
+    this.history = null;
+    this.loading = false;
+    this.error = false;
+    this.now = Date.now();
+    this._request = 0;
+    this._key = "";
+    this._nextRefresh = 0;
+  }
+  setConfig(config) {
+    this.config = normalizeConfig(config);
+    this._key = "";
+    this.refresh();
+  }
+  static getStubConfig() { return {}; }
+  getCardSize() { return 7; }
+  getGridOptions() { return { columns: 12, min_columns: 6, rows: "auto" }; }
+  connectedCallback() {
+    super.connectedCallback();
+    this._timer = window.setInterval(() => { this.now = Date.now(); this.refresh(); }, 60000);
+    this.refresh();
+  }
+  disconnectedCallback() {
+    super.disconnectedCallback();
+    window.clearInterval(this._timer);
+    this._request++;
+    this._key = "";
+    this.loading = false;
+  }
+  updated(changed) {
+    super.updated(changed);
+    if (changed.has("hass") || changed.has("config")) this.refresh();
+  }
+  async refresh(force = false) {
+    if (!this.isConnected || !this.hass || !this.config) return;
+    const { entities, charts } = this.config;
+    const keys = ["cpu", "memory", "disk", ...optionalServerCharts.filter((key) => charts[key])];
+    const fanUnit = charts.fan ? this.hass.states?.[entities.fan]?.attributes?.unit_of_measurement : undefined;
+    const metrics = keys.map((key) => [key, entities[key],
+      key === "fan" ? (state) => {
+        const reading = fanReading(state);
+        return reading && (!fanUnit || reading.unit === fanUnit) ? reading.value : null;
+      } : key.endsWith("_temperature") ? temperature : percent,
+    ]);
+    const ids = [...new Set(metrics.map(([, id]) => id))];
+    const key = JSON.stringify([metrics.map(([metric, id]) => [metric, id]), fanUnit]);
+    if (key !== this._key) {
+      this._key = key;
+      this._request++;
+      this.history = null;
+      this.error = false;
+      this.loading = false;
+      this._nextRefresh = 0;
+    }
+    if (this.loading || (!force && Date.now() < this._nextRefresh)) return;
+    const request = ++this._request, end = Date.now(), start = end - HISTORY_WINDOW;
+    this.loading = true;
+    this.error = false;
+    this._nextRefresh = end + REFRESH_INTERVAL;
+    try {
+      const path = `history/period/${encodeURIComponent(new Date(start).toISOString())}` +
+        `?filter_entity_id=${encodeURIComponent(ids.join(","))}` +
+        `&end_time=${encodeURIComponent(new Date(end).toISOString())}&significant_changes_only=0`;
+      const response = await this.hass.callApi("GET", path);
+      const series = parseHistory(response, metrics, start, end);
+      if (request === this._request) this.history = { start, end, series };
+    } catch {
+      if (request === this._request) {
+        this.history = null;
+        this.error = true;
+      }
+    } finally {
+      if (request === this._request) this.loading = false;
+    }
+  }
+  chart(key, label, t, background = false) {
+    const points = this.history?.series[key] || [];
+    if (!points.some((point) => point.value !== null)) return background ? null :
+      html`<div class="chart-empty">${t(this.loading ? "serverLoading" : "serverNoHistory")}</div>`;
+    return html`<svg class="chart ${background ? "chart-background" : ""}" viewBox="0 0 200 46"
+      preserveAspectRatio="none" role="img" aria-label="${label} · ${t("serverHistory")}">
+      <path d="${chartPath(points, this.history.start, this.history.end, background)}" fill="none" stroke="var(--server-chart, #2bac97)"
+        stroke-width="1.5" vector-effect="non-scaling-stroke"></path></svg>`;
+  }
+  render() {
+    if (!this.config || !this.hass) return html``;
+    const { entities: e, charts } = this.config, states = this.hass.states || {};
+    const locale = resolveLanguage(this.hass.locale?.language || this.hass.language);
+    const t = (key) => translate(key, locale);
+    const value = (reading) => display(reading, locale);
+    const mode = this.config.theme_mode || "auto";
+    const dark = mode === "dark" || (mode === "auto" && this.hass.themes?.darkMode === true);
+    const themeClass = `${dark ? "dark" : ""} ${mode === "auto" ? "" : `forced-${mode}`}`;
+    const disk = percent(states[e.disk]), diskInfo = diskStatus(disk), supply = powerStatus(states[e.power_status]);
+    const fan = fanReading(states[e.fan]);
+    const temperatures = [
+      { label: "CPU", icon: "mdi:chip", key: "cpu_temperature" },
+      { label: t("serverDisk"), icon: "mdi:harddisk", key: "disk_temperature" },
+      { label: "Raspberry Pi", icon: "mdi:raspberry-pi", key: "pi_temperature" },
+    ];
+    return html`<ha-card class="${themeClass}">
+      <header><ha-icon icon="mdi:server-network-outline"></ha-icon><div><h2>${this.config.title || t("serverTitle")}</h2>
+        <span>${t("serverUptime")}: ${uptime(states[e.last_boot], this.now, locale, t)}</span></div></header>
+      <div class="disk ${diskInfo.kind}" title="${e.disk}">
+        ${this.chart("disk", t("serverDiskUsage"), t, true)}
+        <ha-icon icon="mdi:database-outline"></ha-icon><div class="disk-label"><strong>${t("serverDiskUsage")}</strong><small>${t(diskInfo.label)}</small></div>
+        <div class="disk-value">${value(disk)}<small> %</small></div>
+        ${disk === null ? html`<div class="track" role="progressbar" aria-label="${t("serverDiskUsage")}" aria-valuetext="${t("serverNoData")}"></div>` :
+          html`<div class="track" role="progressbar" aria-label="${t("serverDiskUsage")}" aria-valuemin="0" aria-valuemax="100"
+            aria-valuenow="${disk}" aria-valuetext="${value(disk)}%"><div class="fill" style="width: ${disk}%"></div></div>`}
+      </div>
+      <h3><ha-icon icon="mdi:chart-bar"></ha-icon>${t("serverLoad")}</h3>
+      <div class="loads">${[{ label: "CPU", icon: "mdi:chip", key: "cpu" }, { label: "RAM", icon: "mdi:memory", key: "memory" }].map((item) => html`
+        <div class="load" title="${e[item.key]}"><div class="load-title"><ha-icon icon="${item.icon}"></ha-icon><strong>${item.label}</strong></div>
+          <div class="load-value">${value(percent(states[e[item.key]]))}<small> %</small></div>${this.chart(item.key, item.label, t)}</div>`)}</div>
+      <div class="history-note">${this.error ? html`<span class="error" role="alert">${t("serverHistoryError")}</span>` :
+        html`<span>${t("serverHistory")}</span>`}
+        <button @click="${() => this.refresh(true)}" ?disabled="${this.loading}" aria-label="${t("serverRefresh")}" title="${t("serverRefresh")}"><ha-icon icon="mdi:refresh"></ha-icon></button></div>
+      <h3><ha-icon icon="mdi:thermometer"></ha-icon>${t("serverTemperatures")}</h3>
+      <div class="rows">${temperatures.map((item) => html`<div class="row" title="${e[item.key]}">
+        ${charts[item.key] ? this.chart(item.key, item.label, t, true) : null}
+        <ha-icon icon="${item.icon}"></ha-icon><span>${item.label}</span><strong>${value(temperature(states[e[item.key]]))} <small>°C</small></strong></div>`)}</div>
+      <h3><ha-icon icon="mdi:cog"></ha-icon>${t("serverHardware")}</h3>
+      <div class="rows"><div class="row" title="${e.power_status}"><ha-icon icon="mdi:power"></ha-icon>
+        <span>${t("serverPower")}</span><strong class="${supply.kind}">${t(supply.label)}</strong></div>
+        <div class="row" title="${e.fan}">${charts.fan ? this.chart("fan", t("serverFan"), t, true) : null}
+          <ha-icon icon="mdi:fan"></ha-icon><span>${t("serverFan")}</span>
+          <strong>${fan ? value(fan.value) : "—"} <small>${fan?.unit || ""}</small></strong></div></div>
+    </ha-card>`;
+  }
+  static get styles() {
+    return css`
+      :host { display: block; } * { box-sizing: border-box; }
+      ha-card { display: block; padding: 14px; color: var(--primary-text-color, #222329);
+        background: var(--ha-card-background, var(--card-background-color, #fcf5ef)); line-height: 1.2; }
+      ha-card.forced-light { color-scheme: light; --primary-text-color: #222329; --secondary-text-color: #606668;
+        --ha-card-background: #fcf5ef; --card-background-color: #fcf5ef; --divider-color: #e0dfdd; --error-color: #a32129; }
+      ha-card.forced-dark { color-scheme: dark; --primary-text-color: #e9f1ef; --secondary-text-color: #b7c8c4;
+        --ha-card-background: #1c2926; --card-background-color: #1c2926; --divider-color: #465a54; --error-color: #ff9a9f; }
+      ha-card.dark { --server-chart: #54d1b4; --server-icon: #65cfb6; --server-panel: #263733;
+        --server-disk-bg: #59401a; --server-disk-text: #ffd18a; --server-track: #765426; --server-disk-fill: #f2a22c; }
+      header { display: flex; gap: 12px; align-items: flex-start; margin: 0 8px 14px; }
+      header ha-icon { --mdc-icon-size: 30px; } h2 { font-size: 26px; line-height: 1.1; margin: 0; }
+      header span, .history-note { color: var(--secondary-text-color, #606668); font-size: 12px; }
+      ha-icon { color: var(--server-icon, #288d81); --mdc-icon-size: 22px; flex-shrink: 0; }
+      .disk { border-radius: 12px; padding: 14px; display: grid; align-items: center; grid-template-columns: 32px minmax(0, 1fr) auto; gap: 5px 10px;
+        background: var(--server-disk-bg, #ffebca); color: var(--server-disk-text, #9b5500); }
+      .disk > ha-icon { --mdc-icon-size: 28px; color: inherit; }.disk-label strong, .disk-label small { display: block; }
+      .disk-label { overflow-wrap: anywhere; }
+      .disk-label strong { color: var(--primary-text-color, #222329); font-size: 16px; }
+      .disk-label small { font-size: 11px; }.disk-value { color: var(--primary-text-color, #222329); font-size: 31px; font-weight: 700; }
+      .disk-value small { font-size: 17px; }.track { grid-column: 1 / -1; height: 9px; border-radius: 8px; background: var(--server-track, #ffdaa1); overflow: hidden; margin-top: 6px; }
+      .fill { height: 100%; background: var(--server-disk-fill, #ed9000); border-radius: inherit; }
+      .disk.good { --server-disk-bg: #e7f5ef; --server-disk-text: #11683e; --server-track: #c9e8d8; --server-disk-fill: #288d81; }
+      .disk.bad { --server-disk-bg: #ffedef; --server-disk-text: #ae2130; --server-track: #f9cbd0; --server-disk-fill: #c63242; }
+      .disk.unknown { --server-disk-bg: #edf2f0; --server-disk-text: #536e69; --server-track: #d7e0dc; }
+      .dark .disk.good { --server-disk-bg: #234b36; --server-disk-text: #a4e9bc; --server-track: #39684f; --server-disk-fill: #54d1b4; }
+      .dark .disk.bad { --server-disk-bg: #5a292f; --server-disk-text: #ffadb4; --server-track: #7b3b44; --server-disk-fill: #ff808d; }
+      .dark .disk.unknown { --server-disk-bg: #34443f; --server-disk-text: #c4d2cd; --server-track: #465a54; }
+      h3 { display: flex; align-items: center; gap: 9px; font-size: 17px; margin: 16px 4px 8px; }
+      .loads { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+      .load, .rows { min-width: 0; border: 1px solid var(--divider-color, #e0dfdd); border-radius: 9px; background: var(--server-panel, var(--card-background-color, #fff)); }
+      .load { padding: 8px 9px 3px; }.load-title { display: flex; align-items: center; gap: 9px; font-size: 14px; }
+      .load-value { font-size: 27px; font-weight: 700; }.load-value small { font-size: 15px; }
+      .chart { display: block; width: 100%; height: 36px; overflow: hidden; }
+      .disk, .row { position: relative; isolation: isolate; overflow: hidden; }
+      .chart-background { position: absolute; inset: 0; height: 100%; z-index: -1;
+        opacity: .38; pointer-events: none; }
+      .chart-empty { display: grid; place-items: center; height: 36px; font-size: 10px; color: var(--secondary-text-color, #606668); }
+      .history-note { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 28px; line-height: 1.4; }
+      .history-note button { border: 0; border-radius: 6px; background: transparent; padding: 4px; cursor: pointer; }
+      .history-note button:disabled { opacity: .5; cursor: not-allowed; }.history-note button:focus-visible { outline: 2px solid var(--server-icon, #288d81); }
+      .history-note ha-icon { --mdc-icon-size: 17px; }.error { color: var(--error-color, #a32129); overflow-wrap: anywhere; }
+      .rows { padding: 0 8px; }.row { display: grid; grid-template-columns: 25px minmax(0, 1fr) auto; gap: 9px; align-items: center;
+        padding: 8px 5px; border-bottom: 1px solid var(--divider-color, #e0dfdd); font-size: 13px; }
+      .row span { overflow-wrap: anywhere; }
+      .row:last-child { border-bottom: 0; }.row strong { text-align: right; overflow-wrap: anywhere; font-size: 16px; }
+      .row small { font-size: 12px; font-weight: 400; }.row strong.good { color: var(--server-icon, #288d81); }
+      .row strong.bad { color: var(--error-color, #a32129); }.row strong.unknown { color: var(--secondary-text-color, #606668); }
+    `;
+  }
+}
+
+if (!customElements.get("server-usage")) {
+  customElements.define("server-usage", ServerUsage);
+  window.customCards = window.customCards || [];
+  window.customCards.push({ type: "server-usage", name: "Server usage", description: "Server load, temperatures and hardware status." });
+}

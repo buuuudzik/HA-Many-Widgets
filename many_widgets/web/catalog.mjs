@@ -1,3 +1,5 @@
+import {serverEntities,optionalServerCharts} from "./server-usage-config.mjs"
+
 export const dashboardResource = '/local/manywidgets/dashboard.js'
 export const phaseSensors = {
   voltage:'voltageSensor',current:'currentSensor',power_factor:'powerFactor',
@@ -44,6 +46,17 @@ export const widgets = [
         ...(options.seriesNames?.[index] ? ['    name: '+JSON.stringify(options.seriesNames[index])] : []),
       ]:[]),
     ].join('\n')},
+  {id:'server-usage',type:'custom:server-usage',
+    entities:Object.values(serverEntities),
+    fields:Object.keys(serverEntities).map(key=>'server_'+key),
+    yaml:(entities,options)=>{
+      const charts=optionalServerCharts.filter(key=>options.charts?.[key]===true)
+      return ['type: custom:server-usage',
+        ...(options.name ? ['title: '+JSON.stringify(options.name)] : []),
+        'entities:', ...Object.keys(serverEntities).map((key,index)=>'  '+key+': '+entities[index]),
+        ...(charts.length ? ['charts:',...charts.map(key=>'  '+key+': true')] : []),
+      ].join('\n')
+    }},
 ]
 
 export function resourceFor(widget) {

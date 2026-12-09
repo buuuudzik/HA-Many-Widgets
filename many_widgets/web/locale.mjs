@@ -1,5 +1,36 @@
 export const languages = {en:'English',pl:'Polski',de:'Deutsch',es:'Español',fr:'Français',it:'Italiano',pt:'Português'}
 const labels = {
+  "server-usage":["Server usage","Wykorzystanie serwera","Serverauslastung","Uso del servidor","Utilisation du serveur","Utilizzo del server","Utilização do servidor"],
+  "serverTitle":["Server","Serwer","Server","Servidor","Serveur","Server","Servidor"],
+  "serverUptime":["Uptime","Czas pracy","Laufzeit","Tiempo activo","Temps de fonctionnement","Tempo di attività","Tempo de atividade"],
+  "serverDiskUsage":["Disk usage","Zajętość dysku","Datenträgerbelegung","Uso del disco","Utilisation du disque","Utilizzo del disco","Utilização do disco"],
+  "serverDiskSpace":["Disk space","Miejsce na dysku","Speicherplatz","Espacio en disco","Espace disque","Spazio su disco","Espaço em disco"],
+  "serverLowDisk":["Low disk space","Mało wolnego miejsca","Wenig Speicherplatz","Poco espacio libre","Espace disque faible","Poco spazio libero","Pouco espaço livre"],
+  "serverCriticalDisk":["Critically low disk space","Krytycznie mało wolnego miejsca","Kritisch wenig Speicherplatz","Espacio libre crítico","Espace disque presque épuisé","Spazio libero critico","Espaço livre crítico"],
+  "serverLoad":["Load","Obciążenie","Auslastung","Carga","Charge","Carico","Carga"],
+  "serverTemperatures":["Temperatures","Temperatury","Temperaturen","Temperaturas","Températures","Temperature","Temperaturas"],
+  "serverDisk":["Disk","Dysk","Datenträger","Disco","Disque","Disco","Disco"],
+  "serverHardware":["Hardware","Sprzęt","Hardware","Hardware","Matériel","Hardware","Hardware"],
+  "serverPower":["Raspberry Pi power","Zasilanie Raspberry Pi","Raspberry-Pi-Stromversorgung","Alimentación de Raspberry Pi","Alimentation du Raspberry Pi","Alimentazione Raspberry Pi","Alimentação do Raspberry Pi"],
+  "serverFan":["HA fan","Wentylator HA","HA-Lüfter","Ventilador de HA","Ventilateur HA","Ventola HA","Ventoinha do HA"],
+  "serverNoData":["No data","Brak danych","Keine Daten","Sin datos","Aucune donnée","Nessun dato","Sem dados"],
+  "serverNoHistory":["No history","Brak historii","Kein Verlauf","Sin historial","Aucun historique","Nessuno storico","Sem histórico"],
+  "serverLoading":["Loading…","Ładowanie…","Wird geladen…","Cargando…","Chargement…","Caricamento…","A carregar…"],
+  "serverProblem":["Problem","Problem","Problem","Problema","Problème","Problema","Problema"],
+  "serverNoPower":["No power","Brak zasilania","Keine Stromversorgung","Sin alimentación","Sans alimentation","Senza alimentazione","Sem alimentação"],
+  "serverHistory":["History: last 24 hours","Historia: ostatnie 24 godz.","Verlauf: letzte 24 Stunden","Historial: últimas 24 horas","Historique : dernières 24 heures","Storico: ultime 24 ore","Histórico: últimas 24 horas"],
+  "serverRefresh":["Refresh history","Odśwież historię","Verlauf aktualisieren","Actualizar historial","Actualiser l’historique","Aggiorna storico","Atualizar histórico"],
+  "serverHistoryError":["Could not load history","Nie udało się pobrać historii","Verlauf konnte nicht geladen werden","No se pudo cargar el historial","Impossible de charger l’historique","Impossibile caricare lo storico","Não foi possível carregar o histórico"],
+  "serverBackgroundCharts":["Optional background charts","Opcjonalne wykresy w tle","Optionale Hintergrunddiagramme","Gráficos de fondo opcionales","Graphiques d’arrière-plan facultatifs","Grafici di sfondo facoltativi","Gráficos de fundo opcionais"],
+  "server_cpu":["CPU load","Obciążenie CPU","CPU-Auslastung","Carga de CPU","Charge du processeur","Carico CPU","Carga da CPU"],
+  "server_cpu_temperature":["CPU temperature","Temperatura CPU","CPU-Temperatur","Temperatura de CPU","Température du processeur","Temperatura CPU","Temperatura da CPU"],
+  "server_memory":["RAM usage","Zajętość RAM","RAM-Auslastung","Uso de RAM","Utilisation de la RAM","Utilizzo RAM","Utilização da RAM"],
+  "server_disk_temperature":["Disk temperature","Temperatura dysku","Datenträgertemperatur","Temperatura del disco","Température du disque","Temperatura del disco","Temperatura do disco"],
+  "server_pi_temperature":["Raspberry Pi temperature","Temperatura Raspberry Pi","Raspberry-Pi-Temperatur","Temperatura de Raspberry Pi","Température du Raspberry Pi","Temperatura Raspberry Pi","Temperatura do Raspberry Pi"],
+  "server_last_boot":["Last boot","Ostatnie uruchomienie","Letzter Start","Último arranque","Dernier démarrage","Ultimo avvio","Último arranque"],
+  "server_fan":["Fan speed","Prędkość wentylatora","Lüfterdrehzahl","Velocidad del ventilador","Vitesse du ventilateur","Velocità della ventola","Velocidade da ventoinha"],
+  server_disk:'serverDiskUsage',
+  server_power_status:'serverPower',
   addToHA:['Add to Home Assistant','Dodaj do Home Assistant','Zu Home Assistant hinzufügen','Añadir a Home Assistant','Ajouter à Home Assistant','Aggiungi a Home Assistant','Adicionar ao Home Assistant'],
   'energy-monitor':['Energy Monitor','Monitor energii','Energiemonitor','Monitor de energía','Suivi énergétique','Monitor energia','Monitor de energia'],
   'energy-mini':['Energy Mini','Miernik energii mini','Energiemesser Mini','Medidor de energía mini','Compteur d’énergie mini','Misuratore energia mini','Medidor de energia mini'],
@@ -84,5 +115,7 @@ export function resolveLanguage(value) {
   return Object.hasOwn(languages,code) ? code : 'en'
 }
 export function translate(key, language) {
-  return labels[key]?.[Object.keys(languages).indexOf(language)] ?? labels[key]?.[0] ?? key
+  const label = labels[key]
+  const values = typeof label === "string" ? labels[label] : label
+  return values?.[Object.keys(languages).indexOf(language)] ?? values?.[0] ?? key
 }
