@@ -106,3 +106,35 @@ test('CPU and RAM render full-height background charts under the live readings',
     assert.ok(load.strings[2].includes('class="load-title"'))
   }
 })
+
+test('load aggregation retains short peaks and Recorder gaps without affecting disk history',async ()=>{
+  const widget=widgets.find(({id})=>id==='server-usage')
+  const config=parseWidgetYaml(widgetYaml(widget,undefined,{load_history:'max_5m'}),widget.type)
+  assert.equal(config.load_history,'max_5m')
+  const card=new Card()
+  Object.defineProperty(card,'isConnected',{value:true})
+  const samples=[[0,10],[1,91],[2,4],[5,11],[6,33],[7,null],[12,21],[14,45],[15,9]]
+  card.hass={states:{},callApi:async (_method,path)=>{
+    const [period,params]=path.split('?')
+    const start=Date.parse(decodeURIComponent(period.split('/').at(-1)))
+    const ids=new URLSearchParams(params).get('filter_entity_id').split(',')
+    return ids.map(entity_id=>samples.map(([minute,value])=>({
+      entity_id,state:value===null?'unavailable':String(value),attributes:{unit_of_measurement:'%'},
+      last_changed:new Date(start+minute*60000).toISOString(),
+    })))
+  }}
+  const configure=async mode=>{
+    card.setConfig({...config,load_history:mode})
+    await new Promise(resolve=>setImmediate(resolve))
+  }
+
+  await configure('max_5m')
+  assert.deepEqual(card.history.cpu.points.slice(0,5).map(({value})=>value),[91,33,null,45,9])
+  assert.deepEqual(card.history.memory.points,card.history.cpu.points)
+  assert.deepEqual(card.history.disk.points.slice(0,9).map(({value})=>value),samples.map(([,value])=>value))
+  await configure('max_15m')
+  assert.deepEqual(card.history.cpu.points.slice(0,4).map(({value})=>value),[91,null,45,9])
+  await configure('raw')
+  assert.deepEqual(card.history.cpu.points.slice(0,9).map(({value})=>value),samples.map(([,value])=>value))
+  assert.throws(()=>card.setConfig({load_history:'average'}),/load_history/)
+})

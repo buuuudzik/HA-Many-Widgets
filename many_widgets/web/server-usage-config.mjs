@@ -14,3 +14,5 @@ export const optionalServerCharts = ["cpu_temperature", "disk_temperature", "pi_
 
 export const diskHistoryDays = {day: 1, week: 7, month: 30};
 export const defaultDiskHistory = "week";
+
+export const loadHistoryMinutes = {raw: 0, max_5m: 5, max_15m: 15};

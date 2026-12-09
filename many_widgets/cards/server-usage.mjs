@@ -1,7 +1,7 @@
 import { LitElement, html, css } from "lit";
 
 import { resolveLanguage, translate } from "../web/locale.mjs";
-import { serverEntities, optionalServerCharts, diskHistoryDays, defaultDiskHistory } from "../web/server-usage-config.mjs";
+import { serverEntities, optionalServerCharts, diskHistoryDays, defaultDiskHistory, loadHistoryMinutes } from "../web/server-usage-config.mjs";
 const REFRESH_INTERVAL = 300000;
 const HISTORY_WINDOW = 24 * 3600000;
 const object = (value) => value !== null && typeof value === "object" && !Array.isArray(value);
@@ -32,7 +32,11 @@ function normalizeConfig(config) {
   if (typeof disk_history !== "string" || !Object.hasOwn(diskHistoryDays, disk_history)) {
     throw new Error("disk_history must be day, week or month.");
   }
-  return { ...config, entities, charts, disk_history };
+  const load_history = config.load_history === undefined ? "raw" : config.load_history;
+  if (typeof load_history !== "string" || !Object.hasOwn(loadHistoryMinutes, load_history)) {
+    throw new Error("load_history must be raw, max_5m or max_15m.");
+  }
+  return { ...config, entities, charts, disk_history, load_history };
 }
 
 function numeric(state, unit) {
@@ -120,6 +124,43 @@ function parseHistory(groups, metrics, start, end) {
   ]));
 }
 
+function peakHistory(points, start, end, minutes) {
+  const interval = minutes * 60000;
+  const lastBucket = Math.max(0, Math.ceil((end - start) / interval) - 1);
+  const simplified = [];
+  let bucket = -1, peak = null, previous = null;
+  for (const point of points) {
+    const nextBucket = Math.min(lastBucket, Math.floor((point.time - start) / interval));
+    if (previous?.value != null) {
+      // Recorder records state changes. Carry a known value into intervals it spans.
+      for (let index = bucket + 1; index <= nextBucket; index++) {
+        const boundary = start + index * interval;
+        if (boundary === point.time) break;
+        if (peak) simplified.push(peak);
+        peak = {time: boundary, value: previous.value};
+        bucket = index;
+      }
+    }
+    if (point.value === null) {
+      if (peak) simplified.push(peak);
+      simplified.push(point);
+      peak = null;
+    } else if (!peak || nextBucket !== bucket) {
+      if (peak) simplified.push(peak);
+      peak = point;
+    } else if (point.value > peak.value) {
+      peak = point;
+    }
+    bucket = nextBucket;
+    previous = point;
+  }
+  if (peak) {
+    simplified.push(peak);
+    if (previous.time === end && peak.time < end) simplified.push({time: end, value: peak.value});
+  }
+  return simplified;
+}
+
 function chartPath(points, start, end, fullHeight) {
   const bottom = fullHeight ? 46 : 44;
   const height = fullHeight ? 46 : 42;
@@ -172,7 +213,7 @@ class ServerUsage extends LitElement {
   }
   async refresh(force = false) {
     if (!this.isConnected || !this.hass || !this.config) return;
-    const { entities, charts, disk_history } = this.config;
+    const { entities, charts, disk_history, load_history } = this.config;
     const keys = ["cpu", "memory", "disk", ...optionalServerCharts.filter((key) => charts[key])];
     const fanUnit = charts.fan ? this.hass.states?.[entities.fan]?.attributes?.unit_of_measurement : undefined;
     const metrics = keys.map((key) => [key, entities[key],
@@ -181,7 +222,7 @@ class ServerUsage extends LitElement {
         return reading && (!fanUnit || reading.unit === fanUnit) ? reading.value : null;
       } : key.endsWith("_temperature") ? temperature : percent,
     ]);
-    const key = JSON.stringify([metrics.map(([metric, id]) => [metric, id]), fanUnit, disk_history]);
+    const key = JSON.stringify([metrics.map(([metric, id]) => [metric, id]), fanUnit, disk_history, load_history]);
     if (key !== this._key) {
       this._key = key;
       this._request++;
@@ -196,6 +237,7 @@ class ServerUsage extends LitElement {
     this.error = false;
     this._nextRefresh = end + REFRESH_INTERVAL;
     const diskDays = diskHistoryDays[disk_history];
+    const loadMinutes = loadHistoryMinutes[load_history];
     const groups = diskDays === 1 ? [[metrics, 1]] : [
       [metrics.filter(([metric]) => metric !== "disk"), 1],
       [metrics.filter(([metric]) => metric === "disk"), diskDays],
@@ -208,7 +250,11 @@ class ServerUsage extends LitElement {
         `&end_time=${encodeURIComponent(new Date(end).toISOString())}&significant_changes_only=0`;
       const response = await this.hass.callApi("GET", path);
       return Object.entries(parseHistory(response, group, start, end))
-        .map(([metric, points]) => [metric, { points, start, end }]);
+        .map(([metric, points]) => [metric, {
+          points: loadMinutes && (metric === "cpu" || metric === "memory")
+            ? peakHistory(points, start, end, loadMinutes) : points,
+          start, end,
+        }]);
     }));
     if (request !== this._request) return;
     this.history = Object.fromEntries(results.flatMap((result) =>
@@ -219,9 +265,11 @@ class ServerUsage extends LitElement {
   chart(key, label, t) {
     const { points = [], start, end } = this.history?.[key] || {};
     const period = key === "disk" ? t(this.config.disk_history === "day" ? "serverHistory" : "serverHistory_" + this.config.disk_history) : t("serverHistory");
+    const aggregation = (key === "cpu" || key === "memory") && this.config.load_history !== "raw"
+      ? " · " + t("serverLoad_" + this.config.load_history) : "";
     if (!points.some((point) => point.value !== null)) return null;
     return html`<svg class="chart-background" viewBox="0 0 200 46"
-      preserveAspectRatio="none" role="img" aria-label="${label} · ${period}">
+      preserveAspectRatio="none" role="img" aria-label="${label} · ${period}${aggregation}">
       <path d="${chartPath(points, start, end, ["disk", "cpu", "memory"].includes(key))}" fill="none" stroke="var(--server-chart, #2bac97)"
         stroke-width="1.5" vector-effect="non-scaling-stroke"></path></svg>`;
   }
@@ -258,7 +306,7 @@ class ServerUsage extends LitElement {
           <div class="load-title"><ha-icon icon="${item.icon}"></ha-icon><strong>${item.label}</strong></div>
           <div class="load-value">${value(percent(states[e[item.key]]))}<small> %</small></div></div>`)}</div>
       <div class="history-note">${this.error ? html`<span class="error" role="alert">${t("serverHistoryError")}</span>` :
-        html`<span>${t("serverHistory")}${this.config.disk_history !== "day" ? html` · ${t("serverDisk")} — ${t("serverHistory_" + this.config.disk_history)}` : ""}</span>`}
+        html`<span>${t("serverHistory")}${this.config.load_history !== "raw" ? html` · CPU/RAM: ${t("serverLoad_" + this.config.load_history)}` : ""}${this.config.disk_history !== "day" ? html` · ${t("serverDisk")} — ${t("serverHistory_" + this.config.disk_history)}` : ""}</span>`}
         <button @click="${() => this.refresh(true)}" ?disabled="${this.loading}" aria-label="${t("serverRefresh")}" title="${t("serverRefresh")}"><ha-icon icon="mdi:refresh"></ha-icon></button></div>
       <h3><ha-icon icon="mdi:thermometer"></ha-icon>${t("serverTemperatures")}</h3>
       <div class="rows">${temperatures.map((item) => html`<div class="row" title="${e[item.key]}">

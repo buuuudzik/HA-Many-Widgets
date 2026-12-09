@@ -62,6 +62,7 @@ Install the card from the catalog or register `/local/manywidgets/server-usage.j
 ```yaml
 type: custom:server-usage
 disk_history: week
+load_history: max_5m
 charts:
   cpu_temperature: true
   disk_temperature: true
@@ -69,7 +70,7 @@ charts:
   fan: true
 ```
 
-Set `disk_history` to `day`, `week` (default), or `month` for the last 24 hours, 7 days, or 30 days. All four chart switches default to `false`. Recorder must include each sensor you want to chart.
+Set `disk_history` to `day`, `week` (default), or `month` for the last 24 hours, 7 days, or 30 days. For CPU and RAM, `load_history: raw` (default) shows every reading. Use `max_5m` to keep short spikes visible with fewer points, or `max_15m` for a coarser view. All modes cover 24 hours and the live readings remain current. All four chart switches default to `false`. Recorder must include each sensor you want to chart.
 
 ## Polski
 
@@ -81,7 +82,7 @@ Użyj przycisku instalacji powyżej, a następnie zainstaluj i uruchom **ManyWid
 
 Karta pomiarowa pokazuje moc w W oraz wybrany odczyt energii w kWh. Opcjonalna encja energii dzisiaj pozwala pokazać zużycie od początku dnia. W przewijanych szczegółach widać moc, oba skonfigurowane odczyty energii, prąd i napięcie. **×** zamyka panel. Encja `switch.*` jest opcjonalna. Po jej pominięciu ikona w prawym górnym rogu wskazuje licznik i nie steruje zasilaniem. Możesz nadać nazwę, podać ikonę `mdi:` i wyłączyć wykres dzisiejszej mocy. Aktualizacja dodatku podmienia pliki pod tym samym adresem. Po aktualizacji odśwież dashboard. Jeśli zasoby są zarządzane w YAML, dopisz jednorazowo moduł `/local/manywidgets/dashboard.js`.
 
-Karta **Wykorzystanie serwera** pokazuje m.in. wykres zajętości dysku z ostatnich 7 dni. Ustaw `disk_history` na `day`, `week` lub `month`, aby wybrać 24 godziny, 7 dni lub 30 dni. Włącz wybrane wykresy w tle w konfiguratorze lub ustaw `true` pod `charts` dla `cpu_temperature`, `disk_temperature`, `pi_temperature` lub `fan`. Historia pochodzi z Recorder. Zasób karty to `/local/manywidgets/server-usage.js`.
+Karta **Wykorzystanie serwera** pokazuje m.in. wykres zajętości dysku z ostatnich 7 dni. Ustaw `disk_history` na `day`, `week` lub `month`, aby wybrać 24 godziny, 7 dni lub 30 dni. Włącz wybrane wykresy w tle w konfiguratorze lub ustaw `true` pod `charts` dla `cpu_temperature`, `disk_temperature`, `pi_temperature` lub `fan`. Historia pochodzi z Recorder. Zasób karty to `/local/manywidgets/server-usage.js`. Ustaw `load_history: max_5m` lub `max_15m`, aby uprościć wykresy CPU i RAM przez pokazywanie maksimów z 5 lub 15 minut. Domyślne `raw` pokazuje wszystkie odczyty.
 
 ## Deutsch
 
@@ -93,7 +94,7 @@ ManyWidgets über die Schaltfläche oben zum Home-Assistant-App-Store hinzufüge
 
 Die Karte zeigt Leistung in W und wahlweise die Gesamtenergie oder den heutigen Verbrauch in kWh. Beide konfigurierten Energiewerte stehen in den scrollbaren Details. Das Info-Symbol öffnet die Ansicht für Strom und Spannung, **×** schließt sie. Schalter, Name, `mdi:`-Symbol und Tagesdiagramm sind optional. Nach App-Updates das Dashboard neu laden. Bei YAML-Ressourcen das Modul `/local/manywidgets/dashboard.js` einmal hinzufügen.
 
-**Serverauslastung** zeigt die Datenträgerbelegung der letzten sieben Tage. Mit `disk_history` kannst du `day`, `week` oder `month` auswählen. Hintergrunddiagramme für Temperaturen und Lüfter lassen sich unter `charts` mit `cpu_temperature`, `disk_temperature`, `pi_temperature` und `fan` einzeln aktivieren.
+**Serverauslastung** zeigt die Datenträgerbelegung der letzten sieben Tage. Mit `disk_history` kannst du `day`, `week` oder `month` auswählen. Hintergrunddiagramme für Temperaturen und Lüfter lassen sich unter `charts` mit `cpu_temperature`, `disk_temperature`, `pi_temperature` und `fan` einzeln aktivieren. Für CPU und RAM zeigt `load_history` alle Messwerte (`raw`) oder die Maxima je 5 bzw. 15 Minuten (`max_5m`, `max_15m`).
 
 ## Español
 
@@ -105,7 +106,7 @@ Añade ManyWidgets a Home Assistant con el botón de arriba, instala la aplicaci
 
 La tarjeta muestra potencia en W y permite elegir la energía total o la del día en kWh. Ambas lecturas configuradas aparecen en los detalles desplazables. El icono de información abre la vista de corriente y tensión y **×** la cierra. El interruptor, el nombre, el icono `mdi:` y el gráfico diario son opcionales. Recarga el panel tras actualizar la aplicación. En configuración YAML, añade el módulo `/local/manywidgets/dashboard.js` una sola vez.
 
-**Uso del servidor** muestra el uso del disco de los últimos siete días. Configura `disk_history` como `day`, `week` o `month`. Activa los gráficos de fondo de temperatura y ventilador por separado en `charts` con `cpu_temperature`, `disk_temperature`, `pi_temperature` y `fan`.
+**Uso del servidor** muestra el uso del disco de los últimos siete días. Configura `disk_history` como `day`, `week` o `month`. Activa los gráficos de fondo de temperatura y ventilador por separado en `charts` con `cpu_temperature`, `disk_temperature`, `pi_temperature` y `fan`. Para CPU y RAM, `load_history` muestra todas las lecturas (`raw`) o los máximos de cada 5 o 15 minutos (`max_5m`, `max_15m`).
 
 ## Français
 
@@ -117,7 +118,7 @@ Ajoutez ManyWidgets à Home Assistant avec le bouton ci-dessus, installez l’ap
 
 La carte affiche la puissance en W et, au choix, l’énergie totale ou celle du jour en kWh. Les deux valeurs configurées figurent dans les détails défilants. L’icône d’information ouvre la vue du courant et de la tension, et **×** la ferme. L’interrupteur, le nom, l’icône `mdi:` et le graphique du jour sont facultatifs. Rechargez le tableau de bord après une mise à jour. Pour les ressources YAML, ajoutez le module `/local/manywidgets/dashboard.js` une seule fois.
 
-**Utilisation du serveur** affiche l’utilisation du disque sur sept jours. Choisissez `day`, `week` ou `month` dans `disk_history`. Activez les graphiques de température et du ventilateur individuellement dans `charts` avec `cpu_temperature`, `disk_temperature`, `pi_temperature` et `fan`.
+**Utilisation du serveur** affiche l’utilisation du disque sur sept jours. Choisissez `day`, `week` ou `month` dans `disk_history`. Activez les graphiques de température et du ventilateur individuellement dans `charts` avec `cpu_temperature`, `disk_temperature`, `pi_temperature` et `fan`. Pour le CPU et la RAM, `load_history` affiche toutes les mesures (`raw`) ou les maxima sur 5 ou 15 minutes (`max_5m`, `max_15m`).
 
 ## Italiano
 
@@ -129,7 +130,7 @@ Aggiungi ManyWidgets a Home Assistant con il pulsante in alto, installa l’app 
 
 La scheda mostra la potenza in W e, a scelta, l’energia totale o quella di oggi in kWh. Entrambe le letture configurate appaiono nei dettagli scorrevoli. L’icona delle informazioni apre la vista di corrente e tensione, **×** la chiude. Interruttore, nome, icona `mdi:` e grafico giornaliero sono facoltativi. Ricarica il dashboard dopo gli aggiornamenti. Per le risorse YAML, aggiungi il modulo `/local/manywidgets/dashboard.js` una sola volta.
 
-**Utilizzo del server** mostra l’utilizzo del disco negli ultimi sette giorni. Imposta `disk_history` su `day`, `week` o `month`. Attiva singolarmente i grafici di temperatura e ventola in `charts` con `cpu_temperature`, `disk_temperature`, `pi_temperature` e `fan`.
+**Utilizzo del server** mostra l’utilizzo del disco negli ultimi sette giorni. Imposta `disk_history` su `day`, `week` o `month`. Attiva singolarmente i grafici di temperatura e ventola in `charts` con `cpu_temperature`, `disk_temperature`, `pi_temperature` e `fan`. Per CPU e RAM, `load_history` mostra tutti i valori (`raw`) o i massimi ogni 5 o 15 minuti (`max_5m`, `max_15m`).
 
 ## Português
 
@@ -141,4 +142,4 @@ Use o botão acima para adicionar ManyWidgets ao Home Assistant, instale a aplic
 
 O cartão mostra potência em W e permite escolher a energia total ou a do dia em kWh. Ambas as leituras configuradas aparecem nos detalhes roláveis. O ícone de informação abre a vista de corrente e tensão e **×** fecha-a. O interruptor, o nome, o ícone `mdi:` e o gráfico diário são opcionais. Recarregue o painel após atualizar a aplicação. Para recursos YAML, adicione o módulo `/local/manywidgets/dashboard.js` uma única vez.
 
-**Utilização do servidor** mostra a utilização do disco nos últimos sete dias. Defina `disk_history` como `day`, `week` ou `month`. Ative os gráficos de temperatura e da ventoinha individualmente em `charts` com `cpu_temperature`, `disk_temperature`, `pi_temperature` e `fan`.
+**Utilização do servidor** mostra a utilização do disco nos últimos sete dias. Defina `disk_history` como `day`, `week` ou `month`. Ative os gráficos de temperatura e da ventoinha individualmente em `charts` com `cpu_temperature`, `disk_temperature`, `pi_temperature` e `fan`. Para CPU e RAM, `load_history` mostra todas as leituras (`raw`) ou os máximos de cada 5 ou 15 minutos (`max_5m`, `max_15m`).

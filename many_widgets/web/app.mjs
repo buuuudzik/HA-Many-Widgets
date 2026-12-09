@@ -1,4 +1,4 @@
-import {serverEntities,optionalServerCharts,diskHistoryDays,defaultDiskHistory} from "./server-usage-config.mjs"
+import {serverEntities,optionalServerCharts,diskHistoryDays,defaultDiskHistory,loadHistoryMinutes} from "./server-usage-config.mjs"
 import {phaseSensors, resourceFor, widgets, widgetYaml} from './catalog.mjs'
 import {languages, resolveLanguage, translate} from './locale.mjs'
 
@@ -208,13 +208,15 @@ function serverDemoHass(config={}) {
     const end=Date.parse(params.get('end_time'))
     const start=Date.parse(decodeURIComponent(path.split('?')[0].split('/').at(-1)))
     const ids=params.get('filter_entity_id').split(',')
-    return Object.entries(readings).filter(([key])=>ids.includes(entities[key])).map(([key,[value,unit,variation]])=>
-      Array.from({length:97},(_,index)=>({
+    return Object.entries(readings).filter(([key])=>ids.includes(entities[key])).map(([key,[value,unit,variation]])=>{
+      const intervals=key==='cpu' || key==='memory' ? 1440 : 96
+      return Array.from({length:intervals+1},(_,index)=>({
         entity_id:entities[key],
-        state:String(Math.max(0,value+(index===96?0:Math.sin(index*.31+variation)*variation))),
+        state:String(Math.max(0,value+(index===intervals?0:Math.sin(index*.31+variation)*variation))),
         attributes:{unit_of_measurement:unit},
-        last_changed:new Date(start+(end-start)*index/96).toISOString(),
-      })))
+        last_changed:new Date(start+(end-start)*index/intervals).toISOString(),
+      }))
+    })
   }}
 }
 
@@ -224,7 +226,7 @@ async function mountImportedDemo(widget,host,compact=false) {
   if (widget.id==='server-usage') {
     const card=document.createElement(widget.id)
     const options=configOptions(widget)
-    const config=compact ? {} : {charts:options.charts,disk_history:options.disk_history,title:names.get(widget.id)?.trim()}
+    const config=compact ? {} : {charts:options.charts,disk_history:options.disk_history,load_history:options.load_history,title:names.get(widget.id)?.trim()}
     card.setConfig(config)
     card.hass=serverDemoHass()
     host.replaceChildren(card)
@@ -288,6 +290,10 @@ function additionalFields(widget) {
     <select id="server-disk-history">${Object.keys(diskHistoryDays).map(period=>
       `<option value="${period}" ${period===(values?.disk_history || defaultDiskHistory)?'selected':''}>
         ${t(period==='day'?'serverHistory':'serverHistory_'+period)}</option>`).join('')}</select>
+    </label><label>${t('serverLoadHistory')}
+    <select id="server-load-history">${Object.keys(loadHistoryMinutes).map(mode=>
+      `<option value="${mode}" ${mode===(values?.load_history || 'raw')?'selected':''}>
+        ${t('serverLoad_'+mode)}</option>`).join('')}</select>
     </label><details class="phase-fields"><summary>${t('serverBackgroundCharts')}</summary>
     ${optionalServerCharts.map(key=>`<label class="chart-choice">
       <input type="checkbox" data-server-chart="${key}" ${values?.charts[key]?'checked':''}> ${t('server_'+key)}
@@ -444,6 +450,7 @@ function updateYaml() {
   }
   if (active.id==='server-usage') extras.set(active.id,{
     disk_history:$('#server-disk-history').value,
+    load_history:$('#server-load-history').value,
     charts:Object.fromEntries([...dialog.querySelectorAll('[data-server-chart]')]
       .map(input=>[input.dataset.serverChart,input.checked])),
   })
@@ -526,7 +533,7 @@ document.addEventListener('input',({target})=>{
     updateYaml()
     if (active.id==='server-usage') void showImportedDemo(active).catch(()=>{})
   }
-  if (dialog.contains(target) && (target.name==='entity' || target.matches('[data-phase],[data-series-name],#series-unit,[data-server-chart],#server-disk-history'))) {
+  if (dialog.contains(target) && (target.name==='entity' || target.matches('[data-phase],[data-series-name],#series-unit,[data-server-chart],#server-disk-history,#server-load-history'))) {
     updateYaml()
     if (active.id==='socket') updateSocketDemo()
     if (['nice-pie-chart','server-usage'].includes(active.id) && $('#yaml').value) void showImportedDemo(active).catch(()=>{})
