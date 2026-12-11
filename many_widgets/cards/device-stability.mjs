@@ -4,7 +4,8 @@ import {defaultStabilityRange,isBooleanEntity,stabilityRanges} from '../web/devi
 
 const rangeLabels = {'24h':'24h','1w':'7d','1month':'30d'}
 
-const REFRESH_INTERVAL = 5 * 60 * 1000
+const MINUTE = 60 * 1000
+const REFRESH_INTERVAL = 5 * MINUTE
 const statusOf = state => state === 'on' ? 'online' : state === 'off' ? 'offline' : 'unknown'
 
 export function summarizeHistory(rows,start,end) {
@@ -35,8 +36,8 @@ export function summarizeHistory(rows,start,end) {
   return {segments,downtime,interruptions,longest,known,uptime:known ? online/known : null}
 }
 
-function formatDuration(milliseconds,locale) {
-  const minutes = Math.round(milliseconds/60000)
+function formatDuration(milliseconds,locale,round = Math.round) {
+  const minutes = round(milliseconds/MINUTE)
   if (milliseconds > 0 && minutes === 0) return '< ' + unit(1,'minute')
   const days = Math.floor(minutes/1440)
   const hours = Math.floor(minutes%1440/60)
@@ -52,8 +53,13 @@ function formatDuration(milliseconds,locale) {
 }
 
 class DeviceStability extends LitElement {
-  static properties = {hass:{},config:{state:true},range:{state:true},report:{state:true},error:{state:true}}
+  static properties = {hass:{},config:{state:true},range:{state:true},report:{state:true},error:{state:true},now:{state:true}}
   requestId = 0
+
+  constructor() {
+    super()
+    this.now = Date.now()
+  }
 
   static getStubConfig() { return {entity:'binary_sensor.device_online'} }
   getCardSize() { return 4 }
@@ -72,13 +78,18 @@ class DeviceStability extends LitElement {
 
   connectedCallback() {
     super.connectedCallback()
+    this.now = Date.now()
     this.timer = setInterval(() => this.refresh(),REFRESH_INTERVAL)
+    this.clock = setInterval(() => {
+      if (this.hass?.states?.[this.config?.entity]?.state === 'off') this.now = Date.now()
+    },MINUTE)
     this.refresh()
   }
 
   disconnectedCallback() {
     super.disconnectedCallback()
     clearInterval(this.timer)
+    clearInterval(this.clock)
     this.requestId++
   }
 
@@ -86,6 +97,8 @@ class DeviceStability extends LitElement {
     const id = this.config?.entity
     const previous = changes.get('hass')?.states?.[id]
     const current = this.hass?.states?.[id]
+    if (current?.state === 'off' && (changes.has('config') ||
+        (changes.has('hass') && previous?.last_changed !== current.last_changed))) this.now = Date.now()
     if (changes.has('config') || changes.has('range') ||
         (changes.has('hass') && (!changes.get('hass') || previous?.state !== current?.state))) {
       this.refresh()
@@ -126,6 +139,14 @@ class DeviceStability extends LitElement {
     if (!this.config || !this.hass) return html``
     const locale = resolveLanguage(this.hass.locale?.language ?? this.hass.language)
     const t = key => translate(key,locale)
+    const current = this.hass.states?.[this.config.entity]
+    const currentStatus = statusOf(current?.state)
+    const offlineSince = Date.parse(current?.last_changed)
+    const offlineFor = this.now - offlineSince
+    const statusText = currentStatus === 'online' ? 'OK' : currentStatus === 'unknown' ? t('serverNoData') :
+      Number.isFinite(offlineFor) && offlineFor > 0
+        ? t('stabilityOfflineFor').replace('{duration}',formatDuration(offlineFor,locale,Math.floor))
+        : t('stabilityOfflineNow')
     const report = this.report
     const fullyOnline = report?.uptime === 1 && report.known === report.end-report.start &&
       report.downtime === 0 && report.interruptions === 0 && report.longest === 0
@@ -149,8 +170,11 @@ class DeviceStability extends LitElement {
             </label>`)}
         </fieldset>
       </header>
-      <div class="uptime"><strong>${report?.uptime != null ? percent.format(report.uptime) : '—'}</strong>
-        <span>${t('serverUptime')}</span></div>
+      <div class="uptime">
+        <div class="uptime-reading"><strong>${report?.uptime != null ? percent.format(report.uptime) : '—'}</strong>
+          <span>${t('serverUptime')}</span></div>
+        <span class="live-status live-${currentStatus}">${statusText}</span>
+      </div>
       ${report ? html`
         <div class="timeline" role="group" aria-label="${t('stabilityRange')}">
           ${report.segments.map(segment => {
@@ -190,9 +214,15 @@ class DeviceStability extends LitElement {
     .range-control input:checked + span { background:var(--ha-card-background,var(--card-background-color,#fff));
       color:var(--primary-text-color,#17201c); box-shadow:0 1px 3px #0002; }
     .range-control input:focus-visible + span { outline:2px solid var(--primary-color,#16825a); outline-offset:1px; }
-    .uptime { display:flex; align-items:baseline; gap:8px; margin:10px 0 12px; }
+    .uptime { display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:4px 8px; margin:10px 0 12px; }
+    .uptime-reading { display:flex; align-items:baseline; gap:8px; }
     .uptime strong { font-size:36px; line-height:1.15; color:var(--success-color,#00713a); }
     .uptime span,.axis,.legend,dt,.status { font-size:12px; color:var(--secondary-text-color,#626b73); }
+    .uptime .live-status { display:inline-flex; align-items:center; gap:5px; margin-inline-start:auto;
+      font-weight:600; text-align:end; }
+    .live-status::before { content:''; width:7px; height:7px; flex:none; border-radius:50%; background:currentColor; }
+    .uptime .live-online { color:var(--success-color,#00713a); }
+    .uptime .live-offline { color:var(--error-color,#b72332); }
     .timeline { height:24px; display:flex; overflow:hidden; border-radius:4px; }
     .timeline span { flex-basis:0; min-width:0; }
     .online { background:var(--stability-online,#209968); }

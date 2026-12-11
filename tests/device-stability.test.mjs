@@ -81,3 +81,20 @@ test('the 100% layout hides zero statistics only when the entire period is known
   assert.match(partial,/Downtime/)
   assert.match(render([record(0,'on'),record(10,'off')]),/Longest outage/)
 })
+
+test('live status uses the entity transition time independently of history',()=>{
+  const card=new Card()
+  const entity='binary_sensor.router'
+  card.setConfig({entity})
+  card.now=7*minute+59_000
+  const render=state=>{
+    card.hass={language:'pl',states:{[entity]:state}}
+    const uptime=card.render().values.find(value=>typeof value==='string' && /^(OK|Nie działa|Brak danych)/.test(value))
+    return uptime
+  }
+  assert.equal(render(record(0,'on')),'OK')
+  assert.equal(render({...record(2,'off'),last_updated:record(7,'off').last_changed}),'Nie działa od 5 min')
+  assert.equal(render({state:'off'}),'Nie działa!')
+  assert.equal(render(record(1,'unavailable')),'Brak danych')
+  assert.equal(render(undefined),'Brak danych')
+})

@@ -7,6 +7,8 @@ const labels = {
   "stabilityDefaultRange":["Default time range","Domyślny zakres czasu","Standardzeitraum","Intervalo predeterminado","Période par défaut","Intervallo predefinito","Período predefinido"],
   "stabilityOnline":["Online","Online","Online","En línea","En ligne","Online","Online"],
   "stabilityOffline":["Offline","Offline","Offline","Sin conexión","Hors ligne","Offline","Offline"],
+  "stabilityOfflineNow":["Not working!","Nie działa!","Außer Betrieb!","¡No funciona!","Hors service !","Non funziona!","Não funciona!"],
+  "stabilityOfflineFor":["Down for {duration}","Nie działa od {duration}","Seit {duration} außer Betrieb","Sin conexión desde hace {duration}","Hors service depuis {duration}","Fuori servizio da {duration}","Indisponível há {duration}"],
   "stabilityUnknown":["No history","Brak historii","Kein Verlauf","Sin historial","Aucun historique","Nessuna cronologia","Sem histórico"],
   "stabilityLoading":["Loading history…","Wczytywanie historii…","Verlauf wird geladen …","Cargando historial…","Chargement de l’historique…","Caricamento della cronologia…","A carregar histórico…"],
   "stabilityDowntime":["Downtime","Czas niedostępności","Ausfallzeit","Tiempo sin conexión","Temps d’arrêt","Tempo di inattività","Tempo de inatividade"],
