@@ -163,11 +163,12 @@ type: custom:device-stability
 name: Router Salon
 entity: binary_sensor.salon_deco_deco_online
 default_range: 7d
+show_legend: false
 ```
 
-Uptime is the online share of the time with a known state. Missing history and unavailable readings appear separately. An interruption is a recorded transition from online to offline. Downtime and longest outage include only the portions visible within the selected window.
+Uptime is the online share of the time with a known state and is shown with up to two decimal places. Set `show_legend: false` to hide the chart legend. Missing history and unavailable readings appear separately. An interruption is a recorded transition from online to offline. Downtime and longest outage include only the portions visible within the selected window.
 
-- **PL** · Podaj jedną encję logiczną. `on` oznacza online, a `off` offline. Zakresy 24 godziny, 7 dni i 30 dni można zmieniać na karcie. Opcja `default_range` ustala pierwszy widok.
+- **PL** · Podaj jedną encję logiczną. `on` oznacza online, a `off` offline. Zakresy 24 godziny, 7 dni i 30 dni można zmieniać na karcie. Opcja `default_range` ustala pierwszy widok. Ustaw `show_legend: false`, aby ukryć legendę.
 - **DE** · Gib eine boolesche Entität an. `on` bedeutet online und `off` offline. Wähle 24 Stunden, 7 oder 30 Tage. `default_range` legt die Startansicht fest.
 - **ES** · Indica una entidad booleana. `on` significa en línea y `off` sin conexión. Elige 24 horas, 7 o 30 días. `default_range` define la vista inicial.
 - **FR** · Indiquez une entité booléenne. `on` signifie en ligne et `off` hors ligne. Choisissez 24 heures, 7 ou 30 jours. `default_range` définit la vue initiale.

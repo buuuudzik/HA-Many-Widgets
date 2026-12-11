@@ -109,3 +109,25 @@ test('the configurator writes canonical ranges and the card accepts older range 
     assert.equal(card.range,expected)
   }
 })
+
+test('uptime displays two decimal places and the legend can be hidden independently',()=>{
+  const widget=widgets.find(({id})=>id==='device-stability')
+  const config=parseWidgetYaml(widgetYaml(widget,['binary_sensor.router'],{show_legend:false}),widget.type)
+  assert.equal(config.show_legend,false)
+  const card=new Card()
+  assert.throws(()=>card.setConfig({...config,show_legend:'false'}),/show_legend/)
+  card.setConfig(config)
+  card.hass={language:'pl'}
+  const end=10_000*minute
+  card.report={start:0,end,...summarizeHistory([record(0,'on'),record(9_999,'off')],0,end)}
+  const markup=value=>Array.isArray(value)?value.map(markup).join(''):
+    value?.strings?value.strings.reduce((output,part,i)=>output+part+markup(value.values[i]),''):String(value??'')
+  const hidden=markup(card.render())
+  assert.match(hidden,/<strong>99,99%<\/strong>/)
+  assert.doesNotMatch(hidden,/class="legend"/)
+  assert.match(hidden,/class="timeline"[\s\S]*Czas niedostępności/)
+  const report=card.report
+  card.setConfig({entity:config.entity})
+  card.report=report
+  assert.match(markup(card.render()),/class="legend"/)
+})

@@ -71,6 +71,7 @@ export const widgets = [
       return ['type: custom:device-stability','entity: '+entity,
         ...(options.name ? ['name: '+JSON.stringify(options.name)] : []),
         'default_range: '+range,
+        ...(options.show_legend === false ? ['show_legend: false'] : []),
       ].join('\n')
     }},
 ]

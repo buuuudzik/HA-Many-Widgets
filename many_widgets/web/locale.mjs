@@ -5,6 +5,7 @@ const labels = {
   "stabilityDay":["Last 24 hours","Ostatnie 24 godziny","Letzte 24 Stunden","Últimas 24 horas","Dernières 24 heures","Ultime 24 ore","Últimas 24 horas"],
   "stabilityRange":["Time range","Zakres czasu","Zeitraum","Intervalo de tiempo","Période","Intervallo di tempo","Período"],
   "stabilityDefaultRange":["Default time range","Domyślny zakres czasu","Standardzeitraum","Intervalo predeterminado","Période par défaut","Intervallo predefinito","Período predefinido"],
+  "stabilityShowLegend":["Show chart legend","Pokaż legendę wykresu","Diagrammlegende anzeigen","Mostrar la leyenda del gráfico","Afficher la légende du graphique","Mostra la legenda del grafico","Mostrar a legenda do gráfico"],
   "stabilityOnline":["Online","Online","Online","En línea","En ligne","Online","Online"],
   "stabilityOffline":["Offline","Offline","Offline","Sin conexión","Hors ligne","Offline","Offline"],
   "stabilityOfflineNow":["Not working!","Nie działa!","Außer Betrieb!","¡No funciona!","Hors service !","Non funziona!","Não funciona!"],

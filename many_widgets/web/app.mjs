@@ -269,8 +269,8 @@ async function mountImportedDemo(widget,host,compact=false) {
   if (widget.id==='device-stability') {
     const card=document.createElement(widget.id)
     const entity=compact ? widget.entities[0] : (drafts.get(widget.id) ?? widget.entities)[0]
-    const {name,default_range}=compact ? {} : configOptions(widget)
-    card.setConfig({entity,name,default_range})
+    const {name,default_range,show_legend}=compact ? {} : configOptions(widget)
+    card.setConfig({entity,name,default_range,show_legend})
     card.hass=stabilityDemoHass(entity)
     host.replaceChildren(card)
     return
@@ -333,6 +333,8 @@ function additionalFields(widget) {
   if (widget.id==='device-stability') return `<label>${t('stabilityDefaultRange')}
     <select id="stability-range">${Object.entries(stabilityRanges).map(([key,{label}])=>
       `<option value="${key}" ${key===(values?.default_range ?? defaultStabilityRange)?'selected':''}>${t(label)}</option>`).join('')}</select>
+    </label><label class="chart-choice">
+      <input type="checkbox" id="stability-legend" ${values?.show_legend!==false?'checked':''}> ${t('stabilityShowLegend')}
     </label>`
   if (widget.id==='server-usage') return `<label>${t('serverDiskHistory')}
     <select id="server-disk-history">${Object.keys(diskHistoryDays).map(period=>
@@ -502,7 +504,7 @@ function updateYaml() {
     for (const input of dialog.querySelectorAll('[data-phase]')) phases[Number(input.dataset.phase)][input.dataset.phaseKey]=input.value.trim()
     extras.set(active.id,{phases})
   }
-  if (active.id==='device-stability') extras.set(active.id,{default_range:$('#stability-range').value})
+  if (active.id==='device-stability') extras.set(active.id,{default_range:$('#stability-range').value,show_legend:$('#stability-legend').checked})
   if (active.id==='server-usage') extras.set(active.id,{
     disk_history:$('#server-disk-history').value,
     load_history:$('#server-load-history').value,
@@ -589,7 +591,7 @@ document.addEventListener('input',({target})=>{
     updateYaml()
     if (['server-usage','device-stability'].includes(active.id)) void showImportedDemo(active).catch(()=>{})
   }
-  if (dialog.contains(target) && (target.name==='entity' || target.matches('[data-phase],[data-series-name],#series-unit,[data-server-chart],#server-disk-history,#server-load-history,#server-temperature-view,#stability-range'))) {
+  if (dialog.contains(target) && (target.name==='entity' || target.matches('[data-phase],[data-series-name],#series-unit,[data-server-chart],#server-disk-history,#server-load-history,#server-temperature-view,#stability-range,#stability-legend'))) {
     updateYaml()
     if (active.id==='socket') updateSocketDemo()
     if (['nice-pie-chart','server-usage','device-stability'].includes(active.id) && $('#yaml').value) void showImportedDemo(active).catch(()=>{})

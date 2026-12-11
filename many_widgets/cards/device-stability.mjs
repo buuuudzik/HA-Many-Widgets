@@ -67,6 +67,9 @@ class DeviceStability extends LitElement {
     const range = normalizeStabilityRange(config.default_range ?? undefined)
     if (!range) throw new Error('default_range must be 24h, 7d or 30d.')
     if (config.name !== undefined && typeof config.name !== 'string') throw new Error('name must be a string.')
+    if (config.show_legend !== undefined && typeof config.show_legend !== 'boolean') {
+      throw new Error('show_legend must be a boolean.')
+    }
     this.requestId++
     this.config = config
     this.range = range
@@ -148,7 +151,7 @@ class DeviceStability extends LitElement {
     const report = this.report
     const fullyOnline = report?.uptime === 1 && report.known === report.end-report.start &&
       report.downtime === 0 && report.interruptions === 0 && report.longest === 0
-    const percent = new Intl.NumberFormat(locale,{style:'percent',maximumFractionDigits:1})
+    const percent = new Intl.NumberFormat(locale,{style:'percent',maximumFractionDigits:2})
     const axis = new Intl.DateTimeFormat(locale,{
       timeZone:this.hass.config?.time_zone,
       ...(this.range === '24h' ? {hour:'2-digit',minute:'2-digit'} : {month:'short',day:'numeric'}),
@@ -185,10 +188,10 @@ class DeviceStability extends LitElement {
           html`<span>${axis.format(report.start+(report.end-report.start)*fraction)}</span>`)}</div>`}` : null}
       ${this.error || !report || !report.known ? html`<p class="status" role="status">${t(this.error ?
         'serverHistoryError' : report ? 'serverNoData' : 'stabilityLoading')}</p>` : null}
-      ${fullyOnline ? null : html`<div class="legend">${Object.entries(labels).filter(([status]) => status !== 'unknown' ||
+      ${fullyOnline || this.config.show_legend === false ? null : html`<div class="legend">${Object.entries(labels).filter(([status]) => status !== 'unknown' ||
         report?.segments.some(item => item.status === 'unknown')).map(([status,label]) =>
-        html`<span><i class="${status}" aria-hidden="true"></i>${t(label)}</span>`)}</div>
-      <dl>
+        html`<span><i class="${status}" aria-hidden="true"></i>${t(label)}</span>`)}</div>`}
+      ${fullyOnline ? null : html`<dl class="${this.config.show_legend === false ? 'without-legend' : ''}">
         <div><dt>${t('stabilityDowntime')}</dt><dd>${duration(report?.downtime)}</dd></div>
         <div><dt>${t('stabilityInterruptions')}</dt><dd>${report?.known ? report.interruptions.toLocaleString(locale) : '—'}</dd></div>
         <div><dt>${t('stabilityLongest')}</dt><dd>${duration(report?.longest)}</dd></div>
@@ -233,6 +236,7 @@ class DeviceStability extends LitElement {
     .legend i { width:9px; height:9px; border-radius:50%; }
     dl { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; border-top:1px solid var(--divider-color,#e4e6e9);
       padding-top:14px; margin:0; }
+    dl.without-legend { margin-top:16px; }
     dd { margin:4px 0 0; font-size:14px; font-weight:600; }
     @container (max-width:320px) { .axis span:nth-child(even) { display:none; } }
   `
