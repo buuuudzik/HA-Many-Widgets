@@ -1,4 +1,4 @@
-import {defaultStabilityRange,isBooleanEntity,stabilityRanges} from "./device-stability-config.mjs"
+import {isBooleanEntity,normalizeStabilityRange} from "./device-stability-config.mjs"
 import {serverEntities,temperatureKeys,diskHistoryDays,loadHistoryMinutes} from "./server-usage-config.mjs"
 
 export const dashboardResource = '/local/manywidgets/dashboard.js'
@@ -65,12 +65,14 @@ export const widgets = [
     }},
   {id:'device-stability',type:'custom:device-stability',
     entities:['binary_sensor.device_online'],fields:['stabilityEntity'],
-    yaml:([entity],options)=>[
-      'type: custom:device-stability',
-      'entity: '+entity,
-      ...(options.name ? ['name: '+JSON.stringify(options.name)] : []),
-      'default_range: '+(options.default_range ?? defaultStabilityRange),
-    ].join('\n')},
+    yaml:([entity],options)=>{
+      const range=normalizeStabilityRange(options.default_range ?? undefined)
+      if (!range) throw new Error('invalidRange')
+      return ['type: custom:device-stability','entity: '+entity,
+        ...(options.name ? ['name: '+JSON.stringify(options.name)] : []),
+        'default_range: '+range,
+      ].join('\n')
+    }},
 ]
 
 export function resourceFor(widget) {
@@ -96,7 +98,6 @@ export function widgetYaml(widget, entities = widget.entities, options = {}) {
     return !/^[a-z0-9_]+\.[a-z0-9_]+$/.test(entity) ||
       entity.split('.')[0] !== widget.entities[index].split('.')[0]
   })) throw new Error('invalidEntity')
-  if (widget.id==='device-stability' && !Object.hasOwn(stabilityRanges,options.default_range ?? defaultStabilityRange)) throw new Error('invalidRange')
   if (widget.id==='socket' && options.energyDisplay==='today' && !entities[5]) throw new Error('invalidEntity')
   if (options.phases?.some(phase=>Object.entries(phase).some(([key,entity])=>
     entity && (!widget.phaseKeys?.includes(key) || !/^sensor\.[a-z0-9_]+$/.test(entity))))) throw new Error('invalidEntity')

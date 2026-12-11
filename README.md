@@ -156,13 +156,13 @@ O cartão mostra potência em W e permite escolher a energia total ou a do dia e
 
 ## Device Stability
 
-Add the card from the catalog or register `/local/manywidgets/device-stability.js` as a JavaScript module in the dashboard. Use an `input_boolean` or `binary_sensor` that is `on` when the device is online and `off` when it is offline. The selector switches between rolling windows of 24 hours, 7 days and 30 days. Set `default_range` to `24h`, `1w` or `1month`. The default is `24h`.
+Add the card from the catalog or register `/local/manywidgets/device-stability.js` as a JavaScript module in the dashboard. Use an `input_boolean` or `binary_sensor` that is `on` when the device is online and `off` when it is offline. The selector switches between rolling windows of 24 hours, 7 days and 30 days. Set `default_range` to `24h`, `7d` or `30d`. The default is `24h`.
 
 ```yaml
 type: custom:device-stability
 name: Router Salon
 entity: binary_sensor.salon_deco_deco_online
-default_range: 1w
+default_range: 7d
 ```
 
 Uptime is the online share of the time with a known state. Missing history and unavailable readings appear separately. An interruption is a recorded transition from online to offline. Downtime and longest outage include only the portions visible within the selected window.

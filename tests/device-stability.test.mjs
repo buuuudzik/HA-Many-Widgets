@@ -27,7 +27,7 @@ test('stability separates unknown time, clips outages and counts online to offli
 
 test('the card accepts both boolean domains and discards results for a previous range',async ()=>{
   const widget=widgets.find(({id})=>id==='device-stability')
-  const config=parseWidgetYaml(widgetYaml(widget,['input_boolean.router'],{default_range:'1w'}),widget.type)
+  const config=parseWidgetYaml(widgetYaml(widget,['input_boolean.router'],{default_range:'7d'}),widget.type)
   const card=new Card()
   Object.defineProperty(card,'isConnected',{value:true})
   const pending=[]
@@ -42,9 +42,9 @@ test('the card accepts both boolean domains and discards results for a previous 
   assert.throws(()=>card.setConfig({entity:'sensor.router'}),/entity/)
   assert.throws(()=>card.setConfig({...config,default_range:'year'}),/default_range/)
   card.setConfig(config)
-  assert.equal(card.range,'1w')
+  assert.equal(card.range,'7d')
   const weekly=card.refresh()
-  card.selectRange({target:{value:'1month'}})
+  card.selectRange({target:{value:'30d'}})
   const monthly=card.refresh()
   assert.deepEqual(pending.map(item=>item.days),[7,30])
   pending[1].resolve([[{last_changed:new Date(pending[1].start).toISOString(),state:'on'}]])
@@ -73,7 +73,7 @@ test('the 100% layout hides zero statistics only when the entire period is known
   assert.equal(compact.match(/type="radio"/g).length,3)
   assert.deepEqual([...compact.matchAll(/<span aria-hidden="true">(24h|7d|30d)<\/span>/g)].map(match=>match[1]),['24h','7d','30d'])
   assert.match(compact,/value="24h" aria-label="Last 24 hours"\s+\.checked="true"/)
-  assert.match(compact,/value="1month" aria-label="Last 30 days"\s+\.checked="false"/)
+  assert.match(compact,/value="30d" aria-label="Last 30 days"\s+\.checked="false"/)
   assert.doesNotMatch(compact,/class="legend"|class="axis"|Downtime|Interruptions|Longest outage/)
 
   const partial=render([record(10,'on')])
@@ -97,4 +97,15 @@ test('live status uses the entity transition time independently of history',()=>
   assert.equal(render({state:'off'}),'Nie działa!')
   assert.equal(render(record(1,'unavailable')),'Brak danych')
   assert.equal(render(undefined),'Brak danych')
+})
+
+test('the configurator writes canonical ranges and the card accepts older range values',()=>{
+  const widget=widgets.find(({id})=>id==='device-stability')
+  const card=new Card()
+  for (const [value,expected] of [['24h','24h'],['7d','7d'],['30d','30d'],['1w','7d'],['1month','30d']]) {
+    const yaml=widgetYaml(widget,['binary_sensor.router'],{default_range:value})
+    assert.equal(parseWidgetYaml(yaml,widget.type).default_range,expected)
+    card.setConfig({entity:'binary_sensor.router',default_range:value})
+    assert.equal(card.range,expected)
+  }
 })

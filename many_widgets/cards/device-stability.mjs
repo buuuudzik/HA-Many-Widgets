@@ -1,8 +1,6 @@
 import {LitElement,css,html} from 'lit'
 import {resolveLanguage,translate} from '../web/locale.mjs'
-import {defaultStabilityRange,isBooleanEntity,stabilityRanges} from '../web/device-stability-config.mjs'
-
-const rangeLabels = {'24h':'24h','1w':'7d','1month':'30d'}
+import {isBooleanEntity,normalizeStabilityRange,stabilityRanges} from '../web/device-stability-config.mjs'
 
 const MINUTE = 60 * 1000
 const REFRESH_INTERVAL = 5 * MINUTE
@@ -66,8 +64,8 @@ class DeviceStability extends LitElement {
 
   setConfig(config) {
     if (!isBooleanEntity(config?.entity)) throw new Error('device-stability requires a binary_sensor or input_boolean entity.')
-    const range = config.default_range ?? defaultStabilityRange
-    if (!Object.hasOwn(stabilityRanges,range)) throw new Error('default_range must be 24h, 1w or 1month.')
+    const range = normalizeStabilityRange(config.default_range ?? undefined)
+    if (!range) throw new Error('default_range must be 24h, 7d or 30d.')
     if (config.name !== undefined && typeof config.name !== 'string') throw new Error('name must be a string.')
     this.requestId++
     this.config = config
@@ -166,7 +164,7 @@ class DeviceStability extends LitElement {
             <label title="${t(label)}">
               <input type="radio" name="stability-range" value="${key}" aria-label="${t(label)}"
                 .checked="${key === this.range}" @change="${this.selectRange}">
-              <span aria-hidden="true">${rangeLabels[key]}</span>
+              <span aria-hidden="true">${key}</span>
             </label>`)}
         </fieldset>
       </header>
