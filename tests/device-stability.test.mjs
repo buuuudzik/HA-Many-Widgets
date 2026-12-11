@@ -55,3 +55,25 @@ test('the card accepts both boolean domains and discards results for a previous 
   card.setConfig({entity:'binary_sensor.router'})
   assert.equal(card.range,'24h')
 })
+
+test('the 100% layout hides zero statistics only when the entire period is known',()=>{
+  const card=new Card()
+  card.setConfig({entity:'binary_sensor.router'})
+  card.hass={language:'en'}
+  const markup=value=>Array.isArray(value)?value.map(markup).join(''):
+    value?.strings?value.strings.reduce((output,part,i)=>output+part+markup(value.values[i]),''):String(value??'')
+  const start=0,end=30*minute
+  const render=rows=>{
+    card.report={start,end,...summarizeHistory(rows,start,end)}
+    return markup(card.render())
+  }
+  const compact=render([record(0,'on')])
+  assert.match(compact,/<strong>100%<\/strong>/)
+  assert.match(compact,/class="timeline"/)
+  assert.doesNotMatch(compact,/class="legend"|class="axis"|Downtime|Interruptions|Longest outage/)
+
+  const partial=render([record(10,'on')])
+  assert.match(partial,/class="legend"[\s\S]*No history/)
+  assert.match(partial,/Downtime/)
+  assert.match(render([record(0,'on'),record(10,'off')]),/Longest outage/)
+})

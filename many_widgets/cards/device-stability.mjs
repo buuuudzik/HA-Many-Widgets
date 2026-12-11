@@ -125,6 +125,8 @@ class DeviceStability extends LitElement {
     const locale = resolveLanguage(this.hass.locale?.language ?? this.hass.language)
     const t = key => translate(key,locale)
     const report = this.report
+    const fullyOnline = report?.uptime === 1 && report.known === report.end-report.start &&
+      report.downtime === 0 && report.interruptions === 0 && report.longest === 0
     const percent = new Intl.NumberFormat(locale,{style:'percent',maximumFractionDigits:1})
     const axis = new Intl.DateTimeFormat(locale,{
       timeZone:this.hass.config?.time_zone,
@@ -151,18 +153,18 @@ class DeviceStability extends LitElement {
               role="img" aria-label="${description}" title="${description}"></span>`
           })}
         </div>
-        <div class="axis" aria-hidden="true">${[0,.25,.5,.75,1].map(fraction =>
-          html`<span>${axis.format(report.start+(report.end-report.start)*fraction)}</span>`)}</div>` : null}
+        ${fullyOnline ? null : html`<div class="axis" aria-hidden="true">${[0,.25,.5,.75,1].map(fraction =>
+          html`<span>${axis.format(report.start+(report.end-report.start)*fraction)}</span>`)}</div>`}` : null}
       ${this.error || !report || !report.known ? html`<p class="status" role="status">${t(this.error ?
         'serverHistoryError' : report ? 'serverNoData' : 'stabilityLoading')}</p>` : null}
-      <div class="legend">${Object.entries(labels).filter(([status]) => status !== 'unknown' ||
+      ${fullyOnline ? null : html`<div class="legend">${Object.entries(labels).filter(([status]) => status !== 'unknown' ||
         report?.segments.some(item => item.status === 'unknown')).map(([status,label]) =>
         html`<span><i class="${status}" aria-hidden="true"></i>${t(label)}</span>`)}</div>
       <dl>
         <div><dt>${t('stabilityDowntime')}</dt><dd>${duration(report?.downtime)}</dd></div>
         <div><dt>${t('stabilityInterruptions')}</dt><dd>${report?.known ? report.interruptions.toLocaleString(locale) : '—'}</dd></div>
         <div><dt>${t('stabilityLongest')}</dt><dd>${duration(report?.longest)}</dd></div>
-      </dl>
+      </dl>`}
     </ha-card>`
   }
 
