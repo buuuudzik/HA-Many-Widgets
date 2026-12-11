@@ -237,6 +237,21 @@ function stabilityDemoHass(entity) {
   }}
 }
 
+function miniPowerDemo(states,entity) {
+  return async (_method,path)=>{
+    const state=states[entity]
+    if (!state) return []
+    const [period,query]=path.split('?')
+    const start=Date.parse(decodeURIComponent(period.split('/').at(-1)))
+    const end=Date.parse(new URLSearchParams(query).get('end_time'))
+    const factors=[.23,.29,.26,.45,.52,.62,.48,.8,1.15,.85,.58,.67]
+    return [[...Array.from({length:48},(_,index)=>({...state,entity_id:entity,
+      state:String(Math.round(Number(state.state)*factors[index%factors.length])),
+      last_changed:new Date(start+(end-start)*index/48).toISOString(),
+    })),{...state,entity_id:entity,last_changed:new Date(end).toISOString()}]]
+  }
+}
+
 async function mountImportedDemo(widget,host,compact=false) {
   await import('./bundled/'+widget.id+'.js')
   if (!host.isConnected || (!compact && (active!==widget || !dialog.open))) return
@@ -285,7 +300,8 @@ async function mountImportedDemo(widget,host,compact=false) {
   const card=document.createElement(widget.id)
   card.catalogPreview=compact
   card.hass={language:language(),config:{time_zone:Intl.DateTimeFormat().resolvedOptions().timeZone},states,
-    callApi:async ()=>Object.entries(states).filter(([,state])=>state.attributes.unit_of_measurement==='W')
+    callApi:widget.id==='energy-mini' ? miniPowerDemo(states,widget.entities[0]) :
+      async ()=>Object.entries(states).filter(([,state])=>state.attributes.unit_of_measurement==='W')
       .map(([entity_id,state])=>[.5,.9,.7,1].map((factor,index)=>({...state,entity_id,state:String(Number(state.state)*factor),
         last_changed:new Date(now-(3-index)*3600000).toISOString()}))),
     callWS:async ({statistic_ids,start_time})=>Object.fromEntries(statistic_ids.map(id=>
@@ -389,7 +405,8 @@ function sampleYamlHass(config) {
     }
   }
   return {states,language:language(),config:{time_zone:Intl.DateTimeFormat().resolvedOptions().timeZone},
-    callApi:async ()=>[],callWS:async ()=>({})}
+    callApi:config.type==='custom:energy-mini' ? miniPowerDemo(states,config.entities?.power) : async ()=>[],
+    callWS:async ()=>({})}
 }
 
 async function testYaml() {

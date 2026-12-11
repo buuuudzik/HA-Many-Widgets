@@ -1,7 +1,10 @@
 import { LitElement, html, css } from "lit";
+import { chartExtremes, chartPath, parseHistory } from "./shared/history.mjs";
+import { resolveLanguage, translate } from "../web/locale.mjs";
 
-const VERSION = "1.1.1";
+const VERSION = "1.1.2";
 const REFRESH_INTERVAL = 300000;
+const POWER_WINDOW = 24 * 60 * 60 * 1000;
 const PHASE_KEYS = ["voltage", "current", "power_factor"];
 const DEFAULT_ENTITIES = {
   voltage: "sensor.line_voltage",
@@ -123,7 +126,7 @@ function dailyChange(response, id, start) {
 }
 
 class EnergyMini extends LitElement {
-  static get properties() { return { hass: {}, config: {}, today: {}, dailyError: {}, dailyLoading: {} }; }
+  static get properties() { return { hass: {}, config: {}, today: {}, dailyError: {}, dailyLoading: {}, powerHistory: {} }; }
   constructor() {
     super();
     this.today = null;
@@ -132,6 +135,7 @@ class EnergyMini extends LitElement {
     this._dailyKey = "";
     this._request = 0;
     this._nextRefresh = 0;
+    this._nextPowerRefresh = 0;
   }
   setConfig(config) { this.config = normalizeConfig(config); this.refresh(); }
   static getStubConfig() { return {}; }
@@ -147,14 +151,47 @@ class EnergyMini extends LitElement {
     window.clearInterval(this._timer);
     this._request++;
     this._dailyKey = "";
+    this._powerRequest = null;
+    this._powerEntity = null;
     this.dailyLoading = false;
   }
   updated(changed) {
     super.updated(changed);
     if (changed.has("hass") || changed.has("config")) this.refresh();
   }
-  async refresh(force = false) {
+  refresh() {
     if (!this.isConnected || !this.hass || !this.config) return;
+    void this.refreshPowerHistory();
+    void this.refreshDaily();
+  }
+  async refreshPowerHistory() {
+    const id = this.config.entities.power;
+    if (this._powerEntity !== id) {
+      this._powerEntity = id;
+      this._powerRequest = null;
+      this._nextPowerRefresh = 0;
+      this.powerHistory = null;
+    }
+    const end = Date.now();
+    if (this._powerRequest || end < this._nextPowerRefresh || typeof this.hass.callApi !== "function") return;
+    const start = end - POWER_WINDOW;
+    const params = new URLSearchParams({
+      filter_entity_id: id, end_time: new Date(end).toISOString(), significant_changes_only: "0",
+    });
+    const request = Symbol();
+    this._powerRequest = request;
+    this._nextPowerRefresh = end + REFRESH_INTERVAL;
+    try {
+      const response = await this.hass.callApi("GET", `history/period/${encodeURIComponent(new Date(start).toISOString())}?${params}`);
+      const points = parseHistory(response, [["power", id, (state) => reading(state, "W")]], start, end).power;
+      if (request === this._powerRequest) this.powerHistory = { points, start, end };
+    } catch {
+      if (request === this._powerRequest) this.powerHistory = null;
+    } finally {
+      if (request === this._powerRequest) this._powerRequest = null;
+    }
+  }
+  async refreshDaily() {
     const id = this.config.entities.energy, zone = this.hass.config?.time_zone;
     let start;
     try { start = dayRange(Date.now(), zone).start; }
@@ -176,7 +213,7 @@ class EnergyMini extends LitElement {
       this.dailyError = "";
       this.dailyLoading = false;
     }
-    if (this.dailyLoading || (!force && Date.now() < this._nextRefresh)) return;
+    if (this.dailyLoading || Date.now() < this._nextRefresh) return;
     if (!["Wh", "kWh", "MWh"].includes(unit)) {
       this.today = null;
       this.dailyError = "Dzienne zużycie: brak encji licznika lub nieobsługiwana jednostka energii.";
@@ -215,6 +252,13 @@ class EnergyMini extends LitElement {
     const states = this.hass.states || {};
     const powerWatts = reading(states[e.power], "W");
     const power = powerDisplay(powerWatts);
+    const history = this.powerHistory;
+    const bounds = chartExtremes(history?.points ?? []);
+    const low = Math.min(0, bounds?.min ?? 0);
+    const high = Math.max(0, bounds?.max ?? 0);
+    const maxPower = bounds && powerDisplay(bounds.max);
+    const minPower = bounds && powerDisplay(bounds.min);
+    const locale = resolveLanguage(this.hass.locale?.language || this.hass.language);
     const metrics = [
       { key: "voltage", label: "Napięcie", icon: "mdi:sine-wave", unit: "V", digits: 1 },
       { key: "current", label: "Prąd", icon: "mdi:current-ac", unit: "A", digits: 2 },
@@ -226,8 +270,16 @@ class EnergyMini extends LitElement {
       ? null : powerWatts / 1000 * this.config.price_per_kwh;
     return html`<ha-card class="${themeClass}">
       <header><ha-icon icon="mdi:lightning-bolt-outline"></ha-icon><strong>${this.config.title || "Miernik energii"}</strong></header>
-      <div class="hero" title="${e.power}"><span>Moc chwilowa</span><div><strong>${power.value}</strong> ${power.unit}</div>
-        ${currency ? html`<small>Przy tej mocy przez 1 h: ok. ${format(hourlyCost, 2)} ${currency}</small>` : ""}</div>
+      <div class="hero" title="${e.power}">
+        ${bounds ? html`<svg class="power-history" viewBox="0 0 200 46" preserveAspectRatio="none" role="img"
+          aria-label="${translate("powerSensor", locale)} · ${translate("stabilityDay", locale)}">
+          <path d="${chartPath(history.points, history.start, history.end, (value) => 44 - (value - low) / (high - low || 1) * 42)}"
+            fill="none" stroke="currentColor" stroke-width="1.5" vector-effect="non-scaling-stroke"></path>
+        </svg>` : null}
+        <span class="power-label">Moc chwilowa</span><div class="power-reading"><strong>${power.value}</strong> ${power.unit}</div>
+        ${bounds ? html`<span class="power-extreme power-max">max ${maxPower.value} ${maxPower.unit}</span>
+          <span class="power-extreme power-min">min ${minPower.value} ${minPower.unit}</span>` : null}
+        ${currency ? html`<small class="power-cost">Przy tej mocy przez 1 h: ok. ${format(hourlyCost, 2)} ${currency}</small>` : ""}</div>
       <div class="metrics">
         ${this.config.phases ? html`<div class="phase-head"><span></span>${["L1", "L2", "L3"].map((phase) => html`<span>${phase}</span>`)}</div>` : ""}
         ${metrics.map((item) => this.config.phases
@@ -268,8 +320,16 @@ class EnergyMini extends LitElement {
         --ha-card-background: #1c2926; --card-background-color: #1c2926; --divider-color: #465a54; }
       header { display: flex; align-items: center; gap: 8px; margin-bottom: 14px; font-size: 15px; }
       ha-icon { color: #007c63; --mdc-icon-size: 20px; flex-shrink: 0; }
-      .hero { border-radius: 10px; padding: 14px; color: #00765c; background: #e6f5ec; }
-      .hero span { font-size: 12px; }.hero div { font-size: 19px; }.hero strong { font-size: 34px; }
+      .hero { position: relative; isolation: isolate; overflow: hidden; display: grid;
+        grid-template-columns: minmax(0, 1fr) auto; align-items: baseline; column-gap: 4px;
+        border-radius: 10px; padding: 14px; color: #00765c; background: #e6f5ec; }
+      .power-history { position: absolute; inset: 0; width: 100%; height: 100%; z-index: -1;
+        opacity: .30; pointer-events: none; }
+      .power-label { grid-area: 1 / 1; font-size: 12px; }
+      .power-reading { grid-area: 2 / 1; font-size: 19px; }.power-reading strong { font-size: 34px; }
+      .power-cost { grid-column: 1 / -1; }
+      .power-extreme { justify-self: end; white-space: nowrap; font-size: 10px; font-variant-numeric: tabular-nums; }
+      .power-max { grid-area: 1 / 2; }.power-min { grid-area: 2 / 2; align-self: end; }
       .metrics { margin-top: 12px; }
       .metric { display: grid; grid-template-columns: 22px minmax(0, 1fr) auto; gap: 8px; align-items: center;
         padding: 10px 0; border-bottom: 1px solid var(--divider-color, #dce8e4); font-size: 13px; }
