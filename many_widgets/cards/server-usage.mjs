@@ -321,6 +321,17 @@ class ServerUsage extends LitElement {
       <path d="${chartPath(points, start, end, verticalPosition)}" fill="none" stroke="var(--server-chart, #2bac97)"
         stroke-width="1.5" vector-effect="non-scaling-stroke"></path></svg>`;
   }
+  loadExtremes(key, format) {
+    let min = Infinity, max = -Infinity;
+    for (const {value} of this.history?.[key]?.points ?? []) {
+      if (!finite(value)) continue;
+      min = Math.min(min, value);
+      max = Math.max(max, value);
+    }
+    if (!finite(min)) return null;
+    return html`<span class="load-extreme load-max">max ${format(max)}%</span>
+      <span class="load-extreme load-min">min ${format(min)}%</span>`;
+  }
   temperatureChart(temperatures, value, t) {
     let low = Infinity, high = -Infinity;
     for (const item of temperatures) {
@@ -416,7 +427,8 @@ class ServerUsage extends LitElement {
       <div class="loads">${loads.map((item) => html`
         <div class="load" title="${e[item.key]}">${this.chart(item.key, item.label, t)}
           <div class="load-title"><ha-icon icon="${item.icon}"></ha-icon><strong>${item.label}</strong></div>
-          <div class="load-value">${value(percent(states[e[item.key]]))}<small> %</small></div></div>`)}</div>` : null}
+          <div class="load-value">${value(percent(states[e[item.key]]))}<small> %</small></div>
+          ${this.loadExtremes(item.key, value)}</div>`)}</div>` : null}
       ${showHistory ? html`<div class="history-note">${this.error ? html`<span class="error" role="alert">${t("serverHistoryError")}</span>` :
         html`<span>${t("serverHistory")}${loads.length && this.config.load_history !== "raw" ? html` · CPU/RAM: ${t("serverLoad_" + this.config.load_history)}` : ""}${e.disk && this.config.disk_history !== "day" ? html` · ${t("serverDisk")} — ${t("serverHistory_" + this.config.disk_history)}` : ""}</span>`}
         <button @click="${() => this.refresh(true)}" ?disabled="${this.loading}" aria-label="${t("serverRefresh")}" title="${t("serverRefresh")}"><ha-icon icon="mdi:refresh"></ha-icon></button></div>` : null}
@@ -474,8 +486,13 @@ class ServerUsage extends LitElement {
       .load:only-child { grid-column: 1 / -1; }
       .loads { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
       .load, .rows { min-width: 0; border: 1px solid var(--divider-color, #e0dfdd); border-radius: 9px; background: var(--server-panel, var(--card-background-color, #fff)); }
-      .load { padding: 8px 9px; }.load-title { display: flex; align-items: center; gap: 9px; font-size: 14px; }
-      .load-value { font-size: 27px; font-weight: 700; }.load-value small { font-size: 15px; }
+      .load { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: baseline;
+        column-gap: 4px; padding: 8px 9px; }
+      .load-title { grid-area: 1 / 1; display: flex; align-items: center; gap: 9px; font-size: 14px; }
+      .load-value { grid-area: 2 / 1; font-size: 27px; font-weight: 700; }.load-value small { font-size: 15px; }
+      .load-extreme { justify-self: end; align-self: center; color: var(--secondary-text-color, #606668);
+        font-size: 10px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+      .load-max { grid-area: 1 / 2; }.load-min { grid-area: 2 / 2; align-self: end; }
       .disk, .row, .load { position: relative; isolation: isolate; overflow: hidden; }
       .chart-background { position: absolute; inset: 0; width: 100%; height: 100%; z-index: -1;
         opacity: .38; pointer-events: none; }

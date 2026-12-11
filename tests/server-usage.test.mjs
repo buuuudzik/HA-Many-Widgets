@@ -113,6 +113,21 @@ test('CPU and RAM render full-height background charts under the live readings',
   }
 })
 
+test('CPU and RAM show localized chart extrema and ignore gaps and live readings',()=>{
+  const card=new Card()
+  card.setConfig({})
+  card.hass={language:'pl',states:{[serverEntities.cpu]:{state:'99',attributes:{unit_of_measurement:'%'}}}}
+  card.history={
+    cpu:{points:[{value:null},{value:0},{value:24.6}]},
+    memory:{points:[{value:61.5},{value:null},{value:64.2}]},
+  }
+  const markup=renderTemplate(card.render())
+  assert.match(markup,/load-max">max 24,6%[\s\S]*load-min">min 0%/)
+  assert.match(markup,/load-max">max 64,2%[\s\S]*load-min">min 61,5%/)
+  card.history={cpu:{points:[{value:null}]}}
+  assert.doesNotMatch(renderTemplate(card.render()),/load-extreme/)
+})
+
 test('load aggregation retains short peaks and Recorder gaps without affecting disk history',async ()=>{
   const widget=widgets.find(({id})=>id==='server-usage')
   const config=parseWidgetYaml(widgetYaml(widget,undefined,{load_history:'max_5m'}),widget.type)
