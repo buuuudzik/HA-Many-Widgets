@@ -309,6 +309,7 @@ async function mountImportedDemo(widget,host,compact=false) {
         Array.from({length:7},(_,i)=>({start:Date.parse(start_time)+i*86400000,change:1+i*.35}))])),
   }
   const config={title:translate(widget.id,language())}
+  if (widget.id==='energy-mini' && !compact) config.optimized=configOptions(widget).optimized
   if (widget.id==='nice-pie-chart') {
     const {unit='kWh',seriesNames=[]}=compact ? {} : configOptions(widget)
     const values=(compact ? null : drafts.get(widget.id)) || widget.entities
@@ -329,7 +330,10 @@ function additionalFields(widget) {
       <label>${t(phaseSensors[key])}
         <input data-phase="${phase-1}" data-phase-key="${key}" value="${escape(values?.phases[phase-1][key] || '')}"
           placeholder="sensor.${key}_l${phase}" spellcheck="false" autocapitalize="off">
-      </label>`).join('')}</fieldset>`).join('')}</details>`
+      </label>`).join('')}</fieldset>`).join('')}</details>
+    ${widget.id==='energy-mini'? `<label class="chart-choice">
+      <input type="checkbox" id="mini-optimized" ${values?.optimized?'checked':''}> ${t('miniOptimized')}
+    </label>` : ''}`
   if (widget.id==='device-stability') return `<label>${t('stabilityDefaultRange')}
     <select id="stability-range">${Object.entries(stabilityRanges).map(([key,{label}])=>
       `<option value="${key}" ${key===(values?.default_range ?? defaultStabilityRange)?'selected':''}>${t(label)}</option>`).join('')}</select>
@@ -502,7 +506,7 @@ function updateYaml() {
   if (active.phaseKeys) {
     const phases=[{},{},{}]
     for (const input of dialog.querySelectorAll('[data-phase]')) phases[Number(input.dataset.phase)][input.dataset.phaseKey]=input.value.trim()
-    extras.set(active.id,{phases})
+    extras.set(active.id,{phases,...(active.id==='energy-mini' ? {optimized:$('#mini-optimized').checked} : {})})
   }
   if (active.id==='device-stability') extras.set(active.id,{default_range:$('#stability-range').value,show_legend:$('#stability-legend').checked})
   if (active.id==='server-usage') extras.set(active.id,{
@@ -591,10 +595,10 @@ document.addEventListener('input',({target})=>{
     updateYaml()
     if (['server-usage','device-stability'].includes(active.id)) void showImportedDemo(active).catch(()=>{})
   }
-  if (dialog.contains(target) && (target.name==='entity' || target.matches('[data-phase],[data-series-name],#series-unit,[data-server-chart],#server-disk-history,#server-load-history,#server-temperature-view,#stability-range,#stability-legend'))) {
+  if (dialog.contains(target) && (target.name==='entity' || target.matches('[data-phase],[data-series-name],#series-unit,[data-server-chart],#server-disk-history,#server-load-history,#server-temperature-view,#stability-range,#stability-legend,#mini-optimized'))) {
     updateYaml()
     if (active.id==='socket') updateSocketDemo()
-    if (['nice-pie-chart','server-usage','device-stability'].includes(active.id) && $('#yaml').value) void showImportedDemo(active).catch(()=>{})
+    if ((target.id==='mini-optimized' || ['nice-pie-chart','server-usage','device-stability'].includes(active.id)) && $('#yaml').value) void showImportedDemo(active).catch(()=>{})
   }
 })
 document.addEventListener('change',({target})=>{

@@ -154,6 +154,17 @@ O cartão mostra potência em W e permite escolher a energia total ou a do dia e
 
 **Utilização do servidor** mostra a utilização do disco nos últimos sete dias. Defina `disk_history` como `day`, `week` ou `month`. Ative os gráficos de temperatura individualmente em `charts` com `cpu_temperature`, `disk_temperature` e `pi_temperature`. Para CPU e RAM, `load_history` mostra todas as leituras (`raw`) ou os máximos de cada 5 ou 15 minutos (`max_5m`, `max_15m`). Use `name` para nomear o cartão e `temperature_view: chart` para combinar as temperaturas num gráfico com `1h` ou `1d`. Também pode escolher `max_30m`, `max_1h` ou `max_1d`.
 
+## Energy Mini power history
+
+Set `optimized: true` to simplify the power chart in the green panel. It removes small fluctuations while keeping significant changes, history gaps and the original minimum and maximum. The default chart uses all recorded points.
+
+- **PL** · Ustaw `optimized: true`, aby uprościć wykres mocy, zachowując większe skoki, przerwy w danych oraz min i max.
+- **DE** · Mit `optimized: true` lässt sich der Leistungsverlauf vereinfachen. Spitzen, Lücken sowie Minimum und Maximum bleiben sichtbar.
+- **ES** · Usa `optimized: true` para simplificar el gráfico de potencia y conservar picos, huecos, mínimo y máximo.
+- **FR** · Utilisez `optimized: true` pour simplifier le graphique de puissance tout en conservant les pics, les lacunes et les extrêmes.
+- **IT** · Usa `optimized: true` per semplificare il grafico della potenza mantenendo picchi, lacune, minimo e massimo.
+- **PT** · Use `optimized: true` para simplificar o gráfico de potência e preservar picos, lacunas, mínimo e máximo.
+
 ## Device Stability
 
 Add the card from the catalog or register `/local/manywidgets/device-stability.js` as a JavaScript module in the dashboard. Use an `input_boolean` or `binary_sensor` that is `on` when the device is online and `off` when it is offline. The selector switches between rolling windows of 24 hours, 7 days and 30 days. Set `default_range` to `24h`, `7d` or `30d`. The default is `24h`.

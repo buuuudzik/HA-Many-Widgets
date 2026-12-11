@@ -1,8 +1,9 @@
 import { LitElement, html, css } from "lit";
+import { guard } from "lit/directives/guard.js";
 import { chartExtremes, chartPath, parseHistory } from "./shared/history.mjs";
 import { resolveLanguage, translate } from "../web/locale.mjs";
 
-const VERSION = "1.1.2";
+const VERSION = "1.1.3";
 const REFRESH_INTERVAL = 300000;
 const POWER_WINDOW = 24 * 60 * 60 * 1000;
 const PHASE_KEYS = ["voltage", "current", "power_factor"];
@@ -19,6 +20,9 @@ function normalizeConfig(config) {
   if (config.title !== undefined && typeof config.title !== "string") throw new Error("title musi być tekstem.");
   if (config.theme_mode !== undefined && !["auto", "light", "dark"].includes(config.theme_mode)) {
     throw new Error("theme_mode musi mieć wartość auto, light lub dark.");
+  }
+  if (config.optimized !== undefined && typeof config.optimized !== "boolean") {
+    throw new Error("optimized musi być wartością logiczną.");
   }
   if (config.entities !== undefined && !object(config.entities)) throw new Error("entities musi być obiektem.");
   const overrides = config.entities || {};
@@ -87,6 +91,34 @@ function powerDisplay(value) {
   return value !== null && Math.abs(value) >= 1000
     ? { value: format(value / 1000, 2), unit: "kW" }
     : { value: format(value, 0), unit: "W" };
+}
+
+function simplifyPowerHistory(points, {min,max}, tolerance) {
+  const result = [];
+  let anchor, previous;
+  let keepMin = true, keepMax = true;
+  for (const point of points) {
+    if (point.value === null) {
+      // Retain the last reading before a gap so the line ends at the original time.
+      if (previous && previous !== anchor) result.push(previous);
+      if (result.at(-1)?.value !== null) result.push(point);
+      anchor = previous = undefined;
+      continue;
+    }
+    const isMin = keepMin && point.value === min;
+    const isMax = keepMax && point.value === max;
+    if (!anchor || isMin || isMax || Math.abs(point.value - anchor.value) > tolerance) {
+      // Keep the reading before a significant change so the line does not ramp through a plateau.
+      if (previous && previous !== anchor) result.push(previous);
+      result.push(point);
+      anchor = point;
+      if (isMin) keepMin = false;
+      if (isMax) keepMax = false;
+    }
+    previous = point;
+  }
+  if (previous && previous !== anchor) result.push(previous);
+  return result;
 }
 
 function dayRange(now, timeZone) {
@@ -243,6 +275,25 @@ class EnergyMini extends LitElement {
       if (request === this._request) this.dailyLoading = false;
     }
   }
+  renderPowerHistory(locale) {
+    if (!this.powerHistory) return null;
+    const {points,start,end} = this.powerHistory;
+    const bounds = chartExtremes(points);
+    if (!bounds) return null;
+    const low = Math.min(0,bounds.min);
+    const high = Math.max(0,bounds.max);
+    const span = high - low;
+    const visible = this.config.optimized ? simplifyPowerHistory(points,bounds,span / 50) : points;
+    const maxPower = powerDisplay(bounds.max);
+    const minPower = powerDisplay(bounds.min);
+    return html`<svg class="power-history" viewBox="0 0 200 46" preserveAspectRatio="none" role="img"
+      aria-label="${translate("powerSensor",locale)} · ${translate("stabilityDay",locale)}">
+      <path d="${chartPath(visible,start,end,(value) => 44 - (value - low) / (span || 1) * 42)}"
+        fill="none" stroke="currentColor" stroke-width="1.5" vector-effect="non-scaling-stroke"></path>
+    </svg>
+    <span class="power-extreme power-max">max ${maxPower.value} ${maxPower.unit}</span>
+    <span class="power-extreme power-min">min ${minPower.value} ${minPower.unit}</span>`;
+  }
   render() {
     if (!this.config || !this.hass) return html``;
     const e = this.config.entities;
@@ -252,12 +303,6 @@ class EnergyMini extends LitElement {
     const states = this.hass.states || {};
     const powerWatts = reading(states[e.power], "W");
     const power = powerDisplay(powerWatts);
-    const history = this.powerHistory;
-    const bounds = chartExtremes(history?.points ?? []);
-    const low = Math.min(0, bounds?.min ?? 0);
-    const high = Math.max(0, bounds?.max ?? 0);
-    const maxPower = bounds && powerDisplay(bounds.max);
-    const minPower = bounds && powerDisplay(bounds.min);
     const locale = resolveLanguage(this.hass.locale?.language || this.hass.language);
     const metrics = [
       { key: "voltage", label: "Napięcie", icon: "mdi:sine-wave", unit: "V", digits: 1 },
@@ -271,14 +316,8 @@ class EnergyMini extends LitElement {
     return html`<ha-card class="${themeClass}">
       <header><ha-icon icon="mdi:lightning-bolt-outline"></ha-icon><strong>${this.config.title || "Miernik energii"}</strong></header>
       <div class="hero" title="${e.power}">
-        ${bounds ? html`<svg class="power-history" viewBox="0 0 200 46" preserveAspectRatio="none" role="img"
-          aria-label="${translate("powerSensor", locale)} · ${translate("stabilityDay", locale)}">
-          <path d="${chartPath(history.points, history.start, history.end, (value) => 44 - (value - low) / (high - low || 1) * 42)}"
-            fill="none" stroke="currentColor" stroke-width="1.5" vector-effect="non-scaling-stroke"></path>
-        </svg>` : null}
+        ${guard([this.powerHistory,this.config.optimized,locale],() => this.renderPowerHistory(locale))}
         <span class="power-label">Moc chwilowa</span><div class="power-reading"><strong>${power.value}</strong> ${power.unit}</div>
-        ${bounds ? html`<span class="power-extreme power-max">max ${maxPower.value} ${maxPower.unit}</span>
-          <span class="power-extreme power-min">min ${minPower.value} ${minPower.unit}</span>` : null}
         ${currency ? html`<small class="power-cost">Przy tej mocy przez 1 h: ok. ${format(hourlyCost, 2)} ${currency}</small>` : ""}</div>
       <div class="metrics">
         ${this.config.phases ? html`<div class="phase-head"><span></span>${["L1", "L2", "L3"].map((phase) => html`<span>${phase}</span>`)}</div>` : ""}

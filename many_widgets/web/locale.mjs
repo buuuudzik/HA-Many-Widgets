@@ -1,5 +1,6 @@
 export const languages = {en:'English',pl:'Polski',de:'Deutsch',es:'Español',fr:'Français',it:'Italiano',pt:'Português'}
 const labels = {
+  "miniOptimized":["Simplify power history chart","Uprość wykres historii mocy","Leistungsverlauf vereinfachen","Simplificar el gráfico de potencia","Simplifier le graphique de puissance","Semplifica il grafico della potenza","Simplificar o gráfico de potência"],
   "device-stability":["Device Stability","Stabilność urządzenia","Gerätestabilität","Estabilidad del dispositivo","Stabilité de l’appareil","Stabilità del dispositivo","Estabilidade do dispositivo"],
   "stabilityEntity":["Boolean entity","Encja logiczna","Boolesche Entität","Entidad booleana","Entité booléenne","Entità booleana","Entidade booleana"],
   "stabilityDay":["Last 24 hours","Ostatnie 24 godziny","Letzte 24 Stunden","Últimas 24 horas","Dernières 24 heures","Ultime 24 ore","Últimas 24 horas"],

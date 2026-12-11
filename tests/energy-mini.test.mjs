@@ -1,5 +1,6 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
+import {widgets,widgetYaml} from '../many_widgets/web/catalog.mjs'
 
 let Card
 globalThis.customElements = {get:()=>undefined,define:(_name,element)=>{Card=element}}
@@ -29,13 +30,13 @@ test('energy-mini draws the last day of power with W/kW conversion and historica
   card.setConfig({entities:{power:entity}})
   await new Promise(resolve=>setImmediate(resolve))
   assert.deepEqual(card.powerHistory.points.map(({value})=>value),[120,null,1280,-90,-90])
-  const markup=render(card.render())
+  const markup=render(card.renderPowerHistory('en'))
   assert.match(markup,/class="power-history"/)
-  assert.match(markup,/<strong>580<\/strong> W/)
+  assert.match(render(card.render()),/<strong>580<\/strong> W/)
   assert.match(markup,/power-max">max 1,28 kW/)
   assert.match(markup,/power-min">min -90 W/)
   card.powerHistory={points:[{value:null}]}
-  assert.doesNotMatch(render(card.render()),/power-history|power-extreme/)
+  assert.equal(card.renderPowerHistory('en'),null)
 })
 
 test('changing the power source invalidates an in-flight history request',async ()=>{
@@ -51,4 +52,26 @@ test('changing the power source invalidates an in-flight history request',async 
   pending[0]([])
   await new Promise(resolve=>setImmediate(resolve))
   assert.equal(card.powerHistory,newest)
+})
+
+test('optimized mode reduces flat noise while preserving extrema, spikes and gaps',()=>{
+  const card=new Card()
+  card.setConfig({})
+  const quiet=Array.from({length:200},(_,time)=>({time,value:240+time%3}))
+  const points=[...quiet,{time:200,value:2700},{time:201,value:243},{time:202,value:null},
+    {time:203,value:null},{time:204,value:72},{time:205,value:240}]
+  card.powerHistory={points,start:0,end:205}
+  const raw=render(card.renderPowerHistory('en'))
+  card.setConfig({optimized:true})
+  const optimized=render(card.renderPowerHistory('en'))
+  const path=markup=>markup.match(/<path d="([^"]+)"/)[1]
+  assert.ok(path(optimized).length < path(raw).length/10)
+  assert.equal(path(optimized).match(/M/g).length,2)
+  assert.match(path(optimized),/L194\.15,[0-9.]+L195\.12,2\.00L196\.10,/)
+  assert.match(optimized,/power-max">max 2,70 kW/)
+  assert.match(optimized,/power-min">min 72 W/)
+  assert.throws(()=>card.setConfig({optimized:'true'}),/optimized/)
+  const widget=widgets.find(({id})=>id==='energy-mini')
+  assert.match(widgetYaml(widget,undefined,{optimized:true}),/^optimized: true$/m)
+  assert.doesNotMatch(widgetYaml(widget),/^optimized:/m)
 })

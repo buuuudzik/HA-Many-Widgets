@@ -88,7 +88,8 @@ function energyYaml(type,keys,entities,options) {
         return entries.length ? entries.map(([key,entity],index)=>indent+(index?'  ':'- ')+key+': '+entity)
           : [indent+'- {}']
       })] : []
-  return ['type: custom:'+type,'title: '+JSON.stringify(options.name || type),'entities:',
+  return ['type: custom:'+type,'title: '+JSON.stringify(options.name || type),
+    ...(type==='energy-mini' && options.optimized===true ? ['optimized: true'] : []),'entities:',
     ...keys.map((key,index)=>'  '+key+': '+entities[index]),...phaseLines].join('\n')
 }
 
