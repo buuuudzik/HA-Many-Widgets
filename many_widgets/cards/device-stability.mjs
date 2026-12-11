@@ -138,10 +138,14 @@ class DeviceStability extends LitElement {
     return html`<ha-card>
       <header>
         <h2>${this.config.name?.trim() || t('device-stability')}</h2>
-        <select aria-label="${t('stabilityRange')}" @change="${this.selectRange}">
+        <fieldset class="range-control" aria-label="${t('stabilityRange')}">
           ${Object.entries(stabilityRanges).map(([key,{label}]) => html`
-            <option value="${key}" .selected="${key === this.range}">${t(label)}</option>`)}
-        </select>
+            <label title="${t(label)}">
+              <input type="radio" name="stability-range" value="${key}" aria-label="${t(label)}"
+                .checked="${key === this.range}" @change="${this.selectRange}">
+              <span aria-hidden="true">${t('stabilityShort_' + key)}</span>
+            </label>`)}
+        </fieldset>
       </header>
       <div class="uptime"><strong>${report?.uptime != null ? percent.format(report.uptime) : '—'}</strong>
         <span>${t('serverUptime')}</span></div>
@@ -173,8 +177,17 @@ class DeviceStability extends LitElement {
     ha-card { padding:16px; }
     header { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px; }
     h2 { margin:0; color:var(--primary-text-color); font-size:15px; font-weight:600; }
-    select { font:inherit; font-size:13px; color:var(--primary-text-color); background:var(--ha-card-background,var(--card-background-color,#fff));
-      border:1px solid var(--divider-color,#d8dce0); border-radius:6px; padding:4px 8px; max-width:100%; }
+    .range-control { display:inline-flex; gap:2px; min-width:0; margin:0; padding:3px;
+      border:1px solid var(--divider-color,#d8dce0); border-radius:999px;
+      background:var(--secondary-background-color,#f3f5f4); }
+    .range-control label { position:relative; cursor:pointer; }
+    .range-control input { position:absolute; width:1px; height:1px; margin:0; opacity:0; }
+    .range-control span { display:block; min-width:28px; padding:4px 8px; border-radius:999px;
+      color:var(--secondary-text-color,#626b73); text-align:center; font-size:12px; font-weight:600; white-space:nowrap; }
+    .range-control label:hover span { color:var(--primary-text-color,#17201c); }
+    .range-control input:checked + span { background:var(--ha-card-background,var(--card-background-color,#fff));
+      color:var(--primary-text-color,#17201c); box-shadow:0 1px 3px #0002; }
+    .range-control input:focus-visible + span { outline:2px solid var(--primary-color,#16825a); outline-offset:1px; }
     .uptime { display:flex; align-items:baseline; gap:8px; margin:10px 0 12px; }
     .uptime strong { font-size:36px; line-height:1.15; color:var(--success-color,#00713a); }
     .uptime span,.axis,.legend,dt,.status { font-size:12px; color:var(--secondary-text-color,#626b73); }

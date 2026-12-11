@@ -70,6 +70,9 @@ test('the 100% layout hides zero statistics only when the entire period is known
   const compact=render([record(0,'on')])
   assert.match(compact,/<strong>100%<\/strong>/)
   assert.match(compact,/class="timeline"/)
+  assert.equal(compact.match(/type="radio"/g).length,3)
+  assert.match(compact,/value="24h" aria-label="Last 24 hours"\s+\.checked="true"/)
+  assert.match(compact,/value="1month" aria-label="Last 30 days"\s+\.checked="false"/)
   assert.doesNotMatch(compact,/class="legend"|class="axis"|Downtime|Interruptions|Longest outage/)
 
   const partial=render([record(10,'on')])
