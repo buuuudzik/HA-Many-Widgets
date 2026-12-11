@@ -185,3 +185,35 @@ Uptime is the online share of the time with a known state and is shown with up t
 - **FR** · Indiquez une entité booléenne. `on` signifie en ligne et `off` hors ligne. Choisissez 24 heures, 7 ou 30 jours. `default_range` définit la vue initiale.
 - **IT** · Indica un’entità booleana. `on` significa online e `off` offline. Scegli 24 ore, 7 o 30 giorni. `default_range` imposta la vista iniziale.
 - **PT** · Indique uma entidade booleana. `on` significa online e `off` offline. Selecione 24 horas, 7 ou 30 dias. `default_range` define a vista inicial.
+
+## Presence House
+
+Install **Presence House** from the catalog or register `/local/manywidgets/presence-house.js` as a JavaScript module. The card uses the live entity states available to the signed-in Home Assistant user. The generated YAML supports common floors, outdoor areas and an optional front gate. Add mezzanines, additional floors or multiple sensors directly in YAML.
+
+```yaml
+type: custom:presence-house
+title: Obecność w domu
+zones:
+  - name: Parter
+    floor: 0
+    entities:
+      - binary_sensor.salon_presence
+      - binary_sensor.kuchnia_presence
+  - name: Półpiętro
+    floor: "0-1"
+    entity: binary_sensor.schody_presence
+  - name: Przód
+    type: outdoor
+    position: front
+    entity: binary_sensor.podjazd_presence
+    gate_entity: binary_sensor.brama_zamknieta
+```
+
+Use `floor: basement`, a floor number from `0` to `4`, or a mezzanine between adjacent floors such as `"0-1"`. Outdoor positions are `front`, `back` and `garden`. Any matching sensor marks the zone occupied. The default `active_state` is `on`; set `active_state: home` for a person entity. For a front gate, `on` means closed by default. Use `gate_inverted: true` to reverse it.
+
+- **PL** · Karta pokazuje obecność na piętrach, półpiętrach i na zewnątrz. Strefa może mieć kilka czujników, a strefa przed domem może pokazywać bramę.
+- **DE** · Die Karte zeigt Anwesenheit auf Etagen, Zwischenebenen und im Außenbereich. Pro Zone sind mehrere Sensoren möglich. Vor dem Haus kann auch das Tor angezeigt werden.
+- **ES** · La tarjeta muestra presencia en plantas, entreplantas y zonas exteriores. Cada zona admite varios sensores. La zona delantera puede mostrar el portón.
+- **FR** · La carte affiche la présence aux étages, aux demi-niveaux et à l’extérieur. Chaque zone accepte plusieurs capteurs. La zone avant peut afficher le portail.
+- **IT** · La scheda mostra la presenza ai piani, ai mezzanini e all’esterno. Ogni zona può usare più sensori. La zona frontale può mostrare il cancello.
+- **PT** · O cartão mostra presença nos pisos, meios-pisos e áreas exteriores. Cada zona pode usar vários sensores. A zona frontal pode mostrar o portão.

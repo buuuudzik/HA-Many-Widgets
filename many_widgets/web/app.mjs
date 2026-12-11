@@ -1,3 +1,4 @@
+import {presenceHouseConfig} from "./presence-house-config.mjs"
 import {defaultStabilityRange,stabilityRanges} from "./device-stability-config.mjs"
 import {serverEntities,temperatureKeys,diskHistoryDays,defaultDiskHistory,loadHistoryMinutes} from "./server-usage-config.mjs"
 import {phaseSensors, resourceFor, widgets, widgetYaml} from './catalog.mjs'
@@ -252,6 +253,20 @@ function miniPowerDemo(states,entity) {
   }
 }
 
+function presenceDemoHass(config) {
+  const states=Object.create(null)
+  for (const [index,zone] of (config.zones ?? []).entries()) {
+    const active=zone.active_state ?? 'on'
+    const inactive=active==='home' ? 'not_home' : active==='off' ? 'on' : 'off'
+    const entities=Array.isArray(zone.entities) ? zone.entities : [zone.entity]
+    for (const entity of entities) {
+      if (typeof entity==='string') states[entity] ??= {state:index%2===0 ? active : inactive}
+    }
+    if (zone.gate_entity) states[zone.gate_entity]={state:zone.gate_inverted ? 'off' : 'on'}
+  }
+  return {states,language:language()}
+}
+
 async function mountImportedDemo(widget,host,compact=false) {
   await import('./bundled/'+widget.id+'.js')
   if (!host.isConnected || (!compact && (active!==widget || !dialog.open))) return
@@ -272,6 +287,16 @@ async function mountImportedDemo(widget,host,compact=false) {
     const {name,default_range,show_legend}=compact ? {} : configOptions(widget)
     card.setConfig({entity,name,default_range,show_legend})
     card.hass=stabilityDemoHass(entity)
+    host.replaceChildren(card)
+    return
+  }
+  if (widget.id==='presence-house') {
+    const card=document.createElement(widget.id)
+    const entities=compact ? widget.entities : drafts.get(widget.id) ?? widget.entities
+    const {name,gateInverted}=compact ? {} : configOptions(widget)
+    const config=presenceHouseConfig(entities,language(),name,gateInverted)
+    card.setConfig(config)
+    card.hass=presenceDemoHass(config)
     host.replaceChildren(card)
     return
   }
@@ -334,6 +359,9 @@ function additionalFields(widget) {
     ${widget.id==='energy-mini'? `<label class="chart-choice">
       <input type="checkbox" id="mini-optimized" ${values?.optimized?'checked':''}> ${t('miniOptimized')}
     </label>` : ''}`
+  if (widget.id==='presence-house') return `<label class="chart-choice">
+    <input type="checkbox" id="presence-gate-inverted" ${values?.gateInverted?'checked':''}> ${t('presenceGateInvert')}
+    </label><p class="eyebrow">${t('presenceAdvanced')}</p>`
   if (widget.id==='device-stability') return `<label>${t('stabilityDefaultRange')}
     <select id="stability-range">${Object.entries(stabilityRanges).map(([key,{label}])=>
       `<option value="${key}" ${key===(values?.default_range ?? defaultStabilityRange)?'selected':''}>${t(label)}</option>`).join('')}</select>
@@ -386,6 +414,7 @@ const samples = {
 }
 
 function sampleYamlHass(config) {
+  if (config.type==='custom:presence-house') return presenceDemoHass(config)
   if (config.type==='custom:device-stability') return stabilityDemoHass(config.entity)
   if (config.type==='custom:server-usage') return serverDemoHass(config)
   const states=Object.create(null)
@@ -454,7 +483,7 @@ async function testYaml() {
 function openWidget(widget) {
   active = widget
   const socket=widget.id==='socket'
-  const values = drafts.get(widget.id) || (socket || widget.id==='nice-pie-chart'?[...widget.entities.slice(0,-1),'']:widget.entities)
+  const values = drafts.get(widget.id) || (socket || ['nice-pie-chart','presence-house'].includes(widget.id)?[...widget.entities.slice(0,-1),'']:widget.entities)
   dialog.innerHTML = `<header><div><h2 id="widget-title">${t(widget.id)}</h2></div>
     <button data-close aria-label="${t('close')}" title="${t('close')}">×</button></header>
     <div class="detail"><section><p class="eyebrow">${t('demo')} · ${t('sample')}</p>${socket?'<manywidgets-socket id="socket-demo"></manywidgets-socket>':'<div data-imported-demo></div>'}</section>
@@ -492,7 +521,7 @@ function openWidget(widget) {
 
 function configOptions(widget) {
   const name=widget.id==='socket'?socketOptions.name:names.get(widget.id)
-  return {...socketOptions,...extras.get(widget.id),icon:socketOptions.icon.trim(),name:name?.trim() || translate(widget.id==='server-usage'?'serverTitle':widget.id,language())}
+  return {...socketOptions,...extras.get(widget.id),language:language(),icon:socketOptions.icon.trim(),name:name?.trim() || translate(widget.id==='server-usage'?'serverTitle':widget.id,language())}
 }
 
 function updateYaml() {
@@ -508,6 +537,7 @@ function updateYaml() {
     for (const input of dialog.querySelectorAll('[data-phase]')) phases[Number(input.dataset.phase)][input.dataset.phaseKey]=input.value.trim()
     extras.set(active.id,{phases,...(active.id==='energy-mini' ? {optimized:$('#mini-optimized').checked} : {})})
   }
+  if (active.id==='presence-house') extras.set(active.id,{gateInverted:$('#presence-gate-inverted').checked})
   if (active.id==='device-stability') extras.set(active.id,{default_range:$('#stability-range').value,show_legend:$('#stability-legend').checked})
   if (active.id==='server-usage') extras.set(active.id,{
     disk_history:$('#server-disk-history').value,
@@ -593,12 +623,12 @@ document.addEventListener('input',({target})=>{
   if (target.id==='widget-name' && active?.id!=='socket') {
     names.set(active.id,target.value)
     updateYaml()
-    if (['server-usage','device-stability'].includes(active.id)) void showImportedDemo(active).catch(()=>{})
+    if (['server-usage','device-stability','presence-house'].includes(active.id)) void showImportedDemo(active).catch(()=>{})
   }
-  if (dialog.contains(target) && (target.name==='entity' || target.matches('[data-phase],[data-series-name],#series-unit,[data-server-chart],#server-disk-history,#server-load-history,#server-temperature-view,#stability-range,#stability-legend,#mini-optimized'))) {
+  if (dialog.contains(target) && (target.name==='entity' || target.matches('[data-phase],[data-series-name],#series-unit,[data-server-chart],#server-disk-history,#server-load-history,#server-temperature-view,#stability-range,#stability-legend,#mini-optimized,#presence-gate-inverted'))) {
     updateYaml()
     if (active.id==='socket') updateSocketDemo()
-    if ((target.id==='mini-optimized' || ['nice-pie-chart','server-usage','device-stability'].includes(active.id)) && $('#yaml').value) void showImportedDemo(active).catch(()=>{})
+    if ((target.id==='mini-optimized' || ['nice-pie-chart','server-usage','device-stability','presence-house'].includes(active.id)) && $('#yaml').value) void showImportedDemo(active).catch(()=>{})
   }
 })
 document.addEventListener('change',({target})=>{

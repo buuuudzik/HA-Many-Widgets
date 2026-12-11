@@ -1,3 +1,4 @@
+import {exampleGate,presenceHouseConfig,presenceHouseLocations} from "./presence-house-config.mjs"
 import {isBooleanEntity,normalizeStabilityRange} from "./device-stability-config.mjs"
 import {serverEntities,temperatureKeys,diskHistoryDays,loadHistoryMinutes} from "./server-usage-config.mjs"
 
@@ -73,6 +74,18 @@ export const widgets = [
         'default_range: '+range,
         ...(options.show_legend === false ? ['show_legend: false'] : []),
       ].join('\n')
+    }},
+  {id:'presence-house',type:'custom:presence-house',
+    entities:[...presenceHouseLocations.map(({entity})=>entity),exampleGate],
+    fields:[...presenceHouseLocations.map(({label})=>label),'presenceGate'],
+    optionalEntities:Array.from({length:presenceHouseLocations.length+1},(_,index)=>index),
+    yaml:(entities,options)=>{
+      const {title,zones}=presenceHouseConfig(entities,options.language ?? 'en',options.name,options.gateInverted)
+      if (!zones.length || (entities.at(-1) && !zones.some(zone=>zone.gate_entity))) throw new Error('invalidEntity')
+      return ['type: custom:presence-house','title: '+JSON.stringify(title),'zones:',...zones.flatMap(zone=>[
+        '  - name: '+JSON.stringify(zone.name),
+        ...Object.entries(zone).filter(([key])=>key!=='name').map(([key,value])=>'    '+key+': '+value),
+      ])].join('\n')
     }},
 ]
 
