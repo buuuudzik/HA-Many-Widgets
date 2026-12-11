@@ -71,6 +71,7 @@ test('the 100% layout hides zero statistics only when the entire period is known
   assert.match(compact,/<strong>100%<\/strong>/)
   assert.match(compact,/class="timeline"/)
   assert.equal(compact.match(/type="radio"/g).length,3)
+  assert.deepEqual([...compact.matchAll(/<span aria-hidden="true">(24h|7d|30d)<\/span>/g)].map(match=>match[1]),['24h','7d','30d'])
   assert.match(compact,/value="24h" aria-label="Last 24 hours"\s+\.checked="true"/)
   assert.match(compact,/value="1month" aria-label="Last 30 days"\s+\.checked="false"/)
   assert.doesNotMatch(compact,/class="legend"|class="axis"|Downtime|Interruptions|Longest outage/)

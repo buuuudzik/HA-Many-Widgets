@@ -2,6 +2,8 @@ import {LitElement,css,html} from 'lit'
 import {resolveLanguage,translate} from '../web/locale.mjs'
 import {defaultStabilityRange,isBooleanEntity,stabilityRanges} from '../web/device-stability-config.mjs'
 
+const rangeLabels = {'24h':'24h','1w':'7d','1month':'30d'}
+
 const REFRESH_INTERVAL = 5 * 60 * 1000
 const statusOf = state => state === 'on' ? 'online' : state === 'off' ? 'offline' : 'unknown'
 
@@ -143,7 +145,7 @@ class DeviceStability extends LitElement {
             <label title="${t(label)}">
               <input type="radio" name="stability-range" value="${key}" aria-label="${t(label)}"
                 .checked="${key === this.range}" @change="${this.selectRange}">
-              <span aria-hidden="true">${t('stabilityShort_' + key)}</span>
+              <span aria-hidden="true">${rangeLabels[key]}</span>
             </label>`)}
         </fieldset>
       </header>
@@ -177,13 +179,13 @@ class DeviceStability extends LitElement {
     ha-card { padding:16px; }
     header { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px; }
     h2 { margin:0; color:var(--primary-text-color); font-size:15px; font-weight:600; }
-    .range-control { display:inline-flex; gap:2px; min-width:0; margin:0; padding:3px;
+    .range-control { display:inline-flex; gap:1px; min-width:0; margin:0; padding:2px;
       border:1px solid var(--divider-color,#d8dce0); border-radius:999px;
       background:var(--secondary-background-color,#f3f5f4); }
     .range-control label { position:relative; cursor:pointer; }
     .range-control input { position:absolute; width:1px; height:1px; margin:0; opacity:0; }
-    .range-control span { display:block; min-width:28px; padding:4px 8px; border-radius:999px;
-      color:var(--secondary-text-color,#626b73); text-align:center; font-size:12px; font-weight:600; white-space:nowrap; }
+    .range-control span { display:block; min-width:20px; padding:2px 4px; border-radius:999px;
+      color:var(--secondary-text-color,#626b73); text-align:center; font-size:10px; line-height:1.2; font-weight:600; white-space:nowrap; }
     .range-control label:hover span { color:var(--primary-text-color,#17201c); }
     .range-control input:checked + span { background:var(--ha-card-background,var(--card-background-color,#fff));
       color:var(--primary-text-color,#17201c); box-shadow:0 1px 3px #0002; }
