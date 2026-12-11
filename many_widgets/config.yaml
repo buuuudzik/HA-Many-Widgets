@@ -1,6 +1,6 @@
 name: ManyWidgets
 slug: many_widgets
-version: "0.1.28"
+version: "0.1.29"
 description: Search, preview and copy Home Assistant dashboard cards
 arch:
   - amd64

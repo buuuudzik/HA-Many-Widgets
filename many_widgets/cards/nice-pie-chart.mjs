@@ -7,9 +7,9 @@ import {
 
 import {resolveLanguage,translate} from "../web/locale.mjs";
 
-const CARD_VERSION = "1.0.1";
+const CARD_VERSION = "1.0.2";
+const COLORS = ["#27935c", "#327fbd", "#df8a16", "#c64f70", "#8d62b4", "#008d88"];
 
-// główna karta
 class NicePieChart extends LitElement {
   static get properties() {
     return {
@@ -38,63 +38,12 @@ class NicePieChart extends LitElement {
     return null;
   }
 
-  polarToCartesian(cx, cy, r, angleDeg) {
-    const rad = ((angleDeg - 90) * Math.PI) / 180;
-    return {
-      x: cx + r * Math.cos(rad),
-      y: cy + r * Math.sin(rad),
-    };
-  }
-
-  describeArc(cx, cy, r, startAngle, endAngle) {
-    if (endAngle-startAngle >= 360) return `M ${cx} ${cy-r} a ${r} ${r} 0 1 1 0 ${2*r} a ${r} ${r} 0 1 1 0 ${-2*r} Z`;
-    const start = this.polarToCartesian(cx, cy, r, endAngle);
-    const end = this.polarToCartesian(cx, cy, r, startAngle);
-
-    const largeArcFlag = endAngle - startAngle <= 180 ? "0" : "1";
-
-    return `
-    M ${cx} ${cy}
-    L ${start.x} ${start.y}
-    A ${r} ${r} 0 ${largeArcFlag} 0 ${end.x} ${end.y}
-    Z
-  `;
-  }
-
-  getLabelPosition(cx, cy, r, startAngle, endAngle) {
-    const midAngle = (startAngle + endAngle) / 2;
-    const rad = ((midAngle - 90) * Math.PI) / 180;
-
-    return {
-      x: cx + r * 0.6 * Math.cos(rad),
-      y: cy + r * 0.6 * Math.sin(rad),
-    };
-  }
-
-  shortLabel(text, max = 10) {
-    if (!text) return "";
-    return text.length > max ? text.slice(0, max - 1) + "…" : text;
-  }
-
   render() {
-    const { entities = [], sum, unit = "" } = this.config;
-    const language=resolveLanguage(this.hass?.locale?.language || this.hass?.language);
-    const sumTitle=this.config.sumTitle || translate('total',language);
-
-    let currentAngle = 0;
-
-    const size = 160;
-    const center = size / 2;
-    const radius = center - 4;
-
-    const colors = [
-      "#4caf50",
-      "#2196f3",
-      "#ff9800",
-      "#e91e63",
-      "#9c27b0",
-      "#009688",
-    ];
+    if (!this.config) return html``;
+    const { entities, sum } = this.config;
+    const language = resolveLanguage(this.hass?.locale?.language || this.hass?.language);
+    const title = this.config.title || translate("nice-pie-chart", language);
+    const sumTitle = this.config.sumTitle || translate("total", language);
 
     let allKnownValue = 0;
     const pieElements = entities.map((item) => {
@@ -125,100 +74,43 @@ class NicePieChart extends LitElement {
       });
     }
 
+    let offset = 0;
+    const slices = pieElements.flatMap((item,index) => {
+      if (!(item.value > 0) || !(total > 0)) return [];
+      const length = item.value / total * 100;
+      const start = offset;
+      offset += length;
+      const gap = length >= 100 ? 0 : Math.min(.9,length / 3);
+      return [{item,color:COLORS[index % COLORS.length],length:length-gap,start:start+gap/2}];
+    });
+
     return html`
       <ha-card>
-        <div class="card">
-          <div class="title">${this.config.title || "Nice Pie Chart"}</div>
+        <section class="card ${this.catalogPreview ? "preview" : ""}">
+          <h2>${title}</h2>
+          <div class="distribution">
+            <svg class="chart" viewBox="0 0 144 144" role="img" aria-label="${title}">
+              <circle class="track" cx="72" cy="72" r="57" fill="none" stroke-width="22"></circle>
+              ${slices.map(({item,color,length,start}) => svg`
+                <circle cx="72" cy="72" r="57" fill="none" pathLength="100" stroke-width="22"
+                  stroke="${color}" stroke-dasharray="${length} ${100-length}"
+                  stroke-dashoffset="${-start}" transform="rotate(-90 72 72)">
+                  <title>${item.name}: ${this.formatValue(item.value)}</title>
+                </circle>`)}
+            </svg>
 
-          <svg width="${this.catalogPreview ? 106 : size}" height="${this.catalogPreview ? 106 : size}" viewBox="0 0 ${size} ${size}">
-            ${pieElements.map((item, index) => {
-              const { value } = item;
-              if (value <= 0 || total <= 0) return null;
-
-              const angle = (value / total) * 360;
-              const startAngle = currentAngle;
-              const endAngle = currentAngle + angle;
-
-              currentAngle += angle;
-
-              const labelPos = this.getLabelPosition(
-                center,
-                center,
-                radius,
-                startAngle,
-                endAngle,
-              );
-
-              return svg`
-              <path
-                d="${this.describeArc(
-                  center,
-                  center,
-                  radius,
-                  startAngle,
-                  endAngle,
-                )}"
-                fill="${colors[index % colors.length]}"
-              >
-                <title>${item.name || item.entity}: ${value}${unit}</title>
-              </path>
-
-              ${
-                value / total > 0.05
-                  ? svg`
-      <text
-        x="${labelPos.x}"
-        y="${labelPos.y}"
-        text-anchor="middle"
-        dominant-baseline="middle"
-        fill="#fff"
-        font-weight="bold"
-        style="pointer-events:none;"
-      >
-        <tspan
-          x="${labelPos.x}"
-          dy="-2"
-          font-size="11"
-        >
-          ${this.formatValue(value)}
-        </tspan>
-
-        <tspan
-          x="${labelPos.x}"
-          dy="12"
-          font-size="9"
-          opacity="0.85"
-          font-weight="normal"
-        >
-          ${this.shortLabel(item.name)}
-        </tspan>
-      </text>
-    `
-                  : null
-              }
-            `;
-            })}
-          </svg>
-
-          <div class="legend">
-            ${pieElements.map((item, index) => {
-              const value = item.value;
-              return html`
-                <div class="legend-row">
-                  <span
-                    class="dot"
-                    style="background:${colors[index % colors.length]}"
-                  ></span>
-                  <span>
-                    ${item.name || item.entity}: ${this.formatValue(value)}
-                  </span>
-                </div>
-              `;
-            })}
+            <ul class="legend">
+              ${pieElements.map((item,index) => html`
+                <li class="legend-row ${item.value > 0 ? "" : "inactive"}">
+                  <span class="dot" style="background:${COLORS[index % COLORS.length]}" aria-hidden="true"></span>
+                  <span class="legend-name">${item.name}</span>
+                  <strong class="legend-value">${this.formatValue(item.value)}</strong>
+                </li>`)}
+            </ul>
           </div>
 
-          <div class="sum">${sumTitle}: ${this.formatValue(total)}</div>
-        </div>
+          <footer class="sum"><span>${sumTitle}</span><strong>${this.formatValue(total)}</strong></footer>
+        </section>
       </ha-card>
     `;
   }
@@ -246,44 +138,34 @@ class NicePieChart extends LitElement {
 
   static get styles() {
     return css`
+      :host { display:block; container-type:inline-size; }
       .card {
-        padding: 12px;
-        text-align: center;
+        display:grid; gap:12px; padding:clamp(10px,4cqi,18px);
+        font-family:var(--primary-font-family,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif);
+        color:var(--primary-text-color,#20252a); line-height:1.35;
       }
-
-      .title {
-        font-weight: bold;
-        margin-bottom: 8px;
-      }
-
-      svg {
-        margin: 8px auto;
-        display: block;
-      }
-
-      .legend {
-        text-align: left;
-        margin-top: 8px;
-      }
-
-      .legend-row {
-        display: flex;
-        align-items: center;
-        font-size: 12px;
-        margin-bottom: 4px;
-      }
-
-      .dot {
-        width: 10px;
-        height: 10px;
-        border-radius: 50%;
-        margin-right: 6px;
-        flex-shrink: 0;
-      }
-
-      .sum {
-        margin-top: 6px;
-        font-weight: bold;
+      h2 { margin:0; font-size:clamp(14px,5cqi,18px); font-weight:650; overflow-wrap:anywhere; }
+      .distribution { display:grid; gap:10px; align-items:center; min-width:0; }
+      .chart { display:block; width:min(66%,152px); height:auto; margin-inline:auto; }
+      .track { stroke:var(--divider-color,#e4e9e7); }
+      .preview .chart { width:min(60%,106px); }
+      .legend { display:grid; gap:5px; list-style:none; margin:0; padding:0; min-width:0; }
+      .legend-row { display:grid; grid-template-columns:8px minmax(0,1fr) fit-content(45%); gap:7px;
+        align-items:baseline; min-width:0; padding-block:2px; font-size:clamp(11px,4cqi,13px); }
+      .dot { width:8px; height:8px; border-radius:50%; align-self:start; margin-top:.4em; }
+      .inactive { color:var(--secondary-text-color,#566267); }
+      .inactive .dot { opacity:.65; }
+      .legend-name,.legend-value,.sum { overflow-wrap:anywhere; }
+      .legend-value,.sum strong { font-variant-numeric:tabular-nums; }
+      .legend-value { text-align:end; font-weight:600; }
+      .sum { display:flex; flex-wrap:wrap; align-items:baseline; justify-content:space-between;
+        gap:3px 8px; padding-top:10px; border-top:1px solid var(--divider-color,#e4e9e7);
+        color:var(--secondary-text-color,#566267); font-size:12px; }
+      .sum strong { color:var(--primary-text-color,#20252a); font-size:16px; }
+      @container (min-width:420px) {
+        .distribution { grid-template-columns:minmax(108px,34%) minmax(0,1fr); gap:16px; }
+        .chart { width:min(100%,152px); }
+        .preview .chart { width:min(100%,106px); }
       }
     `;
   }
