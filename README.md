@@ -57,6 +57,15 @@ The dashboard card uses the current Home Assistant session for readings, history
 
 ### Server Usage
 
+When you provide an `entities` mapping, the card displays only the selected metrics. Leave a field blank in the configurator to hide it. With `power_status` and no `last_boot`, uptime starts when the binary sensor changes to `on` and stops showing elapsed time when it goes offline. A `problem` sensor continues to show fault status.
+
+- **PL** · Wpisz tylko używane encje. Bez `last_boot` czas pracy liczy się od przejścia `power_status` na `on`.
+- **DE** · Gib nur die benötigten Entitäten an. Ohne `last_boot` zählt die Laufzeit ab dem Wechsel von `power_status` auf `on`.
+- **ES** · Incluye solo las entidades que uses. Sin `last_boot`, el tiempo de actividad empieza cuando `power_status` cambia a `on`.
+- **FR** · Indiquez uniquement les entités utilisées. Sans `last_boot`, la durée de fonctionnement commence quand `power_status` passe à `on`.
+- **IT** · Inserisci solo le entità che usi. Senza `last_boot`, il tempo di attività parte quando `power_status` passa a `on`.
+- **PT** · Indique apenas as entidades utilizadas. Sem `last_boot`, o tempo de atividade começa quando `power_status` passa para `on`.
+
 Install the card from the catalog or register `/local/manywidgets/server-usage.js` as a JavaScript module. The configurator generates the entity mapping for your server. Set `name` to change the heading. Existing `title` settings still work. Set `temperature_view: chart` for one chart of the last hour with live markers and a legend, or keep the default `list`. In list view, enable temperature backgrounds individually under `charts`. Use the card’s `1h` and `1d` buttons to switch the temperature charts between the last hour (default) and the last 24 hours.
 
 ```yaml
@@ -144,3 +153,23 @@ Use o botão acima para adicionar ManyWidgets ao Home Assistant, instale a aplic
 O cartão mostra potência em W e permite escolher a energia total ou a do dia em kWh. Ambas as leituras configuradas aparecem nos detalhes roláveis. O ícone de informação abre a vista de corrente e tensão e **×** fecha-a. O interruptor, o nome, o ícone `mdi:` e o gráfico diário são opcionais. Recarregue o painel após atualizar a aplicação. Para recursos YAML, adicione o módulo `/local/manywidgets/dashboard.js` uma única vez.
 
 **Utilização do servidor** mostra a utilização do disco nos últimos sete dias. Defina `disk_history` como `day`, `week` ou `month`. Ative os gráficos de temperatura individualmente em `charts` com `cpu_temperature`, `disk_temperature` e `pi_temperature`. Para CPU e RAM, `load_history` mostra todas as leituras (`raw`) ou os máximos de cada 5 ou 15 minutos (`max_5m`, `max_15m`). Use `name` para nomear o cartão e `temperature_view: chart` para combinar as temperaturas num gráfico com `1h` ou `1d`. Também pode escolher `max_30m`, `max_1h` ou `max_1d`.
+
+## Device Stability
+
+Add the card from the catalog or register `/local/manywidgets/device-stability.js` as a JavaScript module in the dashboard. Use an `input_boolean` or `binary_sensor` that is `on` when the device is online and `off` when it is offline. The selector switches between rolling windows of 24 hours, 7 days and 30 days. Set `default_range` to `24h`, `1w` or `1month`. The default is `24h`.
+
+```yaml
+type: custom:device-stability
+name: Router Salon
+entity: binary_sensor.salon_deco_deco_online
+default_range: 1w
+```
+
+Uptime is the online share of the time with a known state. Missing history and unavailable readings appear separately. An interruption is a recorded transition from online to offline. Downtime and longest outage include only the portions visible within the selected window.
+
+- **PL** · Podaj jedną encję logiczną. `on` oznacza online, a `off` offline. Zakresy 24 godziny, 7 dni i 30 dni można zmieniać na karcie. Opcja `default_range` ustala pierwszy widok.
+- **DE** · Gib eine boolesche Entität an. `on` bedeutet online und `off` offline. Wähle 24 Stunden, 7 oder 30 Tage. `default_range` legt die Startansicht fest.
+- **ES** · Indica una entidad booleana. `on` significa en línea y `off` sin conexión. Elige 24 horas, 7 o 30 días. `default_range` define la vista inicial.
+- **FR** · Indiquez une entité booléenne. `on` signifie en ligne et `off` hors ligne. Choisissez 24 heures, 7 ou 30 jours. `default_range` définit la vue initiale.
+- **IT** · Indica un’entità booleana. `on` significa online e `off` offline. Scegli 24 ore, 7 o 30 giorni. `default_range` imposta la vista iniziale.
+- **PT** · Indique uma entidade booleana. `on` significa online e `off` offline. Selecione 24 horas, 7 ou 30 dias. `default_range` define a vista inicial.

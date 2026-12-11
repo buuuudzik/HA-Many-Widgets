@@ -13,6 +13,7 @@ const dashboardEntries = {
   'energy-mini.js':'energy-mini.js',
   'nice-pie-chart.js':'nice-pie-chart.js',
   'server-usage.js':'server-usage.js',
+  'device-stability.js':'device-stability.js',
 }
 
 async function installDashboardAssets(root) {
@@ -44,6 +45,7 @@ if (process.env.MANY_WIDGETS_CONFIG) await installDashboardAssets(process.env.MA
 const assets = new Map([
   ['', ['index.html', 'text/html']], ['index.html', ['index.html', 'text/html']],
   ['app.mjs', ['app.mjs', 'text/javascript']], ['catalog.mjs', ['catalog.mjs', 'text/javascript']],
+  ['device-stability-config.mjs', ['device-stability-config.mjs', 'text/javascript']],
   ['server-usage-config.mjs', ['server-usage-config.mjs', 'text/javascript']],
   ['socket-card.mjs', ['socket-card.mjs', 'text/javascript']], ['locale.mjs', ['locale.mjs', 'text/javascript']], ['style.css', ['style.css', 'text/css']],
 ])

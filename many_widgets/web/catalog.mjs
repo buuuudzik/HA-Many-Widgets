@@ -1,3 +1,4 @@
+import {defaultStabilityRange,isBooleanEntity,stabilityRanges} from "./device-stability-config.mjs"
 import {serverEntities,temperatureKeys,diskHistoryDays,loadHistoryMinutes} from "./server-usage-config.mjs"
 
 export const dashboardResource = '/local/manywidgets/dashboard.js'
@@ -48,18 +49,28 @@ export const widgets = [
     ].join('\n')},
   {id:'server-usage',type:'custom:server-usage',
     entities:Object.values(serverEntities),
+    optionalEntities:Object.keys(serverEntities).map((_,index)=>index),
     fields:Object.keys(serverEntities).map(key=>'server_'+key),
     yaml:(entities,options)=>{
-      const charts=temperatureKeys.filter(key=>options.charts?.[key]===true)
+      const selected=Object.keys(serverEntities).flatMap((key,index)=>entities[index]?[[key,entities[index]]]:[])
+      const charts=temperatureKeys.filter(key=>options.charts?.[key]===true && selected.some(([metric])=>metric===key))
       return ['type: custom:server-usage',
         ...(Object.hasOwn(diskHistoryDays,options.disk_history) ? ['disk_history: '+options.disk_history] : []),
         ...(loadHistoryMinutes[options.load_history] > 0 ? ['load_history: '+options.load_history] : []),
         ...(options.name ? ['name: '+JSON.stringify(options.name)] : []),
         ...(options.temperature_view==='chart' ? ['temperature_view: chart'] : []),
-        'entities:', ...Object.keys(serverEntities).map((key,index)=>'  '+key+': '+entities[index]),
+        ...(selected.length ? ['entities:',...selected.map(([key,id])=>'  '+key+': '+id)] : ['entities: {}']),
         ...(charts.length ? ['charts:',...charts.map(key=>'  '+key+': '+options.charts[key])] : []),
       ].join('\n')
     }},
+  {id:'device-stability',type:'custom:device-stability',
+    entities:['binary_sensor.device_online'],fields:['stabilityEntity'],
+    yaml:([entity],options)=>[
+      'type: custom:device-stability',
+      'entity: '+entity,
+      ...(options.name ? ['name: '+JSON.stringify(options.name)] : []),
+      'default_range: '+(options.default_range ?? defaultStabilityRange),
+    ].join('\n')},
 ]
 
 export function resourceFor(widget) {
@@ -80,10 +91,12 @@ function energyYaml(type,keys,entities,options) {
 
 export function widgetYaml(widget, entities = widget.entities, options = {}) {
   if (entities.length !== widget.entities.length || entities.some((entity,index) => {
+    if (widget.id==='device-stability') return !isBooleanEntity(entity)
     if (entity==='' && widget.optionalEntities?.includes(index)) return false
     return !/^[a-z0-9_]+\.[a-z0-9_]+$/.test(entity) ||
       entity.split('.')[0] !== widget.entities[index].split('.')[0]
   })) throw new Error('invalidEntity')
+  if (widget.id==='device-stability' && !Object.hasOwn(stabilityRanges,options.default_range ?? defaultStabilityRange)) throw new Error('invalidRange')
   if (widget.id==='socket' && options.energyDisplay==='today' && !entities[5]) throw new Error('invalidEntity')
   if (options.phases?.some(phase=>Object.entries(phase).some(([key,entity])=>
     entity && (!widget.phaseKeys?.includes(key) || !/^sensor\.[a-z0-9_]+$/.test(entity))))) throw new Error('invalidEntity')

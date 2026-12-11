@@ -1,0 +1,57 @@
+import {test} from 'node:test'
+import assert from 'node:assert/strict'
+import {widgets,widgetYaml} from '../many_widgets/web/catalog.mjs'
+import {parseWidgetYaml} from '../many_widgets/tools/yaml-config.mjs'
+
+let Card
+globalThis.customElements = {get:()=>undefined,define:(_name,element)=>{Card=element}}
+globalThis.window = {}
+const {summarizeHistory} = await import('../many_widgets/cards/device-stability.mjs')
+const minute = 60_000
+const record = (time,state) => ({last_changed:new Date(time*minute).toISOString(),state})
+
+test('stability separates unknown time, clips outages and counts online to offline transitions',()=>{
+  const result=summarizeHistory([
+    record(-5,'off'),record(3,'on'),record(12,'off'),record(13,'off'),record(16,'unavailable'),
+    record(20,'off'),record(22,'on'),record(29,'off'),record(30,'on'),
+  ],0,30*minute)
+  assert.equal(result.known,26*minute)
+  assert.equal(result.downtime,10*minute)
+  assert.equal(result.longest,4*minute)
+  assert.equal(result.interruptions,2)
+  assert.equal(result.uptime,16/26)
+  assert.deepEqual(result.segments.map(item=>item.status),['offline','online','offline','unknown','offline','online','offline'])
+  assert.equal(summarizeHistory([],0,30*minute).uptime,null)
+  assert.equal(summarizeHistory([record(8,'on')],0,30*minute).known,22*minute)
+})
+
+test('the card accepts both boolean domains and discards results for a previous range',async ()=>{
+  const widget=widgets.find(({id})=>id==='device-stability')
+  const config=parseWidgetYaml(widgetYaml(widget,['input_boolean.router'],{default_range:'1w'}),widget.type)
+  const card=new Card()
+  Object.defineProperty(card,'isConnected',{value:true})
+  const pending=[]
+  card.hass={callApi:async (_method,path)=>{
+    const [period,params]=path.split('?')
+    const query=new URLSearchParams(params)
+    const start=Date.parse(decodeURIComponent(period.split('/').at(-1)))
+    const end=Date.parse(query.get('end_time'))
+    assert.equal(query.get('filter_entity_id'),config.entity)
+    return new Promise(resolve=>pending.push({start,days:(end-start)/86400000,resolve}))
+  }}
+  assert.throws(()=>card.setConfig({entity:'sensor.router'}),/entity/)
+  assert.throws(()=>card.setConfig({...config,default_range:'year'}),/default_range/)
+  card.setConfig(config)
+  assert.equal(card.range,'1w')
+  const weekly=card.refresh()
+  card.selectRange({target:{value:'1month'}})
+  const monthly=card.refresh()
+  assert.deepEqual(pending.map(item=>item.days),[7,30])
+  pending[1].resolve([[{last_changed:new Date(pending[1].start).toISOString(),state:'on'}]])
+  await monthly
+  pending[0].resolve([])
+  await weekly
+  assert.equal(card.report.uptime,1)
+  card.setConfig({entity:'binary_sensor.router'})
+  assert.equal(card.range,'24h')
+})

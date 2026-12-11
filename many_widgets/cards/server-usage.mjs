@@ -2,6 +2,10 @@ import { LitElement, html, css, svg } from "lit";
 
 import { resolveLanguage, translate } from "../web/locale.mjs";
 import { serverEntities, diskHistoryDays, defaultDiskHistory, loadHistoryMinutes, temperatureKeys } from "../web/server-usage-config.mjs";
+const LOADS = [
+  { label: "CPU", icon: "mdi:chip", key: "cpu" },
+  { label: "RAM", icon: "mdi:memory", key: "memory" },
+];
 const TEMPERATURE_COLORS = ["var(--server-chart)", "var(--server-disk-temperature)", "var(--server-board-temperature)"];
 const REFRESH_INTERVAL = 300000;
 const HOUR = 60 * 60000;
@@ -23,7 +27,7 @@ function normalizeConfig(config) {
   if (config.entities !== undefined && !object(config.entities)) throw new Error("entities must be a mapping.");
   const overrides = config.entities || {};
   if (Object.keys(overrides).some((key) => !Object.hasOwn(serverEntities, key))) throw new Error("Unknown key in entities.");
-  const entities = { ...serverEntities, ...overrides };
+  const entities = { ...(config.entities ?? serverEntities) };
   for (const [key, id] of Object.entries(entities)) {
     const domain = key === "power_status" ? "binary_sensor" : "sensor";
     if (typeof id !== "string" || !new RegExp(`^${domain}\\.[a-z0-9_]+$`).test(id)) {
@@ -78,9 +82,8 @@ function display(value, locale, digits = 1) {
   return finite(value) ? value.toLocaleString(locale, { maximumFractionDigits: digits }) : "—";
 }
 
-function uptime(state, now, locale, t) {
-  if (!state || typeof state.state !== "string" || !state.state.trim()) return t("serverNoData");
-  const time = Date.parse(state.state);
+function uptime(timestamp, now, locale, t) {
+  const time = Date.parse(timestamp);
   if (!Number.isFinite(time) || time > now) return t("serverNoData");
   const minutes = Math.floor((now - time) / 60000);
   const days = Math.floor(minutes / 1440), hours = Math.floor(minutes % 1440 / 60);
@@ -243,15 +246,16 @@ class ServerUsage extends LitElement {
   async refresh(force = false) {
     if (!this.isConnected || !this.hass || !this.config) return;
     const { entities, charts, disk_history, load_history, temperature_view } = this.config;
-    const keys = ["cpu", "memory", "disk", ...temperatureKeys.filter((key) =>
-      charts[key] || (temperature_view === "chart" && this.hass.states?.[entities[key]])),
-    ];
+    const loadKeys = [...LOADS.map(({key}) => key), "disk"].filter((key) => entities[key]);
+    const keys = [...loadKeys, ...temperatureKeys.filter((key) =>
+      entities[key] && (charts[key] || (temperature_view === "chart" && this.hass.states?.[entities[key]])),
+    )];
     const metrics = keys.map((key) => [key, entities[key], temperatureKeys.includes(key) ? temperature : percent]);
     const key = JSON.stringify([metrics.map(([metric, id]) => [metric, id]), disk_history, load_history]);
     const sourcesChanged = key !== this._key;
     const rangeChanged = this.temperatureRange !== this._requestedTemperatureRange;
     const temperaturesOnly = rangeChanged && !sourcesChanged &&
-      ["cpu", "memory", "disk"].every((metric) => this.history?.[metric]);
+      loadKeys.every((metric) => this.history?.[metric]);
     if (sourcesChanged) {
       this._key = key;
       this._request++;
@@ -365,7 +369,16 @@ class ServerUsage extends LitElement {
     const mode = this.config.theme_mode || "auto";
     const dark = mode === "dark" || (mode === "auto" && this.hass.themes?.darkMode === true);
     const themeClass = `${dark ? "dark" : ""} ${mode === "auto" ? "" : `forced-${mode}`}`;
-    const disk = percent(states[e.disk]), diskInfo = diskStatus(disk), supply = powerStatus(states[e.power_status]);
+    const disk = percent(states[e.disk]), diskInfo = diskStatus(disk);
+    const power = states[e.power_status];
+    const supply = powerStatus(power);
+    const powerUptime = !e.last_boot && e.power_status && power?.attributes?.device_class !== "problem";
+    const bootTime = e.last_boot ? states[e.last_boot]?.state :
+      powerUptime && power?.state === "on" ? power.last_changed ?? power.last_updated : undefined;
+    const showPower = e.power_status && !powerUptime;
+    const loads = LOADS.filter(({key}) => e[key]);
+    const showHistory = Boolean(e.disk || loads.length || temperatureKeys.some((key) =>
+      e[key] && (charts[key] || (temperature_view === "chart" && states[e[key]]))));
     const fan = fanReading(states[e.fan]);
     const fanSeconds = fan?.value > 0
       ? Math.min(3, Math.max(.45, fan.unit.toLowerCase() === "rpm" ? 600 / fan.value : 120 / fan.value))
@@ -376,12 +389,13 @@ class ServerUsage extends LitElement {
       { label: t("serverDisk"), icon: "mdi:harddisk", key: "disk_temperature" },
       { label: t("serverBoard"), icon: "mdi:developer-board", key: "pi_temperature" },
     ].map((item, index) => ({...item, color: TEMPERATURE_COLORS[index], current: temperature(states[e[item.key]])}))
-      .filter((item) => states[e[item.key]]);
+      .filter((item) => e[item.key] && states[e[item.key]]);
     return html`<ha-card class="${themeClass}">
       <header><ha-icon icon="mdi:server-network-outline"></ha-icon><div><h2>${this.config.name?.trim() || this.config.title || t("serverTitle")}</h2>
-        <span>${t("serverUptime")}: ${uptime(states[e.last_boot], this.now, locale, t)}</span></div>
-        ${states[e.power_status] || states[e.fan] ? html`<div class="header-status">
-          ${states[e.power_status] ? html`<ha-icon class="power-indicator ${supply.kind}" role="img"
+        ${e.last_boot || powerUptime ? html`<span>${t("serverUptime")}: ${powerUptime && power?.state === "off"
+          ? t("off") : uptime(bootTime, this.now, locale, t)}</span>` : null}</div>
+        ${showPower || states[e.fan] ? html`<div class="header-status">
+          ${showPower ? html`<ha-icon class="power-indicator ${supply.kind}" role="img"
             aria-label="${supplyLabel}" title="${supplyLabel}" icon="${supply.kind === "bad" ? "mdi:power-plug-off" : "mdi:power"}"></ha-icon>` : null}
           ${states[e.fan] ? html`<div class="fan-indicator" role="group" aria-label="${t("serverFan")}" title="${t("serverFan")}">
             <ha-icon icon="mdi:fan" aria-hidden="true" class="${fanSeconds ? "spinning" : ""}"
@@ -390,22 +404,22 @@ class ServerUsage extends LitElement {
           </div>` : null}
         </div>` : null}
       </header>
-      <div class="disk ${diskInfo.kind}" title="${e.disk}">
+      ${e.disk ? html`<div class="disk ${diskInfo.kind}" title="${e.disk}">
         ${this.chart("disk", t("serverDiskUsage"), t)}
         <ha-icon icon="mdi:database-outline"></ha-icon><div class="disk-label"><strong>${t("serverDiskUsage")}</strong><small>${t(diskInfo.label)}</small></div>
         <div class="disk-value">${value(disk)}<small> %</small></div>
         ${disk === null ? html`<div class="track" role="progressbar" aria-label="${t("serverDiskUsage")}" aria-valuetext="${t("serverNoData")}"></div>` :
           html`<div class="track" role="progressbar" aria-label="${t("serverDiskUsage")}" aria-valuemin="0" aria-valuemax="100"
             aria-valuenow="${disk}" aria-valuetext="${value(disk)}%"><div class="fill" style="width: ${disk}%"></div></div>`}
-      </div>
-      <h3><ha-icon icon="mdi:chart-bar"></ha-icon>${t("serverLoad")}</h3>
-      <div class="loads">${[{ label: "CPU", icon: "mdi:chip", key: "cpu" }, { label: "RAM", icon: "mdi:memory", key: "memory" }].map((item) => html`
+      </div>` : null}
+      ${loads.length ? html`<h3><ha-icon icon="mdi:chart-bar"></ha-icon>${t("serverLoad")}</h3>
+      <div class="loads">${loads.map((item) => html`
         <div class="load" title="${e[item.key]}">${this.chart(item.key, item.label, t)}
           <div class="load-title"><ha-icon icon="${item.icon}"></ha-icon><strong>${item.label}</strong></div>
-          <div class="load-value">${value(percent(states[e[item.key]]))}<small> %</small></div></div>`)}</div>
-      <div class="history-note">${this.error ? html`<span class="error" role="alert">${t("serverHistoryError")}</span>` :
-        html`<span>${t("serverHistory")}${this.config.load_history !== "raw" ? html` · CPU/RAM: ${t("serverLoad_" + this.config.load_history)}` : ""}${this.config.disk_history !== "day" ? html` · ${t("serverDisk")} — ${t("serverHistory_" + this.config.disk_history)}` : ""}</span>`}
-        <button @click="${() => this.refresh(true)}" ?disabled="${this.loading}" aria-label="${t("serverRefresh")}" title="${t("serverRefresh")}"><ha-icon icon="mdi:refresh"></ha-icon></button></div>
+          <div class="load-value">${value(percent(states[e[item.key]]))}<small> %</small></div></div>`)}</div>` : null}
+      ${showHistory ? html`<div class="history-note">${this.error ? html`<span class="error" role="alert">${t("serverHistoryError")}</span>` :
+        html`<span>${t("serverHistory")}${loads.length && this.config.load_history !== "raw" ? html` · CPU/RAM: ${t("serverLoad_" + this.config.load_history)}` : ""}${e.disk && this.config.disk_history !== "day" ? html` · ${t("serverDisk")} — ${t("serverHistory_" + this.config.disk_history)}` : ""}</span>`}
+        <button @click="${() => this.refresh(true)}" ?disabled="${this.loading}" aria-label="${t("serverRefresh")}" title="${t("serverRefresh")}"><ha-icon icon="mdi:refresh"></ha-icon></button></div>` : null}
       ${temperatures.length ? html`<h3><ha-icon icon="mdi:thermometer"></ha-icon>${t("serverTemperatures")}
         ${temperature_view === "chart" || temperatures.some(({key}) => charts[key])
           ? html`<span class="temperature-ranges" role="group" aria-label="${t("serverTemperatureRange")}">
@@ -457,6 +471,7 @@ class ServerUsage extends LitElement {
       .dark .disk.bad { --server-disk-bg: #5a292f; --server-disk-text: #ffadb4; --server-track: #7b3b44; --server-disk-fill: #ff808d; }
       .dark .disk.unknown { --server-disk-bg: #34443f; --server-disk-text: #c4d2cd; --server-track: #465a54; }
       h3 { display: flex; align-items: center; gap: 9px; font-size: 17px; margin: 16px 4px 8px; }
+      .load:only-child { grid-column: 1 / -1; }
       .loads { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
       .load, .rows { min-width: 0; border: 1px solid var(--divider-color, #e0dfdd); border-radius: 9px; background: var(--server-panel, var(--card-background-color, #fff)); }
       .load { padding: 8px 9px; }.load-title { display: flex; align-items: center; gap: 9px; font-size: 14px; }

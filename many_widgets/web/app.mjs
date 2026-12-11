@@ -1,3 +1,4 @@
+import {defaultStabilityRange,stabilityRanges} from "./device-stability-config.mjs"
 import {serverEntities,temperatureKeys,diskHistoryDays,defaultDiskHistory,loadHistoryMinutes} from "./server-usage-config.mjs"
 import {phaseSensors, resourceFor, widgets, widgetYaml} from './catalog.mjs'
 import {languages, resolveLanguage, translate} from './locale.mjs'
@@ -193,17 +194,19 @@ async function showImportedDemo(widget) {
 }
 
 function serverDemoHass(config={}) {
-  const now=Date.now(), entities={...serverEntities,...config.entities}
+  const now=Date.now(), entities=config.entities ?? serverEntities
   const readings={
     cpu:[5,'%',3],memory:[24.3,'%',1.5],disk:[40.1,'%',.8],
     cpu_temperature:[41.9,'°C',3],disk_temperature:[38.9,'°C',2],
     pi_temperature:[47.3,'°C',4],
   }
-  const states=Object.fromEntries(Object.entries(readings).map(([key,[value,unit]])=>
+  const states=Object.fromEntries(Object.entries(readings).filter(([key])=>entities[key]).map(([key,[value,unit]])=>
     [entities[key],{state:String(value),attributes:{unit_of_measurement:unit}}]))
-  states[entities.fan]={state:'780',attributes:{unit_of_measurement:'rpm'}}
-  states[entities.last_boot]={state:new Date(now-(14*60+9)*60000).toISOString()}
-  states[entities.power_status]={state:'off',attributes:{device_class:'problem'}}
+  if (entities.fan) states[entities.fan]={state:'780',attributes:{unit_of_measurement:'rpm'}}
+  if (entities.last_boot) states[entities.last_boot]={state:new Date(now-(14*60+9)*60000).toISOString()}
+  if (entities.power_status) states[entities.power_status]=entities.last_boot ?
+    {state:'off',attributes:{device_class:'problem'}} :
+    {state:'on',attributes:{device_class:'connectivity'},last_changed:new Date(now-(14*60+9)*60000).toISOString()}
   return {states,language:language(),callApi:async (_method,path)=>{
     const params=new URLSearchParams(path.split('?')[1])
     const end=Date.parse(params.get('end_time'))
@@ -221,15 +224,39 @@ function serverDemoHass(config={}) {
   }}
 }
 
+function stabilityDemoHass(entity) {
+  return {language:language(),states:{[entity]:{state:'on'}},callApi:async (_method,path)=>{
+    const [period,query]=path.split('?')
+    const start=Date.parse(decodeURIComponent(period.split('/').at(-1)))
+    const end=Date.parse(new URLSearchParams(query).get('end_time'))
+    const record=(state,time)=>({entity_id:entity,state,last_changed:new Date(time).toISOString()})
+    return [[record('on',start),...[4,8,7,1].flatMap((minutes,index)=>{
+      const outage=start+(end-start)*(.25+.16*index)
+      return [record('off',outage),record('on',outage+minutes*60000)]
+    })]]
+  }}
+}
+
 async function mountImportedDemo(widget,host,compact=false) {
   await import('./bundled/'+widget.id+'.js')
   if (!host.isConnected || (!compact && (active!==widget || !dialog.open))) return
   if (widget.id==='server-usage') {
     const card=document.createElement(widget.id)
     const options=configOptions(widget)
-    const config=compact ? {} : {charts:options.charts,disk_history:options.disk_history,load_history:options.load_history,temperature_view:options.temperature_view,name:names.get(widget.id)?.trim()}
+    const {parseWidgetYaml}=await import('./bundled/yaml-config.js')
+    if (!host.isConnected || (!compact && (active!==widget || !dialog.open))) return
+    const config=compact ? {} : parseWidgetYaml(widgetYaml(widget,drafts.get(widget.id),options),widget.type)
     card.setConfig(config)
-    card.hass=serverDemoHass()
+    card.hass=serverDemoHass(config)
+    host.replaceChildren(card)
+    return
+  }
+  if (widget.id==='device-stability') {
+    const card=document.createElement(widget.id)
+    const entity=compact ? widget.entities[0] : (drafts.get(widget.id) ?? widget.entities)[0]
+    const {name,default_range}=compact ? {} : configOptions(widget)
+    card.setConfig({entity,name,default_range})
+    card.hass=stabilityDemoHass(entity)
     host.replaceChildren(card)
     return
   }
@@ -287,6 +314,10 @@ function additionalFields(widget) {
         <input data-phase="${phase-1}" data-phase-key="${key}" value="${escape(values?.phases[phase-1][key] || '')}"
           placeholder="sensor.${key}_l${phase}" spellcheck="false" autocapitalize="off">
       </label>`).join('')}</fieldset>`).join('')}</details>`
+  if (widget.id==='device-stability') return `<label>${t('stabilityDefaultRange')}
+    <select id="stability-range">${Object.entries(stabilityRanges).map(([key,{label}])=>
+      `<option value="${key}" ${key===(values?.default_range ?? defaultStabilityRange)?'selected':''}>${t(label)}</option>`).join('')}</select>
+    </label>`
   if (widget.id==='server-usage') return `<label>${t('serverDiskHistory')}
     <select id="server-disk-history">${Object.keys(diskHistoryDays).map(period=>
       `<option value="${period}" ${period===(values?.disk_history || defaultDiskHistory)?'selected':''}>
@@ -333,6 +364,7 @@ const samples = {
 }
 
 function sampleYamlHass(config) {
+  if (config.type==='custom:device-stability') return stabilityDemoHass(config.entity)
   if (config.type==='custom:server-usage') return serverDemoHass(config)
   const states=Object.create(null)
   const add=(id,key)=>{
@@ -405,7 +437,7 @@ function openWidget(widget) {
     <div class="detail"><section><p class="eyebrow">${t('demo')} · ${t('sample')}</p>${socket?'<manywidgets-socket id="socket-demo"></manywidgets-socket>':'<div data-imported-demo></div>'}</section>
       <section class="configuration"><label>${t('cardName')}
         <input id="widget-name" value="${escape(socket?socketOptions.name:names.get(widget.id) || '')}" placeholder="${t(widget.id==='server-usage'?'serverTitle':widget.id)}"></label>${socket?`<label>${t('icon')}
-        <input id="socket-icon" value="${escape(socketOptions.icon)}" placeholder="mdi:power-socket-eu" spellcheck="false"></label>`: ''}<div id="entities">${widget.entities.map((entity,index)=>`<label>${t((widget.fields || ['socketSwitch','powerSensor','energySensor','currentSensor','voltageSensor','energyToday'])[index])} <code>${entity.split('.')[0]}.*</code>
+        <input id="socket-icon" value="${escape(socketOptions.icon)}" placeholder="mdi:power-socket-eu" spellcheck="false"></label>`: ''}<div id="entities">${widget.entities.map((entity,index)=>`<label>${t((widget.fields || ['socketSwitch','powerSensor','energySensor','currentSensor','voltageSensor','energyToday'])[index])} <code>${widget.id==='device-stability'?'binary_sensor.* / input_boolean.*':entity.split('.')[0]+'.*'}</code>
         ${widget.optionalEntities?.includes(index)?`<small>${t('optional')}</small>`:''}
         <input name="entity" value="${escape(values[index])}" placeholder="${entity}" spellcheck="false" autocapitalize="off"></label>
         ${widget.id==='nice-pie-chart' && index<3?`<label>${t('seriesName')} · ${t(widget.fields[index])}
@@ -453,6 +485,7 @@ function updateYaml() {
     for (const input of dialog.querySelectorAll('[data-phase]')) phases[Number(input.dataset.phase)][input.dataset.phaseKey]=input.value.trim()
     extras.set(active.id,{phases})
   }
+  if (active.id==='device-stability') extras.set(active.id,{default_range:$('#stability-range').value})
   if (active.id==='server-usage') extras.set(active.id,{
     disk_history:$('#server-disk-history').value,
     load_history:$('#server-load-history').value,
@@ -537,12 +570,12 @@ document.addEventListener('input',({target})=>{
   if (target.id==='widget-name' && active?.id!=='socket') {
     names.set(active.id,target.value)
     updateYaml()
-    if (active.id==='server-usage') void showImportedDemo(active).catch(()=>{})
+    if (['server-usage','device-stability'].includes(active.id)) void showImportedDemo(active).catch(()=>{})
   }
-  if (dialog.contains(target) && (target.name==='entity' || target.matches('[data-phase],[data-series-name],#series-unit,[data-server-chart],#server-disk-history,#server-load-history,#server-temperature-view'))) {
+  if (dialog.contains(target) && (target.name==='entity' || target.matches('[data-phase],[data-series-name],#series-unit,[data-server-chart],#server-disk-history,#server-load-history,#server-temperature-view,#stability-range'))) {
     updateYaml()
     if (active.id==='socket') updateSocketDemo()
-    if (['nice-pie-chart','server-usage'].includes(active.id) && $('#yaml').value) void showImportedDemo(active).catch(()=>{})
+    if (['nice-pie-chart','server-usage','device-stability'].includes(active.id) && $('#yaml').value) void showImportedDemo(active).catch(()=>{})
   }
 })
 document.addEventListener('change',({target})=>{

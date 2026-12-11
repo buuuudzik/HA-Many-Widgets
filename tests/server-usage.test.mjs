@@ -9,6 +9,10 @@ globalThis.customElements = {get:()=>undefined,define:(_name,element)=>{Card=ele
 globalThis.window = {}
 await import('../many_widgets/cards/server-usage.mjs')
 
+const renderTemplate=value=>Array.isArray(value)?value.map(renderTemplate).join(''):
+  value?.strings?value.strings.reduce((output,part,i)=>output+part+renderTemplate(value.values[i]),''):
+    String(value??'')
+
 test('server YAML enables each selected background chart independently',()=>{
   const widget=widgets.find(({id})=>id==='server-usage')
   const config=parseWidgetYaml(widgetYaml(widget,undefined,{charts:{disk_temperature:true,fan:false}}),widget.type)
@@ -96,7 +100,8 @@ test('CPU and RAM render full-height background charts under the live readings',
   ]}
   card.history={cpu:series,memory:series}
 
-  const loadCards=card.render().values.find(value=>Array.isArray(value) &&
+  const loads=card.render().values.find(value=>value?.strings?.some(part=>part.includes('class="loads"')))
+  const loadCards=loads.values.find(value=>Array.isArray(value) &&
     value.every(item=>item.strings[0].includes('class="load"')))
   assert.equal(loadCards.length,2)
   for (const load of loadCards) {
@@ -185,9 +190,6 @@ test('named hosts show combined temperatures, an animated fan, and power faults'
   card.setConfig({...config,title:'Old title'})
   await new Promise(resolve=>setImmediate(resolve))
 
-  const renderTemplate=value=>Array.isArray(value)?value.map(renderTemplate).join(''):
-    value?.strings?value.strings.reduce((output,part,i)=>output+part+renderTemplate(value.values[i]),''):
-      String(value??'')
   const markup=renderTemplate(card.render())
   assert.match(markup,/<h2>NAS<\/h2>/)
   assert.match(markup,/power-indicator bad/)
@@ -226,4 +228,47 @@ test('named hosts show combined temperatures, an animated fan, and power faults'
   assert.equal(card.history.cpu_temperature.end-card.history.cpu_temperature.start,86400000)
   assert.match(renderTemplate(card.render()),/aria-pressed="true" aria-label="History: last 24 hours"/)
   assert.throws(()=>card.setConfig({temperature_view:'table'}),/temperature_view/)
+})
+
+test('a router card shows only selected metrics and counts uptime from the online transition',async ()=>{
+  const widget=widgets.find(({id})=>id==='server-usage')
+  const entities={
+    cpu:'sensor.living_room_deco_cpu_usage',
+    memory:'sensor.living_room_deco_memory_usage',
+    power_status:'binary_sensor.salon_deco_deco_online',
+  }
+  const config=parseWidgetYaml(widgetYaml(widget,Object.keys(serverEntities).map(key=>entities[key] ?? ''),
+    {name:'Router Salon',charts:{disk_temperature:true}}),widget.type)
+  assert.deepEqual(config.entities,entities)
+  assert.equal(config.charts,undefined)
+  const card=new Card()
+  Object.defineProperty(card,'isConnected',{value:true})
+  const requests=[]
+  card.now=Date.parse('2026-12-11T12:00:00Z')
+  const power={state:'on',attributes:{device_class:'connectivity'},
+    last_changed:'2026-12-11T10:35:00Z',last_updated:'2026-12-11T11:59:00Z'}
+  card.hass={states:{
+    [entities.cpu]:{state:'18',attributes:{unit_of_measurement:'%'}},
+    [entities.memory]:{state:'56',attributes:{unit_of_measurement:'%'}},
+    [entities.power_status]:power,
+    [serverEntities.disk]:{state:'99',attributes:{unit_of_measurement:'%'}},
+  },callApi:async (_method,path)=>{
+    requests.push(new URLSearchParams(path.split('?')[1]).get('filter_entity_id'))
+    return []
+  }}
+  card.setConfig(config)
+  await new Promise(resolve=>setImmediate(resolve))
+
+  const markup=renderTemplate(card.render())
+  assert.match(markup,/<h2>Router Salon<\/h2>/)
+  assert.match(markup,/Uptime: 1 hr 25 min/)
+  assert.match(markup,/<strong>CPU<\/strong>[\s\S]*?>18<small>/)
+  assert.match(markup,/<strong>RAM<\/strong>[\s\S]*?>56<small>/)
+  assert.doesNotMatch(markup,/disk-label|temperature-legend|fan-indicator|power-indicator/)
+  assert.deepEqual(requests,[entities.cpu+','+entities.memory])
+
+  power.state='off'
+  assert.match(renderTemplate(card.render()),/Uptime: Off/)
+  card.setConfig({entities:{}})
+  assert.doesNotMatch(renderTemplate(card.render()),/class="loads"|class="history-note"|Uptime/)
 })

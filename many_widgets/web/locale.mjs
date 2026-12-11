@@ -1,5 +1,17 @@
 export const languages = {en:'English',pl:'Polski',de:'Deutsch',es:'Español',fr:'Français',it:'Italiano',pt:'Português'}
 const labels = {
+  "device-stability":["Device Stability","Stabilność urządzenia","Gerätestabilität","Estabilidad del dispositivo","Stabilité de l’appareil","Stabilità del dispositivo","Estabilidade do dispositivo"],
+  "stabilityEntity":["Boolean entity","Encja logiczna","Boolesche Entität","Entidad booleana","Entité booléenne","Entità booleana","Entidade booleana"],
+  "stabilityDay":["Last 24 hours","Ostatnie 24 godziny","Letzte 24 Stunden","Últimas 24 horas","Dernières 24 heures","Ultime 24 ore","Últimas 24 horas"],
+  "stabilityRange":["Time range","Zakres czasu","Zeitraum","Intervalo de tiempo","Période","Intervallo di tempo","Período"],
+  "stabilityDefaultRange":["Default time range","Domyślny zakres czasu","Standardzeitraum","Intervalo predeterminado","Période par défaut","Intervallo predefinito","Período predefinido"],
+  "stabilityOnline":["Online","Online","Online","En línea","En ligne","Online","Online"],
+  "stabilityOffline":["Offline","Offline","Offline","Sin conexión","Hors ligne","Offline","Offline"],
+  "stabilityUnknown":["No history","Brak historii","Kein Verlauf","Sin historial","Aucun historique","Nessuna cronologia","Sem histórico"],
+  "stabilityLoading":["Loading history…","Wczytywanie historii…","Verlauf wird geladen …","Cargando historial…","Chargement de l’historique…","Caricamento della cronologia…","A carregar histórico…"],
+  "stabilityDowntime":["Downtime","Czas niedostępności","Ausfallzeit","Tiempo sin conexión","Temps d’arrêt","Tempo di inattività","Tempo de inatividade"],
+  "stabilityInterruptions":["Interruptions","Liczba przerw","Unterbrechungen","Interrupciones","Interruptions","Interruzioni","Interrupções"],
+  "stabilityLongest":["Longest outage","Najdłuższa przerwa","Längster Ausfall","Interrupción más larga","Plus longue interruption","Interruzione più lunga","Interrupção mais longa"],
   "server-usage":["Server usage","Wykorzystanie serwera","Serverauslastung","Uso del servidor","Utilisation du serveur","Utilizzo del server","Utilização do servidor"],
   "serverTitle":["Server","Serwer","Server","Servidor","Serveur","Server","Servidor"],
   "serverUptime":["Uptime","Czas pracy","Laufzeit","Tiempo activo","Temps de fonctionnement","Tempo di attività","Tempo de atividade"],
