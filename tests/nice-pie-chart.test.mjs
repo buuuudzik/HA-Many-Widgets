@@ -20,7 +20,8 @@ test('chart and structured legend retain full names, zero readings and the remai
   card.hass={language:'pl',states:{'sensor.heater':watts('0'),'sensor.office':watts('194'),'sensor.total':watts('295')}}
   const markup=render(card.render())
   assert.match(markup,/<svg class="chart".*aria-label="Aktualne zużycie"/)
-  assert.equal((markup.match(/stroke-dasharray=/g) ?? []).length,2)
+  assert.equal((markup.match(/stroke-dasharray=/g) ?? []).length,4)
+  assert.equal((markup.match(/stroke-dasharray="0 100"/g) ?? []).length,2)
   assert.match(markup,/Grzejnik elektryczny w Łazience<\/span>\s*<strong class="legend-value">0 W/)
   assert.match(markup,/Listwa Biuro<\/span>\s*<strong class="legend-value">194 W/)
   assert.match(markup,/Brak odczytu<\/span>\s*<strong class="legend-value">—/)
@@ -36,5 +37,7 @@ test('chart supports a full ring and an empty track for a single source',()=>{
   card.hass={states:{'sensor.office':{state:'0'}}}
   const markup=render(card.render())
   assert.match(markup,/class="track"/)
-  assert.doesNotMatch(markup,/stroke-dasharray=/)
+  assert.equal((markup.match(/stroke-dasharray="0 100"/g) ?? []).length,2)
+  assert.match(Card.styles.cssText,/transition:stroke-dasharray 420ms ease,stroke-dashoffset 420ms ease/)
+  assert.match(Card.styles.cssText,/prefers-reduced-motion/)
 })

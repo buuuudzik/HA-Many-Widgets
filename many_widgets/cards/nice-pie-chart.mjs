@@ -65,23 +65,20 @@ class NicePieChart extends LitElement {
     }
 
     total = Math.max(total, allKnownValue);
-    const unknownValue = Math.max(0, total - allKnownValue);
-    if (unknownValue > 0) {
-      pieElements.push({
-        name: this.config.unknownTitle || translate('other',language),
-        value: unknownValue,
-        entity: "unknown",
-      });
-    }
+    const remainder = {
+      name: this.config.unknownTitle || translate("other", language),
+      value: Math.max(0, total - allKnownValue),
+    };
+    const legend = remainder.value > 0 ? [...pieElements,remainder] : pieElements;
 
     let offset = 0;
-    const slices = pieElements.flatMap((item,index) => {
-      if (!(item.value > 0) || !(total > 0)) return [];
-      const length = item.value / total * 100;
-      const start = offset;
-      offset += length;
+    // Keep a circle mounted even at zero so it can animate into or out of view.
+    const slices = [...pieElements,remainder].map((item,index) => {
+      const length = item.value > 0 && total > 0 ? item.value / total * 100 : 0;
       const gap = length >= 100 ? 0 : Math.min(.9,length / 3);
-      return [{item,color:COLORS[index % COLORS.length],length:length-gap,start:start+gap/2}];
+      const slice = {item,color:COLORS[index % COLORS.length],length:length-gap,start:offset+gap/2};
+      offset += length;
+      return slice;
     });
 
     return html`
@@ -92,7 +89,7 @@ class NicePieChart extends LitElement {
             <svg class="chart" viewBox="0 0 144 144" role="img" aria-label="${title}">
               <circle class="track" cx="72" cy="72" r="57" fill="none" stroke-width="22"></circle>
               ${slices.map(({item,color,length,start}) => svg`
-                <circle cx="72" cy="72" r="57" fill="none" pathLength="100" stroke-width="22"
+                <circle class="slice" cx="72" cy="72" r="57" fill="none" pathLength="100" stroke-width="22"
                   stroke="${color}" stroke-dasharray="${length} ${100-length}"
                   stroke-dashoffset="${-start}" transform="rotate(-90 72 72)">
                   <title>${item.name}: ${this.formatValue(item.value)}</title>
@@ -100,7 +97,7 @@ class NicePieChart extends LitElement {
             </svg>
 
             <ul class="legend">
-              ${pieElements.map((item,index) => html`
+              ${legend.map((item,index) => html`
                 <li class="legend-row ${item.value > 0 ? "" : "inactive"}">
                   <span class="dot" style="background:${COLORS[index % COLORS.length]}" aria-hidden="true"></span>
                   <span class="legend-name">${item.name}</span>
@@ -148,6 +145,8 @@ class NicePieChart extends LitElement {
       .distribution { display:grid; gap:10px; align-items:center; min-width:0; }
       .chart { display:block; width:min(66%,152px); height:auto; margin-inline:auto; }
       .track { stroke:var(--divider-color,#e4e9e7); }
+      .slice { transition:stroke-dasharray 420ms ease,stroke-dashoffset 420ms ease; }
+      @media (prefers-reduced-motion: reduce) { .slice { transition:none; } }
       .preview .chart { width:min(60%,106px); }
       .legend { display:grid; gap:5px; list-style:none; margin:0; padding:0; min-width:0; }
       .legend-row { display:grid; grid-template-columns:8px minmax(0,1fr) fit-content(45%); gap:7px;
