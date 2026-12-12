@@ -82,7 +82,6 @@ const labels = {
   "server_fan":["Fan speed","Prędkość wentylatora","Lüfterdrehzahl","Velocidad del ventilador","Vitesse du ventilateur","Velocità della ventola","Velocidade da ventoinha"],
   server_disk:'serverDiskUsage',
   server_power_status:'serverPower',
-  addToHA:['Add to Home Assistant','Dodaj do Home Assistant','Zu Home Assistant hinzufügen','Añadir a Home Assistant','Ajouter à Home Assistant','Aggiungi a Home Assistant','Adicionar ao Home Assistant'],
   'energy-monitor':['Energy Monitor','Monitor energii','Energiemonitor','Monitor de energía','Suivi énergétique','Monitor energia','Monitor de energia'],
   'energy-mini':['Energy Mini','Miernik energii mini','Energiemesser Mini','Medidor de energía mini','Compteur d’énergie mini','Misuratore energia mini','Medidor de energia mini'],
   'nice-pie-chart':['Nice Pie Chart','Wykres kołowy','Kreisdiagramm','Gráfico circular','Diagramme circulaire','Grafico a torta','Gráfico circular'],

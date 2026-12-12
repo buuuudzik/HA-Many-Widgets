@@ -10,7 +10,6 @@ const $ = selector => document.querySelector(selector)
 const escape = value => String(value).replace(/[&<>"']/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[char])
 const sections = ['catalog','guide','settings']
 const official = 'https://www.home-assistant.io/dashboards/'
-const installation = 'https://my.home-assistant.io/redirect/supervisor_add_addon_repository/?repository_url='+encodeURIComponent('https://github.com/buuuudzik/HA-Many-Widgets')
 const dialog = $('#widget-dialog')
 const drafts = new Map()
 const names = new Map()
@@ -77,13 +76,13 @@ function render() {
     view.innerHTML = `<div class="heading"><h1>${t('guide')}</h1></div>
       <section class="panel"><h2>${t('install')}</h2><ol><li>${t('step1')}</li><li>${t('step2')}</li></ol>
       <p>${t('permissions')}</p>${widgets.map(widget=>resourceHelp(widget)).join('')}
-      <div class="detail-actions"><a class="support-link" href="${installation}" target="_blank" rel="noopener">${t('addToHA')} ↗</a>
-      <a class="support-link coffee" href="https://buymeacoffee.com/buuuudzik" target="_blank" rel="noopener">☕ Buy me a coffee</a>
+      <div class="detail-actions">
       <a href="${official}cards/" target="_blank" rel="noopener">Home Assistant ↗</a></div></section>`
   } else {
     view.innerHTML = `<div class="heading"><h1>${t('settings')}</h1></div>
       <section class="panel"><label>${t('language')} <select id="language">${Object.entries({auto:translate('automatic',language()),...languages})
-        .map(([key,label])=>`<option value="${key}" ${key===preference?'selected':''}>${escape(label)}</option>`).join('')}</select></label></section>`
+        .map(([key,label])=>`<option value="${key}" ${key===preference?'selected':''}>${escape(label)}</option>`).join('')}</select></label>
+      <div class="detail-actions"><a class="support-link coffee" href="https://buymeacoffee.com/buuuudzik" target="_blank" rel="noopener">☕ Buy me a coffee</a></div></section>`
   }
 }
 
