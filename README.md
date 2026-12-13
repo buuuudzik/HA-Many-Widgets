@@ -1,6 +1,6 @@
 # ManyWidgets
 
-A Home Assistant app for finding, previewing, configuring, and copying dashboard cards. The catalog includes Power Socket, Energy Monitor, Energy Mini, Nice Pie Chart, and Server Usage. Each card has a demo with sample data.
+A Home Assistant app for finding, previewing, configuring, and copying dashboard cards. The catalog includes Power Socket, Energy Monitor, Energy Mini, Nice Pie Chart, Server Usage, and Wi-Fi Share. Each card has a demo with sample data.
 
 [![Add ManyWidgets to Home Assistant](https://my.home-assistant.io/badges/supervisor_add_addon_repository.svg)](https://my.home-assistant.io/redirect/supervisor_add_addon_repository/?repository_url=https%3A%2F%2Fgithub.com%2Fbuuuudzik%2FHA-Many-Widgets)
 [![Buy me a coffee](https://img.shields.io/badge/Buy%20me%20a%20coffee-FFDD00?style=for-the-badge&logo=buymeacoffee&logoColor=black)](https://buymeacoffee.com/buuuudzik)
@@ -8,6 +8,8 @@ A Home Assistant app for finding, previewing, configuring, and copying dashboard
 [English](#english) · [Polski](#polski) · [Deutsch](#deutsch) · [Español](#español) · [Français](#français) · [Italiano](#italiano) · [Português](#português)
 
 ## English
+
+**Wi-Fi Share** opens a dialog with the network name, password, optional notes, and a connection QR code generated on the device. Copy the name, password, or all details. Anyone who can view the card can reveal its password.
 
 Each catalog card has an inline preview with sample readings and local chart data. Open **Demo · Configure** for the full card.
 
@@ -84,6 +86,8 @@ Set `disk_history` to `day`, `week` (default), or `month` for the last 24 hours,
 
 ## Polski
 
+**Udostępnianie Wi-Fi** otwiera okno z nazwą sieci, hasłem, opcjonalnymi notatkami i lokalnie generowanym kodem QR. Możesz skopiować nazwę, hasło lub komplet danych. Każdy, kto widzi kartę, może odsłonić hasło.
+
 Każda karta w katalogu ma podgląd z przykładowymi odczytami i lokalnymi danymi wykresów. Pełną kartę otworzysz przez **Demo · Konfiguruj**.
 
 Katalog zawiera kartę gniazdka, Monitor energii, Miernik energii mini i Wykres kołowy. W konfiguratorze rozwiń **Testuj YAML**, aby wkleić ustawienia i sprawdzić je na podglądzie. W **Encjach faz** ustawisz sensory L1–L3. Na wykresie kołowym możesz podać nazwy serii, jednostkę i licznik główny. Dodatnia różnica trafia do **Pozostałych**. Domyślny rozmiar gniazdka w sekcjach to 6 kolumn na 2 wiersze. Każda karta ma demo, osobny przycisk instalacji i własny adres zasobu. Jeśli karta była wcześniej instalowana ręcznie, usuń stary zasób przed dodaniem wersji z ManyWidgets.
@@ -95,6 +99,8 @@ Karta pomiarowa pokazuje moc w W oraz wybrany odczyt energii w kWh. Opcjonalna e
 Karta **Wykorzystanie serwera** pokazuje m.in. wykres zajętości dysku z ostatnich 7 dni. Ustaw `disk_history` na `day`, `week` lub `month`, aby wybrać 24 godziny, 7 dni lub 30 dni. Włącz wybrane wykresy temperatur w tle w konfiguratorze lub ustaw `true` pod `charts` dla `cpu_temperature`, `disk_temperature` lub `pi_temperature`. Bieżąca prędkość wentylatora jest w nagłówku obok ikony zasilania. Historia pochodzi z Recorder. Zasób karty to `/local/manywidgets/server-usage.js`. Opcja `name` nadaje nazwę karcie. Opcja `temperature_view: chart` pokazuje wspólny wykres temperatur z bieżącymi wartościami w legendzie. Na karcie wybierz `1h` (domyślnie) lub `1d`, aby przełączyć wykresy temperatur między ostatnią godziną a ostatnimi 24 godzinami. W `load_history` wybierz `raw` lub maksima `max_5m`, `max_15m`, `max_30m`, `max_1h` i `max_1d`. Ostatni tryb pokazuje maksimum z całych 24 godzin.
 
 ## Deutsch
+
+**WLAN teilen** öffnet einen Dialog mit Netzwerkname, Passwort, optionalen Notizen und einem lokal erzeugten QR-Code. Name, Passwort und alle Daten lassen sich kopieren. Wer die Karte sieht, kann das Passwort anzeigen.
 
 Jede Karte im Katalog zeigt eine Vorschau mit lokalen Beispieldaten. Die vollständige Karte öffnest du über **Demo · Konfigurieren**.
 
@@ -108,6 +114,8 @@ Die Karte zeigt Leistung in W und wahlweise die Gesamtenergie oder den heutigen 
 
 ## Español
 
+**Compartir Wi-Fi** abre un cuadro con el nombre de la red, la contraseña, notas opcionales y un código QR generado localmente. Puedes copiar el nombre, la contraseña o todos los datos. Quien pueda ver la tarjeta puede mostrar la contraseña.
+
 Cada tarjeta del catálogo incluye una vista previa con datos de ejemplo locales. Abre **Demo · Configurar** para ver la tarjeta completa.
 
 El catálogo incluye enchufe con medidor, monitor de energía, medidor mini y gráfico circular. Cada tarjeta tiene una demo y su propio recurso.
@@ -119,6 +127,8 @@ La tarjeta muestra potencia en W y permite elegir la energía total o la del dí
 **Uso del servidor** muestra el uso del disco de los últimos siete días. Configura `disk_history` como `day`, `week` o `month`. Activa los gráficos de fondo de temperatura por separado en `charts` con `cpu_temperature`, `disk_temperature` y `pi_temperature`. Para CPU y RAM, `load_history` muestra todas las lecturas (`raw`) o los máximos de cada 5 o 15 minutos (`max_5m`, `max_15m`). Usa `name` para nombrar la tarjeta y `temperature_view: chart` para combinar las temperaturas en un gráfico con `1h` o `1d`. También puedes usar `max_30m`, `max_1h` o `max_1d`.
 
 ## Français
+
+**Partager le Wi-Fi** ouvre une fenêtre avec le nom du réseau, le mot de passe, des notes facultatives et un code QR généré localement. Copiez le nom, le mot de passe ou toutes les informations. Toute personne qui voit la carte peut afficher le mot de passe.
 
 Chaque carte du catalogue affiche un aperçu avec des données locales. Ouvrez **Démo · Configurer** pour afficher la carte complète.
 
@@ -132,6 +142,8 @@ La carte affiche la puissance en W et, au choix, l’énergie totale ou celle du
 
 ## Italiano
 
+**Condividi Wi-Fi** apre una finestra con nome della rete, password, note facoltative e un codice QR generato in locale. Puoi copiare il nome, la password o tutti i dati. Chi vede la scheda può mostrare la password.
+
 Ogni scheda del catalogo mostra un’anteprima con dati di esempio locali. Apri **Demo · Configura** per vedere la scheda completa.
 
 Il catalogo include presa con misurazione, monitor energia, misuratore mini e grafico a torta. Ogni scheda ha una demo e una propria risorsa.
@@ -143,6 +155,8 @@ La scheda mostra la potenza in W e, a scelta, l’energia totale o quella di ogg
 **Utilizzo del server** mostra l’utilizzo del disco negli ultimi sette giorni. Imposta `disk_history` su `day`, `week` o `month`. Attiva singolarmente i grafici di temperatura in `charts` con `cpu_temperature`, `disk_temperature` e `pi_temperature`. Per CPU e RAM, `load_history` mostra tutti i valori (`raw`) o i massimi ogni 5 o 15 minuti (`max_5m`, `max_15m`). Usa `name` per dare un nome alla scheda e `temperature_view: chart` per riunire le temperature in un grafico con `1h` o `1d`. Sono disponibili anche `max_30m`, `max_1h` e `max_1d`.
 
 ## Português
+
+**Partilhar Wi-Fi** abre uma janela com o nome da rede, a palavra-passe, notas opcionais e um código QR gerado localmente. Copie o nome, a palavra-passe ou todos os dados. Quem vê o cartão pode revelar a palavra-passe.
 
 Cada cartão do catálogo inclui uma pré-visualização com dados de exemplo locais. Abra **Demo · Configurar** para ver o cartão completo.
 
@@ -217,3 +231,18 @@ Use `floor: basement`, a floor number from `0` to `4`, or a mezzanine between ad
 - **FR** · La carte affiche la présence aux étages, aux demi-niveaux et à l’extérieur. Chaque zone accepte plusieurs capteurs. La zone avant peut afficher le portail.
 - **IT** · La scheda mostra la presenza ai piani, ai mezzanini e all’esterno. Ogni zona può usare più sensori. La zona frontale può mostrare il cancello.
 - **PT** · O cartão mostra presença nos pisos, meios-pisos e áreas exteriores. Cada zona pode usar vários sensores. A zona frontal pode mostrar o portão.
+
+
+## Wi-Fi Share configuration
+
+Install the card from the catalog or register `/local/manywidgets/wifi-share.js` as a JavaScript module.
+
+```yaml
+type: custom:wifi-share
+ssid: "Guest Wi-Fi"
+password: "example-guest-2026"
+notes: "Guest network on the ground floor."
+show_qr: true
+```
+
+Set `name` for a custom card title, omit `password` for an open network, or use `show_qr: false` to hide the QR code. The card stores the credentials in its dashboard configuration.

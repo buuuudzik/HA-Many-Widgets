@@ -21,6 +21,7 @@ test('imported cards keep independent resources and preserve the original socket
     '/local/manywidgets/dashboard.js','/local/manywidgets/energy-monitor.js',
     '/local/manywidgets/energy-mini.js','/local/manywidgets/nice-pie-chart.js',
     '/local/manywidgets/server-usage.js','/local/manywidgets/device-stability.js','/local/manywidgets/presence-house.js',
+    '/local/manywidgets/wifi-share.js',
   ])
 })
 test('meter-only card omits the switch and supports custom name, icon and chart setting',()=>{

@@ -1,3 +1,4 @@
+import {wifiExample,wifiShareConfig} from './wifi-share-config.mjs'
 import {exampleGate,presenceHouseConfig,presenceHouseLocations} from "./presence-house-config.mjs"
 import {isBooleanEntity,normalizeStabilityRange} from "./device-stability-config.mjs"
 import {serverEntities,temperatureKeys,diskHistoryDays,loadHistoryMinutes} from "./server-usage-config.mjs"
@@ -86,6 +87,17 @@ export const widgets = [
         '  - name: '+JSON.stringify(zone.name),
         ...Object.entries(zone).filter(([key])=>key!=='name').map(([key,value])=>'    '+key+': '+value),
       ])].join('\n')
+    }},
+  {id:'wifi-share',type:'custom:wifi-share',entities:[],
+    yaml:(_,options)=>{
+      const {ssid,password,notes,name,show_qr}=wifiShareConfig({...wifiExample,...options})
+      return ['type: custom:wifi-share',
+        'ssid: '+JSON.stringify(ssid),
+        ...(password ? ['password: '+JSON.stringify(password)] : []),
+        ...(name ? ['name: '+JSON.stringify(name)] : []),
+        ...(notes ? ['notes: '+JSON.stringify(notes)] : []),
+        ...(show_qr ? [] : ['show_qr: false']),
+      ].join('\n')
     }},
 ]
 

@@ -1,3 +1,4 @@
+import {wifiExample} from './wifi-share-config.mjs'
 import {presenceHouseConfig} from "./presence-house-config.mjs"
 import {defaultStabilityRange,stabilityRanges} from "./device-stability-config.mjs"
 import {serverEntities,temperatureKeys,diskHistoryDays,defaultDiskHistory,loadHistoryMinutes} from "./server-usage-config.mjs"
@@ -269,6 +270,13 @@ function presenceDemoHass(config) {
 async function mountImportedDemo(widget,host,compact=false) {
   await import('./bundled/'+widget.id+'.js')
   if (!host.isConnected || (!compact && (active!==widget || !dialog.open))) return
+  if (widget.id==='wifi-share') {
+    const card=document.createElement(widget.id)
+    card.setConfig(wifiExample)
+    card.hass={language:language()}
+    host.replaceChildren(card)
+    return
+  }
   if (widget.id==='server-usage') {
     const card=document.createElement(widget.id)
     const options=configOptions(widget)
@@ -349,6 +357,13 @@ async function mountImportedDemo(widget,host,compact=false) {
 
 function additionalFields(widget) {
   const values=extras.get(widget.id)
+  if (widget.id==='wifi-share') return `<label>${t('wifiSsid')}
+    <input id="wifi-ssid" data-wifi value="${escape(values?.ssid ?? '')}" spellcheck="false" autocapitalize="off"></label>
+    <label>${t('wifiPassword')} · ${t('optional')}
+      <input id="wifi-password" data-wifi type="password" value="${escape(values?.password ?? '')}" autocomplete="new-password"></label>
+    <label>${t('wifiNotes')} · ${t('optional')}<textarea id="wifi-notes" data-wifi rows="3">${escape(values?.notes ?? '')}</textarea></label>
+    <label class="chart-choice"><input type="checkbox" id="wifi-qr" data-wifi ${values?.show_qr===false?'':'checked'}> ${t('wifiQr')}</label>
+    <p class="eyebrow">${t('wifiVisibility')}</p>`
   if (widget.phaseKeys) return `<details class="phase-fields"><summary>${t('phases')} · ${t('optional')}</summary>
     ${[1,2,3].map(phase=>`<fieldset><legend>L${phase}</legend>${widget.phaseKeys.map(key=>`
       <label>${t(phaseSensors[key])}
@@ -482,6 +497,7 @@ async function testYaml() {
 function openWidget(widget) {
   active = widget
   const socket=widget.id==='socket'
+  const wifi=widget.id==='wifi-share'
   const values = drafts.get(widget.id) || (socket || ['nice-pie-chart','presence-house'].includes(widget.id)?[...widget.entities.slice(0,-1),'']:widget.entities)
   dialog.innerHTML = `<header><div><h2 id="widget-title">${t(widget.id)}</h2></div>
     <button data-close aria-label="${t('close')}" title="${t('close')}">×</button></header>
@@ -501,8 +517,10 @@ function openWidget(widget) {
           </select>
         </label>
         <label class="chart-choice"><input type="checkbox" id="socket-chart" ${socketOptions.showChart?'checked':''}> ${t('showChart')}</label>` : ''}
-        <p id="entity-error" role="status" hidden>${t('invalidEntity')}</p>
+        <p id="entity-error" role="status" hidden>${t(wifi?'wifiInvalid':'invalidEntity')}</p>
+        ${wifi?'<details id="wifi-yaml"><summary>YAML</summary>':''}
         <textarea id="yaml" aria-label="YAML" readonly rows="9" spellcheck="false"></textarea>
+        ${wifi?'</details>':''}
         <div class="detail-actions"><button class="primary" data-copy="${widget.id}">${t('copy')}</button>
         </div>
         ${yamlTester(widget)}
@@ -520,6 +538,7 @@ function openWidget(widget) {
 
 function configOptions(widget) {
   const name=widget.id==='socket'?socketOptions.name:names.get(widget.id)
+  if (widget.id==='wifi-share') return {ssid:'',password:'',...extras.get(widget.id),name:name?.trim() || ''}
   return {...socketOptions,...extras.get(widget.id),language:language(),icon:socketOptions.icon.trim(),name:name?.trim() || translate(widget.id==='server-usage'?'serverTitle':widget.id,language())}
 }
 
@@ -536,6 +555,9 @@ function updateYaml() {
     for (const input of dialog.querySelectorAll('[data-phase]')) phases[Number(input.dataset.phase)][input.dataset.phaseKey]=input.value.trim()
     extras.set(active.id,{phases,...(active.id==='energy-mini' ? {optimized:$('#mini-optimized').checked} : {})})
   }
+  if (active.id==='wifi-share') extras.set(active.id,{
+    ssid:$('#wifi-ssid').value,password:$('#wifi-password').value,notes:$('#wifi-notes').value,show_qr:$('#wifi-qr').checked,
+  })
   if (active.id==='presence-house') extras.set(active.id,{gateInverted:$('#presence-gate-inverted').checked})
   if (active.id==='device-stability') extras.set(active.id,{default_range:$('#stability-range').value,show_legend:$('#stability-legend').checked})
   if (active.id==='server-usage') extras.set(active.id,{
@@ -570,7 +592,8 @@ async function copyWidget(widget) {
     announce('copied')
   } catch {
     if (!dialog.open) openWidget(widget)
-    if (!$('#yaml').value) return $('#entities input').focus()
+    if (!$('#yaml').value) return $('#wifi-ssid, #entities input')?.focus()
+    if (widget.id==='wifi-share') $('#wifi-yaml').open=true
     $('#yaml').focus()
     $('#yaml').select()
     announce('manualCopy')
@@ -624,7 +647,7 @@ document.addEventListener('input',({target})=>{
     updateYaml()
     if (['server-usage','device-stability','presence-house'].includes(active.id)) void showImportedDemo(active).catch(()=>{})
   }
-  if (dialog.contains(target) && (target.name==='entity' || target.matches('[data-phase],[data-series-name],#series-unit,[data-server-chart],#server-disk-history,#server-load-history,#server-temperature-view,#stability-range,#stability-legend,#mini-optimized,#presence-gate-inverted'))) {
+  if (dialog.contains(target) && (target.name==='entity' || target.matches('[data-wifi],[data-phase],[data-series-name],#series-unit,[data-server-chart],#server-disk-history,#server-load-history,#server-temperature-view,#stability-range,#stability-legend,#mini-optimized,#presence-gate-inverted'))) {
     updateYaml()
     if (active.id==='socket') updateSocketDemo()
     if ((target.id==='mini-optimized' || ['nice-pie-chart','server-usage','device-stability','presence-house'].includes(active.id)) && $('#yaml').value) void showImportedDemo(active).catch(()=>{})

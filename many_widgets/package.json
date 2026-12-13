@@ -5,6 +5,7 @@
   },
   "dependencies": {
     "lit": "3.3.2",
+    "qrcode-generator": "2.0.4",
     "yaml": "2.9.1"
   },
   "devDependencies": {

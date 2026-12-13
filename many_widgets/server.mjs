@@ -15,6 +15,7 @@ const dashboardEntries = {
   'server-usage.js':'server-usage.js',
   'device-stability.js':'device-stability.js',
   'presence-house.js':'presence-house.js',
+  'wifi-share.js':'wifi-share.js',
 }
 
 async function installDashboardAssets(root) {
@@ -46,6 +47,7 @@ if (process.env.MANY_WIDGETS_CONFIG) await installDashboardAssets(process.env.MA
 const assets = new Map([
   ['', ['index.html', 'text/html']], ['index.html', ['index.html', 'text/html']],
   ['app.mjs', ['app.mjs', 'text/javascript']], ['catalog.mjs', ['catalog.mjs', 'text/javascript']],
+  ['wifi-share-config.mjs', ['wifi-share-config.mjs', 'text/javascript']],
   ['presence-house-config.mjs', ['presence-house-config.mjs', 'text/javascript']],
   ['device-stability-config.mjs', ['device-stability-config.mjs', 'text/javascript']],
   ['server-usage-config.mjs', ['server-usage-config.mjs', 'text/javascript']],
