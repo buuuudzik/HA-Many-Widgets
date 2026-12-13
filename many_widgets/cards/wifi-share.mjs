@@ -153,12 +153,13 @@ class WifiShare extends LitElement {
   }
 
   static styles = css`
-    :host { display:block; }
+    :host { display:block; height:100%; }
+    ha-card { display:block; box-sizing:border-box; height:100%; }
     button,textarea { font:inherit; }
     button { cursor:pointer; color:inherit; border:1px solid var(--divider-color,#d7dde4); background:transparent;
       border-radius:10px; padding:8px 12px; }
     button:focus-visible { outline:2px solid var(--primary-color,#1565c0); outline-offset:2px; }
-    .network { width:100%; min-height:72px; border:0; display:grid; grid-template-columns:auto minmax(0,1fr) auto;
+    .network { width:100%; height:100%; min-height:72px; border:0; display:grid; grid-template-columns:auto minmax(0,1fr) auto;
       align-items:center; gap:12px; padding:12px 16px; text-align:start; }
     .network:focus-visible { outline-offset:-3px; }
     ha-icon { color:var(--primary-color,#1565c0); padding:9px; border-radius:50%;
