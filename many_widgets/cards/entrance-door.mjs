@@ -96,6 +96,7 @@ class EntranceDoor extends LitElement {
   canSetLock(shouldLock) {
     if (!this.hass?.callService || this.pending) return false;
     const state = this.entity("lock")?.state;
+    if (state === "unavailable") return true;
     return shouldLock
       ? (state === "unlocked" || state === "jammed") && this.entity("contact")?.state === "off"
       : state === "locked" || state === "jammed";

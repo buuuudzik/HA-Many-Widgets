@@ -244,3 +244,33 @@ test('omitted helpers stay absent and YAML preview cannot operate the lock', asy
   assert.doesNotMatch(card.render(),/mdi:cog/)
   assert.throws(()=>card.setConfig({entities:{lock:'lock.front'}}))
 })
+
+test("unavailable lock permits both manual commands regardless of contact state", async () => {
+  const { card, calls, setState } = setup();
+  setState("lock", "unavailable");
+  for (const contact of ["off", "on", "unknown", "unavailable"]) {
+    setState("contact", contact);
+    assert.equal(card.canSetLock(true), true);
+    assert.equal(card.canSetLock(false), true);
+    await card.setLock(true);
+    await card.setLock(false);
+    assert.deepEqual(calls.splice(0).map(call => call.service), ["lock", "unlock"]);
+  }
+});
+
+test("unavailable override excludes missing or unknown locks, pending commands and previews", () => {
+  const { card, setState } = setup();
+  const checkDisabled = () => {
+    assert.equal(card.canSetLock(true), false);
+    assert.equal(card.canSetLock(false), false);
+  };
+  checkDisabled();
+  setState("lock", "unknown");
+  checkDisabled();
+  setState("lock", "unavailable");
+  card.pending = "lock";
+  checkDisabled();
+  card.pending = null;
+  delete card.hass.callService;
+  checkDisabled();
+});
