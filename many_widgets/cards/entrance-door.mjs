@@ -1,3 +1,4 @@
+import {durationInfo, formatDuration, renderAutoclose, autocloseStyles} from "./shared/autoclose.mjs";
 import { LitElement, html, css } from "lit";
 import { resolveLanguage, translate } from "../web/locale.mjs";
 
@@ -36,6 +37,7 @@ class EntranceDoor extends LitElement {
       config: {},
       settingsOpen: { type: Boolean },
       pending: {},
+      durationDraft: {state:true},
       feedback: {},
     };
   }
@@ -66,6 +68,7 @@ class EntranceDoor extends LitElement {
         throw new Error(this.t("invalidEntity") + " " + key);
       }
     }
+    this.durationDraft = undefined;
     this.config = {
       ...config,
       entities: { ...config.entities },
@@ -120,21 +123,10 @@ class EntranceDoor extends LitElement {
       this.t("doorSaveFail"));
   }
 
-  async saveDuration(event) {
-    event.preventDefault();
-    const input = event.currentTarget.elements.duration;
-    const value = input.valueAsNumber;
-    if (input.disabled || !input.reportValidity() || !Number.isFinite(value)) return;
-    await this.callService("autocloseDuration", "input_number", "set_value", { value },
+  setAutocloseDuration(value) {
+    if (!durationInfo(this).valid(value)) return;
+    return this.callService("autocloseDuration", "input_number", "set_value", { value },
       this.t("doorSaveFail"));
-  }
-
-  formatDuration(seconds) {
-    if (seconds >= 3600 && seconds % 3600 === 0) return `${seconds / 3600}h`;
-    const minutes = Math.floor(seconds / 60);
-    const rest = seconds % 60;
-    if (!minutes) return `${rest}s`;
-    return rest ? `${minutes}min ${rest}s` : `${minutes}min`;
   }
 
   renderAutocloseStatus(lock) {
@@ -147,9 +139,9 @@ class EntranceDoor extends LitElement {
     const time = Number(duration?.state);
     let label = `${this.t("doorAuto")} · ${this.t("doorMissing")}`;
     if (counting) {
-      label = `${this.t("doorIn")} ${this.formatDuration(remaining)}`;
+      label = `${this.t("doorIn")} ${formatDuration(remaining)}`;
     } else if (duration?.state?.trim() && Number.isFinite(time) && time >= 0) {
-      const formatted = unit === "s" ? this.formatDuration(time) : `${duration.state} ${unit}`;
+      const formatted = unit === "s" ? formatDuration(time) : `${duration.state} ${unit}`;
       label = `${this.t("doorAfter")} ${formatted}`;
     }
     return html`<span class="autoclose-chip${counting && remaining <= 10 ? " warning" : ""}">
@@ -159,36 +151,10 @@ class EntranceDoor extends LitElement {
   }
 
   renderSettings() {
-    const enabled = this.entity("autocloseEnabled")?.state;
-    const duration = this.entity("autocloseDuration");
-    const value = Number(duration?.state);
-    const available = Boolean(duration?.state?.trim()) && Number.isFinite(value);
-    const { min, max, step = "any" } = duration?.attributes ?? {};
-    const unit = duration?.attributes?.unit_of_measurement || "s";
-
     return html`
       <section id="door-settings" aria-label=${this.t("doorAuto")}>
-        <div class="row">
-          <span>${this.t("doorAuto")}</span>
-          <button type="button" aria-pressed=${enabled === "on"}
-            ?disabled=${!this.hass.callService || !!this.pending || !["on", "off"].includes(enabled)}
-            @click=${this.setAutocloseEnabled}>
-            ${enabled === "on" ? this.t("on") : enabled === "off" ? this.t("off") : this.t("doorMissing")}
-          </button>
-        </div>
-        <form @submit=${this.saveDuration}>
-          <label for="door-duration">${this.t("doorDuration")} (${unit})</label>
-          <div class="row">
-            <input id="door-duration" name="duration" type="number" required
-              min=${min ?? ""} max=${max ?? ""} step=${step}
-              .value=${available ? duration.state : ""}
-              placeholder=${available ? "" : this.t("doorMissing")}
-              ?disabled=${!this.hass.callService || !!this.pending || !available}>
-            <button type="submit" ?disabled=${!this.hass.callService || !!this.pending || !available}>${this.t("doorSave")}</button>
-          </div>
-        </form>
-
-        <small class="secondary">ManyWidgets 0.1.36 · ${this.config.entities.lock} · ${this.entity("lock")?.state ?? "—"}</small>
+        ${renderAutoclose(this)}
+        <small class="secondary">ManyWidgets 0.1.37 · ${this.config.entities.lock} · ${this.entity("lock")?.state ?? "—"}</small>
       </section>
     `;
   }
@@ -242,7 +208,7 @@ class EntranceDoor extends LitElement {
   }
 
   static get styles() {
-    return css`
+    return [autocloseStyles, css`
       :host, ha-card { display: block; }
       ha-icon:not(:defined) { font-size: var(--mdc-icon-size, 22px); line-height: 1; }
       ha-icon:not(:defined)::before { content: "🔒"; }
@@ -340,10 +306,9 @@ class EntranceDoor extends LitElement {
         padding-top: 12px;
         border-top: 1px solid var(--divider-color, #ccc);
       }
-      form .row { margin-top: 6px; justify-content: flex-start; }
-      input { width: 10em; min-width: 0; }
+      small { overflow-wrap:anywhere; }
       .error { color: var(--error-color, #db4437); }
-    `;
+    `];
   }
 }
 

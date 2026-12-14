@@ -269,9 +269,9 @@ function presenceDemoHass(config) {
 
 function doorDemoHass({entities},card) {
   const states={}
-  const values={lock:'locked',contact:'off',autocloseEnabled:'on',autocloseDuration:'90',autocloseAt:'0'}
+  const values={lock:'locked',contact:'off',autocloseEnabled:'on',autocloseDuration:'900',autocloseAt:'0'}
   for (const [key,id] of Object.entries(entities)) {
-    states[id]={state:values[key],attributes:key==='autocloseDuration'?{min:5,max:600,step:5}:{}}
+    states[id]={state:values[key],attributes:key==='autocloseDuration'?{min:30,max:3600,step:1}:{}}
   }
   const hass={states,language:language()}
   if (card) hass.callService=async (domain,service,{entity_id,value})=>{

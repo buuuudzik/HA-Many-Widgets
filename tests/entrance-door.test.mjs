@@ -8,7 +8,9 @@ import {parseWidgetYaml} from '../many_widgets/tools/yaml-config.mjs'
 
 const widget=widgets.find(item=>item.id==='entrance-door')
 const defaults=parseWidgetYaml(widgetYaml(widget),widget.type)
-const source=fs.readFileSync(new URL('../many_widgets/cards/entrance-door.mjs',import.meta.url),'utf8')
+const shared=fs.readFileSync(new URL('../many_widgets/cards/shared/autoclose.mjs',import.meta.url),'utf8')
+  .replace(/^import.*$/gm,'').replace(/^export /gm,'')
+const source=shared+'\n'+fs.readFileSync(new URL('../many_widgets/cards/entrance-door.mjs',import.meta.url),'utf8')
   .replace(/^import.*$/gm,'')
 const template = (strings, ...values) => String.raw({ raw: strings }, ...values);
 const context = {
@@ -109,7 +111,7 @@ test("renders autoclose status, duration constraints, and the card version", () 
 
   card.settingsOpen = true;
   const settings = card.render();
-  assert.match(settings, /Czas autozamykania \(min\)/);
+  assert.match(settings, /Czas autozamykania: <output>10 min/);
   assert.match(settings, /min=5 max=30 step=5/);
 });
 
@@ -117,23 +119,8 @@ test("saves a valid duration and ignores invalid or disabled inputs", async () =
   const { card, calls, setState } = setup({
     entities: { autocloseDuration: "input_number.other_duration" },
   });
-  setState("autocloseDuration", "10");
-  let prevented = false;
-  const input = { valueAsNumber: 15, reportValidity: () => true };
-  const event = {
-    preventDefault() { prevented = true; },
-    currentTarget: { elements: { duration: input } },
-  };
-  await card.saveDuration(event);
-  assert.equal(prevented, true);
-  input.disabled = true;
-  await card.saveDuration(event);
-  input.disabled = false;
-  input.reportValidity = () => false;
-  await card.saveDuration(event);
-  input.reportValidity = () => true;
-  input.valueAsNumber = NaN;
-  await card.saveDuration(event);
+  setState("autocloseDuration", "10", {min:5,max:30,step:5});
+  for (const n of [15, 2, 31, 16, NaN]) await card.setAutocloseDuration(n);
   assert.deepEqual(calls, [{
     domain: "input_number", service: "set_value", entity_id: "input_number.other_duration", value: 15,
   }]);
@@ -288,4 +275,21 @@ test("pending commands and read-only previews still disable controls", () => {
   card.pending = null;
   delete card.hass.callService;
   checkDisabled();
+});
+
+test("autoclose presets honor the entity range and track slider edits before saving", () => {
+  const { card, setState, calls } = setup();
+  setState("autocloseEnabled", "on");
+  setState("autocloseDuration", "900", {min:30,max:3600,step:1});
+  card.settingsOpen = true;
+  const settings = card.render();
+  assert.match(settings, /auto-switch toggle-on/);
+  assert.match(settings, /30s.*1min.*5min.*15min/s);
+  assert.match(settings, /aria-pressed=true[^<]*>15min/);
+  card.durationDraft = 301;
+  assert.match(card.render(), /<output>5min 1s/);
+  assert.equal(calls.length, 0);
+  card.durationDraft = undefined;
+  setState("autocloseDuration", "300", {min:60,max:600,step:60});
+  assert.doesNotMatch(card.render(), />30s<|>15min</);
 });
