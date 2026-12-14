@@ -11,6 +11,10 @@ const LOCK_LABELS = {
   opening: "doorOpening",
 };
 
+function lockLabel(state) {
+  return Object.hasOwn(LOCK_LABELS, state) ? LOCK_LABELS[state] : "doorMissing";
+}
+
 function doorStatus(contact, lock, t) {
   if (lock === "jammed") {
     return { level: "danger", message: contact === "on"
@@ -96,7 +100,7 @@ class EntranceDoor extends LitElement {
   canSetLock(shouldLock) {
     if (!this.hass?.callService || this.pending) return false;
     const state = this.entity("lock")?.state;
-    if (state === "unavailable") return true;
+    if (lockLabel(state) === "doorMissing") return true;
     return shouldLock
       ? (state === "unlocked" || state === "jammed") && this.entity("contact")?.state === "off"
       : state === "locked" || state === "jammed";
@@ -184,6 +188,7 @@ class EntranceDoor extends LitElement {
           </div>
         </form>
 
+        <small class="secondary">ManyWidgets 0.1.36 · ${this.config.entities.lock} · ${this.entity("lock")?.state ?? "—"}</small>
       </section>
     `;
   }
@@ -219,7 +224,7 @@ class EntranceDoor extends LitElement {
             <div>
               <strong class="status-message">${status.message}</strong>
               <div>${doorLabel}</div>
-              <div class="secondary">${this.t("doorLock")} · ${this.t(LOCK_LABELS[lock] ?? "doorMissing")}</div>
+              <div class="secondary">${this.t("doorLock")} · ${this.t(lockLabel(lock))}</div>
             </div>
           </div>
           ${this.renderAutocloseStatus(lock)}

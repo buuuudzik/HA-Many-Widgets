@@ -258,15 +258,30 @@ test("unavailable lock permits both manual commands regardless of contact state"
   }
 });
 
-test("unavailable override excludes missing or unknown locks, pending commands and previews", () => {
+test("every Niedostępny label allows both commands to the configured lock", async () => {
+  const { card, calls, setState } = setup({entities:{lock:"lock.front"}});
+  setState("contact", "off");
+  for (const state of [undefined, "unknown", "unavailable", "unlatched", "other"]) {
+    if (state !== undefined) setState("lock", state);
+    const output = card.render();
+    assert.match(output, /Zamek · Niedostępny/);
+    const actions = output.split('class="actions"')[1].split('</div>')[0];
+    assert.equal(actions.match(/\?disabled=false/g)?.length, 2);
+    await card.setLock(true);
+    await card.setLock(false);
+    assert.deepEqual(calls.splice(0), [
+      {domain:"lock", service:"lock", entity_id:"lock.front"},
+      {domain:"lock", service:"unlock", entity_id:"lock.front"},
+    ]);
+  }
+});
+
+test("pending commands and read-only previews still disable controls", () => {
   const { card, setState } = setup();
   const checkDisabled = () => {
     assert.equal(card.canSetLock(true), false);
     assert.equal(card.canSetLock(false), false);
   };
-  checkDisabled();
-  setState("lock", "unknown");
-  checkDisabled();
   setState("lock", "unavailable");
   card.pending = "lock";
   checkDisabled();
