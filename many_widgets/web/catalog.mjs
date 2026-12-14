@@ -9,6 +9,14 @@ export const phaseSensors = {
   power_active:'powerSensor',power_reactive:'reactivePower',power_apparent:'apparentPower',
   total_forward_active_energy:'energyTotal',total_forward_reactive_energy:'reactiveEnergy',
 }
+const doorDefaults = {
+  lock: "lock.narcyzowa_budziki",
+  contact: "binary_sensor.kontaktron_drzwi_wejsciowe_contact",
+  autocloseEnabled: "input_boolean.drzwi_autozamykanie_wl_wyl",
+  autocloseDuration: "input_number.drzwi_autozamykanie_czas",
+  autocloseAt: "input_number.drzwi_autozamykanie_kiedy",
+};
+
 export const widgets = [
   {id:'socket',type:'custom:manywidgets-socket',
     optionalEntities:[0,3,4,5],
@@ -99,6 +107,16 @@ export const widgets = [
         ...(show_qr ? [] : ['show_qr: false']),
       ].join('\n')
     }},
+  {id:'entrance-door',type:'custom:entrance-door',
+    entities:Object.values(doorDefaults),
+    fields:['doorLock','doorContact','doorAuto','doorDuration','doorDeadline'],
+    optionalEntities:[2,3,4],
+    yaml:(entities,{name})=>[
+      'type: custom:entrance-door',
+      ...(name ? ['title: '+JSON.stringify(name)] : []),
+      'entities:',
+      ...Object.keys(doorDefaults).flatMap((key,i)=>entities[i] ? ['  '+key+': '+entities[i]] : []),
+    ].join('\n')},
 ]
 
 export function resourceFor(widget) {

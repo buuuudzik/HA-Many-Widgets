@@ -9,6 +9,8 @@ A Home Assistant app for finding, previewing, configuring, and copying dashboard
 
 ## English
 
+`custom:entrance-door` — Entrance door requires a lock and door contact. Auto-lock needs an existing automation.
+
 **Wi-Fi Share** opens a dialog with the network name, password, optional notes, and a connection QR code generated on the device. Copy the name, password, or all details. Anyone who can view the card can reveal its password.
 
 Each catalog card has an inline preview with sample readings and local chart data. Open **Demo · Configure** for the full card.
@@ -86,6 +88,8 @@ Set `disk_history` to `day`, `week` (default), or `month` for the last 24 hours,
 
 ## Polski
 
+`custom:entrance-door` — Drzwi wejściowe wymagają zamka i kontaktronu. Autozamykanie wymaga istniejącej automatyzacji.
+
 **Udostępnianie Wi-Fi** otwiera okno z nazwą sieci, hasłem, opcjonalnymi notatkami i lokalnie generowanym kodem QR. Możesz skopiować nazwę, hasło lub komplet danych. Każdy, kto widzi kartę, może odsłonić hasło.
 
 Każda karta w katalogu ma podgląd z przykładowymi odczytami i lokalnymi danymi wykresów. Pełną kartę otworzysz przez **Demo · Konfiguruj**.
@@ -99,6 +103,8 @@ Karta pomiarowa pokazuje moc w W oraz wybrany odczyt energii w kWh. Opcjonalna e
 Karta **Wykorzystanie serwera** pokazuje m.in. wykres zajętości dysku z ostatnich 7 dni. Ustaw `disk_history` na `day`, `week` lub `month`, aby wybrać 24 godziny, 7 dni lub 30 dni. Włącz wybrane wykresy temperatur w tle w konfiguratorze lub ustaw `true` pod `charts` dla `cpu_temperature`, `disk_temperature` lub `pi_temperature`. Bieżąca prędkość wentylatora jest w nagłówku obok ikony zasilania. Historia pochodzi z Recorder. Zasób karty to `/local/manywidgets/server-usage.js`. Opcja `name` nadaje nazwę karcie. Opcja `temperature_view: chart` pokazuje wspólny wykres temperatur z bieżącymi wartościami w legendzie. Na karcie wybierz `1h` (domyślnie) lub `1d`, aby przełączyć wykresy temperatur między ostatnią godziną a ostatnimi 24 godzinami. W `load_history` wybierz `raw` lub maksima `max_5m`, `max_15m`, `max_30m`, `max_1h` i `max_1d`. Ostatni tryb pokazuje maksimum z całych 24 godzin.
 
 ## Deutsch
+
+`custom:entrance-door` — Die Haustür benötigt Schloss und Türkontakt. Automatisches Verriegeln benötigt eine Automatisierung.
 
 **WLAN teilen** öffnet einen Dialog mit Netzwerkname, Passwort, optionalen Notizen und einem lokal erzeugten QR-Code. Name, Passwort und alle Daten lassen sich kopieren. Wer die Karte sieht, kann das Passwort anzeigen.
 
@@ -114,6 +120,8 @@ Die Karte zeigt Leistung in W und wahlweise die Gesamtenergie oder den heutigen 
 
 ## Español
 
+`custom:entrance-door` — La puerta de entrada requiere cerradura y contacto. El bloqueo automático requiere una automatización.
+
 **Compartir Wi-Fi** abre un cuadro con el nombre de la red, la contraseña, notas opcionales y un código QR generado localmente. Puedes copiar el nombre, la contraseña o todos los datos. Quien pueda ver la tarjeta puede mostrar la contraseña.
 
 Cada tarjeta del catálogo incluye una vista previa con datos de ejemplo locales. Abre **Demo · Configurar** para ver la tarjeta completa.
@@ -127,6 +135,8 @@ La tarjeta muestra potencia en W y permite elegir la energía total o la del dí
 **Uso del servidor** muestra el uso del disco de los últimos siete días. Configura `disk_history` como `day`, `week` o `month`. Activa los gráficos de fondo de temperatura por separado en `charts` con `cpu_temperature`, `disk_temperature` y `pi_temperature`. Para CPU y RAM, `load_history` muestra todas las lecturas (`raw`) o los máximos de cada 5 o 15 minutos (`max_5m`, `max_15m`). Usa `name` para nombrar la tarjeta y `temperature_view: chart` para combinar las temperaturas en un gráfico con `1h` o `1d`. También puedes usar `max_30m`, `max_1h` o `max_1d`.
 
 ## Français
+
+`custom:entrance-door` — La porte d’entrée nécessite une serrure et un contact. Le verrouillage automatique nécessite une automatisation.
 
 **Partager le Wi-Fi** ouvre une fenêtre avec le nom du réseau, le mot de passe, des notes facultatives et un code QR généré localement. Copiez le nom, le mot de passe ou toutes les informations. Toute personne qui voit la carte peut afficher le mot de passe.
 
@@ -142,6 +152,8 @@ La carte affiche la puissance en W et, au choix, l’énergie totale ou celle du
 
 ## Italiano
 
+`custom:entrance-door` — La porta d’ingresso richiede serratura e contatto. Il blocco automatico richiede un’automazione.
+
 **Condividi Wi-Fi** apre una finestra con nome della rete, password, note facoltative e un codice QR generato in locale. Puoi copiare il nome, la password o tutti i dati. Chi vede la scheda può mostrare la password.
 
 Ogni scheda del catalogo mostra un’anteprima con dati di esempio locali. Apri **Demo · Configura** per vedere la scheda completa.
@@ -155,6 +167,8 @@ La scheda mostra la potenza in W e, a scelta, l’energia totale o quella di ogg
 **Utilizzo del server** mostra l’utilizzo del disco negli ultimi sette giorni. Imposta `disk_history` su `day`, `week` o `month`. Attiva singolarmente i grafici di temperatura in `charts` con `cpu_temperature`, `disk_temperature` e `pi_temperature`. Per CPU e RAM, `load_history` mostra tutti i valori (`raw`) o i massimi ogni 5 o 15 minuti (`max_5m`, `max_15m`). Usa `name` per dare un nome alla scheda e `temperature_view: chart` per riunire le temperature in un grafico con `1h` o `1d`. Sono disponibili anche `max_30m`, `max_1h` e `max_1d`.
 
 ## Português
+
+`custom:entrance-door` — A porta de entrada requer fechadura e contacto. O bloqueio automático requer uma automatização.
 
 **Partilhar Wi-Fi** abre uma janela com o nome da rede, a palavra-passe, notas opcionais e um código QR gerado localmente. Copie o nome, a palavra-passe ou todos os dados. Quem vê o cartão pode revelar a palavra-passe.
 

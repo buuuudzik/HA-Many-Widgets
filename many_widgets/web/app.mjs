@@ -267,6 +267,26 @@ function presenceDemoHass(config) {
   return {states,language:language()}
 }
 
+function doorDemoHass({entities},card) {
+  const states={}
+  const values={lock:'locked',contact:'off',autocloseEnabled:'on',autocloseDuration:'90',autocloseAt:'0'}
+  for (const [key,id] of Object.entries(entities)) {
+    states[id]={state:values[key],attributes:key==='autocloseDuration'?{min:5,max:600,step:5}:{}}
+  }
+  const hass={states,language:language()}
+  if (card) hass.callService=async (domain,service,{entity_id,value})=>{
+    states[entity_id].state=domain==='lock' ? service+'ed' :
+      domain==='input_boolean' ? service.slice(5) : String(value)
+    if (entities.autocloseAt) {
+      const seconds=Number(states[entities.autocloseDuration]?.state)
+      states[entities.autocloseAt].state=states[entities.lock].state==='unlocked' && seconds
+        ? String(Date.now()/1000+seconds) : '0'
+    }
+    card.hass={...hass}
+  }
+  return hass
+}
+
 async function mountImportedDemo(widget,host,compact=false) {
   await import('./bundled/'+widget.id+'.js')
   if (!host.isConnected || (!compact && (active!==widget || !dialog.open))) return
@@ -277,14 +297,16 @@ async function mountImportedDemo(widget,host,compact=false) {
     host.replaceChildren(card)
     return
   }
-  if (widget.id==='server-usage') {
+  if (widget.id==='entrance-door' || widget.id==='server-usage') {
     const card=document.createElement(widget.id)
     const options=configOptions(widget)
     const {parseWidgetYaml}=await import('./bundled/yaml-config.js')
     if (!host.isConnected || (!compact && (active!==widget || !dialog.open))) return
-    const config=compact ? {} : parseWidgetYaml(widgetYaml(widget,drafts.get(widget.id),options),widget.type)
+    const door=widget.id==='entrance-door'
+    const config=compact && !door ? {} : parseWidgetYaml(
+      widgetYaml(widget,compact ? widget.entities : drafts.get(widget.id),compact ? {} : options),widget.type)
     card.setConfig(config)
-    card.hass=serverDemoHass(config)
+    card.hass=door ? doorDemoHass(config,card) : serverDemoHass(config)
     host.replaceChildren(card)
     return
   }
@@ -428,6 +450,7 @@ const samples = {
 }
 
 function sampleYamlHass(config) {
+  if (config.type==='custom:entrance-door') return doorDemoHass(config)
   if (config.type==='custom:presence-house') return presenceDemoHass(config)
   if (config.type==='custom:device-stability') return stabilityDemoHass(config.entity)
   if (config.type==='custom:server-usage') return serverDemoHass(config)
@@ -645,12 +668,12 @@ document.addEventListener('input',({target})=>{
   if (target.id==='widget-name' && active?.id!=='socket') {
     names.set(active.id,target.value)
     updateYaml()
-    if (['server-usage','device-stability','presence-house'].includes(active.id)) void showImportedDemo(active).catch(()=>{})
+    if (['server-usage','device-stability','presence-house','entrance-door'].includes(active.id)) void showImportedDemo(active).catch(()=>{})
   }
   if (dialog.contains(target) && (target.name==='entity' || target.matches('[data-wifi],[data-phase],[data-series-name],#series-unit,[data-server-chart],#server-disk-history,#server-load-history,#server-temperature-view,#stability-range,#stability-legend,#mini-optimized,#presence-gate-inverted'))) {
     updateYaml()
     if (active.id==='socket') updateSocketDemo()
-    if ((target.id==='mini-optimized' || ['nice-pie-chart','server-usage','device-stability','presence-house'].includes(active.id)) && $('#yaml').value) void showImportedDemo(active).catch(()=>{})
+    if ((target.id==='mini-optimized' || ['nice-pie-chart','server-usage','device-stability','presence-house','entrance-door'].includes(active.id)) && $('#yaml').value) void showImportedDemo(active).catch(()=>{})
   }
 })
 document.addEventListener('change',({target})=>{
