@@ -267,6 +267,26 @@ function presenceDemoHass(config) {
   return {states,language:language()}
 }
 
+function kettleDemoHass({entities:e},card) {
+  const values={temperature:'84',target:'100',duration:'30',keepWarm:'off',start:'on',status:'heating'}
+  const states=Object.fromEntries(Object.entries(values).map(([key,state])=>[e[key],{state,attributes:
+    key==='duration'?{min:0,max:720,step:1,unit_of_measurement:'min'}:
+    key==='target'?{min:0,max:100,step:1,unit_of_measurement:'°C'}:{}}]))
+  const hass={states,language:language(),callApi:async()=>{
+    const now=Date.now()
+    const samples=[24,24,24,25,32,55,80,98,99,94,88,84,78,73,69,65,61,57,54,51,48,46,44,42,40,39,38,38,46,65,84]
+    return [samples.map((state,i)=>({entity_id:e.temperature,state:String(state),
+      last_changed:new Date(now-(30-i)*120000).toISOString()}))]
+  }}
+  if (card) hass.callService=async (domain,service,{entity_id,value})=>{
+    states[entity_id].state=domain==='number'?String(value):service==='turn_on'?'on':'off'
+    const heating=states[e.start].state==='on'
+    states[e.status].state=heating?'heating':states[e.keepWarm].state==='on'?'warm':'cooling'
+    card.hass={...hass}
+  }
+  return hass
+}
+
 function doorDemoHass({entities},card) {
   const states={}
   const values={lock:'locked',contact:'off',autocloseEnabled:'on',autocloseDuration:'900',autocloseAt:'0'}
@@ -297,16 +317,16 @@ async function mountImportedDemo(widget,host,compact=false) {
     host.replaceChildren(card)
     return
   }
-  if (widget.id==='entrance-door' || widget.id==='server-usage') {
+  if (['entrance-door','smart-kettle','server-usage'].includes(widget.id)) {
     const card=document.createElement(widget.id)
     const options=configOptions(widget)
     const {parseWidgetYaml}=await import('./bundled/yaml-config.js')
     if (!host.isConnected || (!compact && (active!==widget || !dialog.open))) return
-    const door=widget.id==='entrance-door'
-    const config=compact && !door ? {} : parseWidgetYaml(
+    const config=compact && widget.id==='server-usage' ? {} : parseWidgetYaml(
       widgetYaml(widget,compact ? widget.entities : drafts.get(widget.id),compact ? {} : options),widget.type)
     card.setConfig(config)
-    card.hass=door ? doorDemoHass(config,card) : serverDemoHass(config)
+    card.hass=widget.id==='smart-kettle' ? kettleDemoHass(config,card) :
+      widget.id==='entrance-door' ? doorDemoHass(config,card) : serverDemoHass(config)
     host.replaceChildren(card)
     return
   }
@@ -450,6 +470,7 @@ const samples = {
 }
 
 function sampleYamlHass(config) {
+  if (config.type==='custom:smart-kettle') return kettleDemoHass(config)
   if (config.type==='custom:entrance-door') return doorDemoHass(config)
   if (config.type==='custom:presence-house') return presenceDemoHass(config)
   if (config.type==='custom:device-stability') return stabilityDemoHass(config.entity)
@@ -668,12 +689,12 @@ document.addEventListener('input',({target})=>{
   if (target.id==='widget-name' && active?.id!=='socket') {
     names.set(active.id,target.value)
     updateYaml()
-    if (['server-usage','device-stability','presence-house','entrance-door'].includes(active.id)) void showImportedDemo(active).catch(()=>{})
+    if (['server-usage','device-stability','presence-house','entrance-door','smart-kettle'].includes(active.id)) void showImportedDemo(active).catch(()=>{})
   }
   if (dialog.contains(target) && (target.name==='entity' || target.matches('[data-wifi],[data-phase],[data-series-name],#series-unit,[data-server-chart],#server-disk-history,#server-load-history,#server-temperature-view,#stability-range,#stability-legend,#mini-optimized,#presence-gate-inverted'))) {
     updateYaml()
     if (active.id==='socket') updateSocketDemo()
-    if ((target.id==='mini-optimized' || ['nice-pie-chart','server-usage','device-stability','presence-house','entrance-door'].includes(active.id)) && $('#yaml').value) void showImportedDemo(active).catch(()=>{})
+    if ((target.id==='mini-optimized' || ['nice-pie-chart','server-usage','device-stability','presence-house','entrance-door','smart-kettle'].includes(active.id)) && $('#yaml').value) void showImportedDemo(active).catch(()=>{})
   }
 })
 document.addEventListener('change',({target})=>{

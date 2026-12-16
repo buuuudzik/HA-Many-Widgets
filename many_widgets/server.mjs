@@ -15,6 +15,7 @@ const dashboardEntries = {
   'server-usage.js':'server-usage.js',
   'device-stability.js':'device-stability.js',
   'presence-house.js':'presence-house.js',
+  'smart-kettle.js':'smart-kettle.js',
   'entrance-door.js':'entrance-door.js',
   'wifi-share.js':'wifi-share.js',
 }

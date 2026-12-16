@@ -1,6 +1,6 @@
 # ManyWidgets
 
-A Home Assistant app for finding, previewing, configuring, and copying dashboard cards. The catalog includes Power Socket, Energy Monitor, Energy Mini, Nice Pie Chart, Server Usage, and Wi-Fi Share. Each card has a demo with sample data.
+A Home Assistant app for finding, previewing, configuring, and copying dashboard cards. The catalog includes Power Socket, Energy Monitor, Energy Mini, Nice Pie Chart, Server Usage, Smart Kettle, and Wi-Fi Share. Each card has a demo with sample data.
 
 [![Add ManyWidgets to Home Assistant](https://my.home-assistant.io/badges/supervisor_add_addon_repository.svg)](https://my.home-assistant.io/redirect/supervisor_add_addon_repository/?repository_url=https%3A%2F%2Fgithub.com%2Fbuuuudzik%2FHA-Many-Widgets)
 [![Buy me a coffee](https://img.shields.io/badge/Buy%20me%20a%20coffee-FFDD00?style=for-the-badge&logo=buymeacoffee&logoColor=black)](https://buymeacoffee.com/buuuudzik)
@@ -8,6 +8,8 @@ A Home Assistant app for finding, previewing, configuring, and copying dashboard
 [English](#english) · [Polski](#polski) · [Deutsch](#deutsch) · [Español](#español) · [Français](#français) · [Italiano](#italiano) · [Português](#português)
 
 ## English
+
+The animated kettle shows the last hour of water temperature. Set the target and keep-warm time, start or stop heating and toggle keep-warm mode. [YAML](#smart-kettle)
 
 `custom:entrance-door` — Entrance door requires a lock and door contact. Auto-lock needs an existing automation.
 
@@ -88,6 +90,8 @@ Set `disk_history` to `day`, `week` (default), or `month` for the last 24 hours,
 
 ## Polski
 
+Animowany czajnik pokazuje temperaturę wody z ostatniej godziny. Ustaw temperaturę docelową i czas podtrzymania, włącz lub zatrzymaj grzanie i przełącz podtrzymywanie ciepła. [YAML](#smart-kettle)
+
 `custom:entrance-door` — Drzwi wejściowe wymagają zamka i kontaktronu. Autozamykanie wymaga istniejącej automatyzacji.
 
 **Udostępnianie Wi-Fi** otwiera okno z nazwą sieci, hasłem, opcjonalnymi notatkami i lokalnie generowanym kodem QR. Możesz skopiować nazwę, hasło lub komplet danych. Każdy, kto widzi kartę, może odsłonić hasło.
@@ -103,6 +107,8 @@ Karta pomiarowa pokazuje moc w W oraz wybrany odczyt energii w kWh. Opcjonalna e
 Karta **Wykorzystanie serwera** pokazuje m.in. wykres zajętości dysku z ostatnich 7 dni. Ustaw `disk_history` na `day`, `week` lub `month`, aby wybrać 24 godziny, 7 dni lub 30 dni. Włącz wybrane wykresy temperatur w tle w konfiguratorze lub ustaw `true` pod `charts` dla `cpu_temperature`, `disk_temperature` lub `pi_temperature`. Bieżąca prędkość wentylatora jest w nagłówku obok ikony zasilania. Historia pochodzi z Recorder. Zasób karty to `/local/manywidgets/server-usage.js`. Opcja `name` nadaje nazwę karcie. Opcja `temperature_view: chart` pokazuje wspólny wykres temperatur z bieżącymi wartościami w legendzie. Na karcie wybierz `1h` (domyślnie) lub `1d`, aby przełączyć wykresy temperatur między ostatnią godziną a ostatnimi 24 godzinami. W `load_history` wybierz `raw` lub maksima `max_5m`, `max_15m`, `max_30m`, `max_1h` i `max_1d`. Ostatni tryb pokazuje maksimum z całych 24 godzin.
 
 ## Deutsch
+
+Der animierte Wasserkocher zeigt die Wassertemperatur der letzten Stunde. Zieltemperatur und Warmhaltezeit lassen sich einstellen, Heizung und Warmhaltefunktion ein- und ausschalten. [YAML](#smart-kettle)
 
 `custom:entrance-door` — Die Haustür benötigt Schloss und Türkontakt. Automatisches Verriegeln benötigt eine Automatisierung.
 
@@ -120,6 +126,8 @@ Die Karte zeigt Leistung in W und wahlweise die Gesamtenergie oder den heutigen 
 
 ## Español
 
+El hervidor animado muestra la temperatura del agua durante la última hora. Ajusta la temperatura y el tiempo de mantenimiento, inicia o detén el calentamiento y activa o desactiva el mantenimiento del calor. [YAML](#smart-kettle)
+
 `custom:entrance-door` — La puerta de entrada requiere cerradura y contacto. El bloqueo automático requiere una automatización.
 
 **Compartir Wi-Fi** abre un cuadro con el nombre de la red, la contraseña, notas opcionales y un código QR generado localmente. Puedes copiar el nombre, la contraseña o todos los datos. Quien pueda ver la tarjeta puede mostrar la contraseña.
@@ -135,6 +143,8 @@ La tarjeta muestra potencia en W y permite elegir la energía total o la del dí
 **Uso del servidor** muestra el uso del disco de los últimos siete días. Configura `disk_history` como `day`, `week` o `month`. Activa los gráficos de fondo de temperatura por separado en `charts` con `cpu_temperature`, `disk_temperature` y `pi_temperature`. Para CPU y RAM, `load_history` muestra todas las lecturas (`raw`) o los máximos de cada 5 o 15 minutos (`max_5m`, `max_15m`). Usa `name` para nombrar la tarjeta y `temperature_view: chart` para combinar las temperaturas en un gráfico con `1h` o `1d`. También puedes usar `max_30m`, `max_1h` o `max_1d`.
 
 ## Français
+
+La bouilloire animée affiche la température de l’eau sur la dernière heure. Réglez la température cible et la durée du maintien au chaud, puis commandez la chauffe et le maintien au chaud. [YAML](#smart-kettle)
 
 `custom:entrance-door` — La porte d’entrée nécessite une serrure et un contact. Le verrouillage automatique nécessite une automatisation.
 
@@ -152,6 +162,8 @@ La carte affiche la puissance en W et, au choix, l’énergie totale ou celle du
 
 ## Italiano
 
+Il bollitore animato mostra la temperatura dell’acqua nell’ultima ora. Regola la temperatura e la durata del mantenimento in caldo e controlla il riscaldamento e il mantenimento in caldo. [YAML](#smart-kettle)
+
 `custom:entrance-door` — La porta d’ingresso richiede serratura e contatto. Il blocco automatico richiede un’automazione.
 
 **Condividi Wi-Fi** apre una finestra con nome della rete, password, note facoltative e un codice QR generato in locale. Puoi copiare il nome, la password o tutti i dati. Chi vede la scheda può mostrare la password.
@@ -167,6 +179,8 @@ La scheda mostra la potenza in W e, a scelta, l’energia totale o quella di ogg
 **Utilizzo del server** mostra l’utilizzo del disco negli ultimi sette giorni. Imposta `disk_history` su `day`, `week` o `month`. Attiva singolarmente i grafici di temperatura in `charts` con `cpu_temperature`, `disk_temperature` e `pi_temperature`. Per CPU e RAM, `load_history` mostra tutti i valori (`raw`) o i massimi ogni 5 o 15 minuti (`max_5m`, `max_15m`). Usa `name` per dare un nome alla scheda e `temperature_view: chart` per riunire le temperature in un grafico con `1h` o `1d`. Sono disponibili anche `max_30m`, `max_1h` e `max_1d`.
 
 ## Português
+
+A chaleira animada mostra a temperatura da água na última hora. Ajuste a temperatura e o tempo de conservação do calor e controle o aquecimento e a manutenção da temperatura. [YAML](#smart-kettle)
 
 `custom:entrance-door` — A porta de entrada requer fechadura e contacto. O bloqueio automático requer uma automatização.
 
@@ -260,3 +274,18 @@ show_qr: true
 ```
 
 Set `name` for a custom card title, omit `password` for an open network, or use `show_qr: false` to hide the QR code. The card stores the credentials in its dashboard configuration.
+
+## Smart Kettle
+
+![Light](screenshots/kettle.png) ![Dark](screenshots/kettle-dark.png)
+
+```yaml
+type: custom:smart-kettle
+entities:
+  temperature: sensor.czajnik_current_temperature
+  target: number.czajnik_temperatura
+  duration: number.czajnik_heat_preservation_time
+  keepWarm: switch.czajnik_heat_preservation
+  start: switch.czajnik_start
+  status: sensor.czajnik_status
+```

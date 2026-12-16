@@ -17,6 +17,15 @@ const doorDefaults = {
   autocloseAt: "input_number.drzwi_autozamykanie_kiedy",
 };
 
+const kettleDefaults = {
+  temperature:'sensor.czajnik_current_temperature',
+  target:'number.czajnik_temperatura',
+  duration:'number.czajnik_heat_preservation_time',
+  keepWarm:'switch.czajnik_heat_preservation',
+  start:'switch.czajnik_start',
+  status:'sensor.czajnik_status',
+}
+
 export const widgets = [
   {id:'socket',type:'custom:manywidgets-socket',
     optionalEntities:[0,3,4,5],
@@ -116,6 +125,15 @@ export const widgets = [
       ...(name ? ['title: '+JSON.stringify(name)] : []),
       'entities:',
       ...Object.keys(doorDefaults).flatMap((key,i)=>entities[i] ? ['  '+key+': '+entities[i]] : []),
+    ].join('\n')},
+  {id:'smart-kettle',type:'custom:smart-kettle',
+    entities:Object.values(kettleDefaults),
+    fields:['kettleTemperature','kettleTarget','kettleDuration','kettleKeep','kettlePower','kettleStatus'],
+    yaml:(entities,{name})=>[
+      'type: custom:smart-kettle',
+      ...(name ? ['title: '+JSON.stringify(name)] : []),
+      'entities:',
+      ...Object.keys(kettleDefaults).map((key,i)=>'  '+key+': '+entities[i]),
     ].join('\n')},
 ]
 
