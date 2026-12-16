@@ -48,9 +48,13 @@ main { padding-block: 2.3rem 3rem; }
 .card-actions { margin-top: .25rem; }
 .panel { padding: 1.2rem; max-width: 46rem; }
 .panel p { margin-block: .8rem; }
-dialog { width: min(48rem,100% - 1rem); max-height: 95dvh; border: 1px solid var(--line); border-radius: .9rem; color: var(--ink); background: var(--paper); padding: 1rem; }
+dialog { width: min(48rem,100% - 1rem); max-height: 95dvh; border: 1px solid var(--line); border-radius: .9rem; color: var(--ink); background: var(--paper); padding: 0 1rem 1rem; overflow: auto; }
 dialog::backdrop { background: #13231bb8; }
-dialog header { display: flex; align-items: start; justify-content: space-between; gap: .75rem; margin-bottom: 1rem; }
+dialog > header {
+  position: sticky; top: 0; z-index: 2; background: var(--paper);
+  display: flex; align-items: start; justify-content: space-between; gap: .75rem;
+  margin-inline: -1rem; padding: 1rem;
+}
 dialog header button { font-size: 1.2rem; padding: .2rem .65rem; }
 .detail { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1.3fr); gap: 1rem; }
 .eyebrow { font-size: .8rem; font-weight: 650; color: var(--muted); margin-bottom: .35rem; }
