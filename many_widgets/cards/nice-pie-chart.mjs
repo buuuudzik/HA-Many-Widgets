@@ -7,7 +7,9 @@ import {
 
 import {resolveLanguage,translate} from "../web/locale.mjs";
 
-const CARD_VERSION = "1.0.2";
+import {isSwitchedLoad, pieUnit, powerUnits} from "../web/pie-config.mjs";
+
+const CARD_VERSION = "1.2.0";
 const COLORS = ["#27935c", "#327fbd", "#df8a16", "#c64f70", "#8d62b4", "#008d88"];
 
 class NicePieChart extends LitElement {
@@ -24,15 +26,20 @@ class NicePieChart extends LitElement {
     return (value.toFixed(this.config.decimal_places || 0)+unit).trim();
   }
 
-  getNumber(entityId) {
+  getNumber(entityId, watts) {
     const entity = this.hass?.states?.[entityId];
     if (!entity?.state?.trim()) return null;
+    const target = this.config.unit?.trim();
+    if (isSwitchedLoad(entityId)) {
+      if (entity.state === "off") return 0;
+      if (entity.state !== "on" || !Number.isFinite(watts)) return null;
+      return watts / powerUnits[target];
+    }
     const value = Number(entity.state);
     if (!Number.isFinite(value) || value < 0) return null;
     const source = entity.attributes?.unit_of_measurement;
-    const target = this.config.unit?.trim();
     if (!source || !target || source === target) return value;
-    for (const units of [{mW:.001,W:1,kW:1000,MW:1e6},{Wh:1,kWh:1000,MWh:1e6}]) {
+    for (const units of [powerUnits,{Wh:1,kWh:1000,MWh:1e6}]) {
       if (Object.hasOwn(units,source) && Object.hasOwn(units,target)) return value*units[source]/units[target];
     }
     return null;
@@ -45,14 +52,27 @@ class NicePieChart extends LitElement {
     const title = this.config.title || translate("nice-pie-chart", language);
     const sumTitle = this.config.sumTitle || translate("total", language);
 
+    const groups = new Map();
+    const pieElements = [];
     let allKnownValue = 0;
-    const pieElements = entities.map((item) => {
-      const value = this.getNumber(item.entity);
-      if (value > 0) {
-        allKnownValue += value;
+    for (const item of entities) {
+      const value = this.getNumber(item.entity, item.power_w);
+      const name = item.name || this.hass?.states?.[item.entity]?.attributes?.friendly_name || item.entity;
+      const group = item.group?.trim();
+      allKnownValue += value ?? 0;
+      if (!group) {
+        pieElements.push({name, value});
+        continue;
       }
-      return { name: item.name || this.hass?.states?.[item.entity]?.attributes?.friendly_name || item.entity, value, entity: item.entity };
-    });
+      if (!groups.has(group)) {
+        const slice = {name: group, value: null, parts: []};
+        groups.set(group, slice);
+        pieElements.push(slice);
+      }
+      const slice = groups.get(group);
+      if (value !== null) slice.value = (slice.value ?? 0) + value;
+      slice.parts.push(name + " " + this.formatValue(value));
+    }
 
     let total;
 
@@ -100,7 +120,8 @@ class NicePieChart extends LitElement {
               ${legend.map((item,index) => html`
                 <li class="legend-row ${item.value > 0 ? "" : "inactive"}">
                   <span class="dot" style="background:${COLORS[index % COLORS.length]}" aria-hidden="true"></span>
-                  <span class="legend-name">${item.name}</span>
+                  <span class="legend-name">${item.name}${item.parts
+                    ? html` <small class="parts">(${item.parts.join(", ")})</small>` : ""}</span>
                   <strong class="legend-value">${this.formatValue(item.value)}</strong>
                 </li>`)}
             </ul>
@@ -118,13 +139,22 @@ class NicePieChart extends LitElement {
           (item.name!==undefined && typeof item.name!=="string"))) {
       throw new Error("Provide an entities list with an entity ID and optional name in each item.");
     }
+    if (config.entities.some(item=>item.group!==undefined && typeof item.group!=="string"))
+      throw new Error("group must be a string.");
     if (config.unit!==undefined && typeof config.unit!=="string") throw new Error("unit must be a string.");
     if (config.decimal_places!==undefined &&
         (!Number.isInteger(config.decimal_places) || config.decimal_places<0 || config.decimal_places>100)) {
       throw new Error("decimal_places must be an integer from 0 to 100.");
     }
 
-    this.config = config;
+    try {
+      const unit = pieUnit(config.entities, config.unit);
+      const smallLoad = config.entities.some(item => isSwitchedLoad(item.entity));
+      const precision = smallLoad ? ({kW:4, MW:7}[unit.trim()] ?? 1) : 0;
+      this.config = {decimal_places:precision, ...config, unit};
+    } catch (error) {
+      throw new Error(translate(error.message, resolveLanguage(this.hass?.language)));
+    }
   }
 
   static getStubConfig() { return {entities:[{entity:"sensor.kitchen_energy"},{entity:"sensor.office_energy"}]}; }
@@ -155,6 +185,7 @@ class NicePieChart extends LitElement {
       .inactive { color:var(--secondary-text-color,#566267); }
       .inactive .dot { opacity:.65; }
       .legend-name,.legend-value,.sum { overflow-wrap:anywhere; }
+      .parts { color:var(--secondary-text-color,#566267); font-size:.92em; }
       .legend-value,.sum strong { font-variant-numeric:tabular-nums; }
       .legend-value { text-align:end; font-weight:600; }
       .sum { display:flex; flex-wrap:wrap; align-items:baseline; justify-content:space-between;

@@ -68,3 +68,24 @@ test('the chart starts at HA midnight, including a daylight saving transition',(
     {time:2000,value:300},{time:3000,value:null},{time:4000,value:0},
   ])
 })
+
+test('pie generator keeps watts per switched series and a numeric main meter',()=>{
+  const pie=widgets.find(widget=>widget.id==='nice-pie-chart')
+  const ids=['switch.desk','sensor.pc','light.hall','sensor.total']
+  const options={seriesWatts:[8.5,999,12]}
+  const yaml=widgetYaml(pie,ids,options)
+  assert.match(yaml,/unit: " W"/)
+  assert.match(yaml,/switch.desk\n    power_w: 8.5/)
+  assert.match(yaml,/light.hall\n    power_w: 12/)
+  assert.doesNotMatch(yaml,/999/)
+  assert.throws(()=>widgetYaml(pie,ids),/piePowerRequired/)
+  assert.throws(()=>widgetYaml(pie,ids,{...options,unit:'Wh'}),/piePowerUnit/)
+  assert.throws(()=>widgetYaml(pie,[...ids.slice(0,3),'switch.main'],options),/invalidEntity/)
+})
+
+test('pie YAML quotes group labels and skips blank groups',()=>{
+  const pie=widgets.find(widget=>widget.id==='nice-pie-chart')
+  const yaml=widgetYaml(pie,undefined,{seriesGroups:[' Lampy: dom ',' ','Lampy: dom']})
+  assert.equal((yaml.match(/group: "Lampy: dom"/g)??[]).length,2)
+  assert.equal((yaml.match(/group:/g)??[]).length,2)
+})

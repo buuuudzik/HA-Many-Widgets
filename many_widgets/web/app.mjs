@@ -1,3 +1,4 @@
+import {isSwitchedLoad,powerUnits} from './pie-config.mjs'
 import {wifiExample} from './wifi-share-config.mjs'
 import {presenceHouseConfig} from "./presence-house-config.mjs"
 import {defaultStabilityRange,stabilityRanges} from "./device-stability-config.mjs"
@@ -319,7 +320,7 @@ async function mountImportedDemo(widget,host,compact=false) {
     host.replaceChildren(card)
     return
   }
-  if (['entrance-door','smart-kettle','server-usage'].includes(widget.id)) {
+  if (['entrance-door','smart-kettle','server-usage','nice-pie-chart'].includes(widget.id)) {
     const card=document.createElement(widget.id)
     const options=configOptions(widget)
     const {parseWidgetYaml}=await import('./bundled/yaml-config.js')
@@ -327,7 +328,8 @@ async function mountImportedDemo(widget,host,compact=false) {
     const config=compact && widget.id==='server-usage' ? {} : parseWidgetYaml(
       widgetYaml(widget,compact ? widget.entities : drafts.get(widget.id),compact ? {} : options),widget.type)
     card.setConfig(config)
-    card.hass=widget.id==='smart-kettle' ? kettleDemoHass(config,card) :
+    card.hass=widget.id==='nice-pie-chart' ? sampleYamlHass(config) :
+      widget.id==='smart-kettle' ? kettleDemoHass(config,card) :
       widget.id==='entrance-door' ? doorDemoHass(config,card) : serverDemoHass(config)
     host.replaceChildren(card)
     return
@@ -354,12 +356,10 @@ async function mountImportedDemo(widget,host,compact=false) {
   const types={
     'energy-monitor':['W','kWh','°C','kWh'],
     'energy-mini':['W','kWh','V','A'],
-    'nice-pie-chart':['kWh','kWh','kWh'],
   }
   const readings={
     'energy-monitor':[1430,3421.5,26,3421.5],
     'energy-mini':[580,264.5,231.5,2.51],
-    'nice-pie-chart':[3.2,1.8,5.1],
   }
   const states=Object.fromEntries(widget.entities.map((id,index)=>[id,
     {state:String(readings[widget.id][index]),attributes:{unit_of_measurement:types[widget.id][index]}}]))
@@ -386,15 +386,6 @@ async function mountImportedDemo(widget,host,compact=false) {
   }
   const config={title:translate(widget.id,language())}
   if (widget.id==='energy-mini' && !compact) config.optimized=configOptions(widget).optimized
-  if (widget.id==='nice-pie-chart') {
-    const {unit='kWh',seriesNames=[]}=compact ? {} : configOptions(widget)
-    const values=(compact ? null : drafts.get(widget.id)) || widget.entities
-    const sum=values[3] ? widget.entities[3] : undefined
-    Object.assign(config,{unit:unit?' '+unit:'',decimal_places:1,sum,
-      entities:widget.entities.slice(0,3).flatMap((entity,i)=>values[i]?[{entity,name:seriesNames[i] || translate('series'+(i+1),language())}]:[])})
-    for (const entity of config.entities) states[entity.entity].attributes.unit_of_measurement=unit
-    if (sum) states[sum]={state:'12',attributes:{unit_of_measurement:unit}}
-  }
   card.setConfig(config)
   host.replaceChildren(card)
 }
@@ -492,12 +483,16 @@ function sampleYamlHass(config) {
   }
   for (const [key,id] of Object.entries(config)) add(id,key.replace(/_entity$/,''))
   if (Array.isArray(config.entities)) {
-    const unit=config.unit?.trim() || ''
+    const unit=config.unit?.trim() || 'W'
+    let total=0
     config.entities.forEach((item,index)=>{
-      if (typeof item?.entity==='string') states[item.entity]={state:String(index+2),attributes:{unit_of_measurement:unit}}
+      if (typeof item?.entity!=='string') return
+      const switched=isSwitchedLoad(item.entity)
+      const value=switched ? item.power_w/powerUnits[unit] : index+2
+      total+=value
+      states[item.entity]={state:switched?'on':String(value),attributes:{unit_of_measurement:unit}}
     })
     if (typeof config.sum==='string') {
-      const total=Object.values(states).reduce((sum,state)=>sum+Number(state.state),0)
       states[config.sum]={state:String(total+2),attributes:{unit_of_measurement:unit}}
     }
   } else {
@@ -557,11 +552,15 @@ function openWidget(widget) {
     <div class="detail"><section><p class="eyebrow">${t('demo')} · ${t('sample')}</p>${socket?'<manywidgets-socket id="socket-demo"></manywidgets-socket>':'<div data-imported-demo></div>'}</section>
       <section class="configuration"><label>${t('cardName')}
         <input id="widget-name" value="${escape(socket?socketOptions.name:names.get(widget.id) || '')}" placeholder="${t(widget.id==='server-usage'?'serverTitle':widget.id)}"></label>${socket?`<label>${t('icon')}
-        <input id="socket-icon" value="${escape(socketOptions.icon)}" placeholder="mdi:power-socket-eu" spellcheck="false"></label>`: ''}<div id="entities">${widget.entities.map((entity,index)=>`<label>${t((widget.fields || ['socketSwitch','powerSensor','energySensor','currentSensor','voltageSensor','energyToday'])[index])} <code>${widget.id==='device-stability'?'binary_sensor.* / input_boolean.*':entity.split('.')[0]+'.*'}</code>
+        <input id="socket-icon" value="${escape(socketOptions.icon)}" placeholder="mdi:power-socket-eu" spellcheck="false"></label>`: ''}<div id="entities">${widget.entities.map((entity,index)=>`<label>${t((widget.fields || ['socketSwitch','powerSensor','energySensor','currentSensor','voltageSensor','energyToday'])[index])} <code>${widget.id==='device-stability'?'binary_sensor.* / input_boolean.*':widget.id==='nice-pie-chart' && index<3?'sensor.* / switch.* / light.*':entity.split('.')[0]+'.*'}</code>
         ${widget.optionalEntities?.includes(index)?`<small>${t('optional')}</small>`:''}
         <input name="entity" value="${escape(values[index])}" placeholder="${entity}" spellcheck="false" autocapitalize="off"></label>
         ${widget.id==='nice-pie-chart' && index<3?`<label>${t('seriesName')} · ${t(widget.fields[index])}
-          <input data-series-name value="${escape(extras.get(widget.id)?.seriesNames[index] || '')}"></label>`:''}`).join('')}</div>
+          <input data-series-name value="${escape(extras.get(widget.id)?.seriesNames[index] || '')}"></label>
+          <label>${t('pieGroup')} · ${t(widget.fields[index])} <small>${t('optional')}</small>
+          <input data-series-group placeholder="${t('pieGroupExample')}" value="${escape(extras.get(widget.id)?.seriesGroups?.[index] || '')}"></label>
+          <label hidden>${t('pieWatts')} · ${t(widget.fields[index])}
+          <input data-series-watts type="number" min="0" step="any" placeholder="9" value="${extras.get(widget.id)?.seriesWatts?.[index] || ''}"></label>`:''}`).join('')}</div>
         ${additionalFields(widget)}
         ${socket?`<label>${t('energyDisplay')}
           <select id="energy-display">
@@ -624,12 +623,24 @@ function updateYaml() {
     charts:Object.fromEntries([...dialog.querySelectorAll('[data-server-chart]')]
       .map(input=>[input.dataset.serverChart,input.checked])),
   })
-  if (active.id==='nice-pie-chart') extras.set(active.id,{
-    unit:$('#series-unit').value.trim(),seriesNames:[...dialog.querySelectorAll('[data-series-name]')].map(input=>input.value.trim()),
-  })
+  if (active.id==='nice-pie-chart') {
+    const unit=$('#series-unit')
+    const seriesWatts=[...dialog.querySelectorAll('[data-series-watts]')].map((input,i)=>{
+      const switched=isSwitchedLoad(entities[i])
+      if (switched && input.parentElement.hidden && !Object.hasOwn(powerUnits,unit.value.trim())) unit.value='W'
+      input.parentElement.hidden=!switched
+      return input.valueAsNumber
+    })
+    extras.set(active.id,{
+      seriesGroups:[...dialog.querySelectorAll('[data-series-group]')].map(input=>input.value.trim()),
+      seriesWatts,unit:unit.value.trim(),seriesNames:[...dialog.querySelectorAll('[data-series-name]')].map(input=>input.value.trim()),
+    })
+  }
   drafts.set(active.id,entities)
   let yaml = ''
-  try { yaml = widgetYaml(active,entities,configOptions(active)) } catch {}
+  try { yaml = widgetYaml(active,entities,configOptions(active)) } catch (error) {
+    if (active.id==='nice-pie-chart') $('#entity-error').textContent=translate(error.message,language())
+  }
   $('#yaml').value = yaml
   $('#entity-error').hidden = Boolean(yaml)
   dialog.querySelector('[data-copy]').disabled = !yaml
@@ -704,7 +715,7 @@ document.addEventListener('input',({target})=>{
     updateYaml()
     if (['server-usage','device-stability','presence-house','entrance-door','smart-kettle'].includes(active.id)) void showImportedDemo(active).catch(()=>{})
   }
-  if (dialog.contains(target) && (target.name==='entity' || target.matches('[data-kettle],[data-wifi],[data-phase],[data-series-name],#series-unit,[data-server-chart],#server-disk-history,#server-load-history,#server-temperature-view,#stability-range,#stability-legend,#mini-optimized,#presence-gate-inverted'))) {
+  if (dialog.contains(target) && (target.name==='entity' || target.matches('[data-kettle],[data-wifi],[data-phase],[data-series-name],[data-series-group],[data-series-watts],#series-unit,[data-server-chart],#server-disk-history,#server-load-history,#server-temperature-view,#stability-range,#stability-legend,#mini-optimized,#presence-gate-inverted'))) {
     updateYaml()
     if (active.id==='socket') updateSocketDemo()
     if ((target.id==='mini-optimized' || ['nice-pie-chart','server-usage','device-stability','presence-house','entrance-door','smart-kettle'].includes(active.id)) && $('#yaml').value) void showImportedDemo(active).catch(()=>{})

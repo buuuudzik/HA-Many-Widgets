@@ -49,6 +49,7 @@ if (process.env.MANY_WIDGETS_CONFIG) await installDashboardAssets(process.env.MA
 const assets = new Map([
   ['', ['index.html', 'text/html']], ['index.html', ['index.html', 'text/html']],
   ['app.mjs', ['app.mjs', 'text/javascript']], ['catalog.mjs', ['catalog.mjs', 'text/javascript']],
+  ['pie-config.mjs', ['pie-config.mjs', 'text/javascript']],
   ['wifi-share-config.mjs', ['wifi-share-config.mjs', 'text/javascript']],
   ['presence-house-config.mjs', ['presence-house-config.mjs', 'text/javascript']],
   ['device-stability-config.mjs', ['device-stability-config.mjs', 'text/javascript']],

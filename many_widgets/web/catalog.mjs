@@ -1,3 +1,4 @@
+import {isSwitchedLoad,pieUnit} from './pie-config.mjs'
 import {wifiExample,wifiShareConfig} from './wifi-share-config.mjs'
 import {exampleGate,presenceHouseConfig,presenceHouseLocations} from "./presence-house-config.mjs"
 import {isBooleanEntity,normalizeStabilityRange} from "./device-stability-config.mjs"
@@ -57,15 +58,21 @@ export const widgets = [
     entities:['sensor.kitchen_energy','sensor.office_energy','sensor.heating_energy','sensor.home_power'],
     optionalEntities:[1,2,3],
     fields:['series1','series2','series3','mainMeter'],
-    yaml:([first,second,third,sum],options)=>[
+    yaml:([first,second,third,sum],options)=>{
+      const items=[first,second,third].map((entity,i)=>({entity,power_w:options.seriesWatts?.[i]}))
+      const unit=pieUnit(items,options.unit) ?? 'kWh'
+      const precision=items.some(item=>isSwitchedLoad(item.entity)) ? ({kW:4,MW:7}[unit.trim()] ?? 1) : 1
+      return [
       'type: custom:nice-pie-chart','title: '+JSON.stringify(options.name || 'Nice Pie Chart'),
-      'unit: '+JSON.stringify(options.unit === undefined ? ' kWh' : options.unit ? ' '+options.unit : ''),
-      'decimal_places: 1', ...(sum ? ['sum: '+sum] : []), 'entities:',
-      ...[first,second,third].flatMap((entity,index)=>entity?[
+      'unit: '+JSON.stringify(unit.trim() ? ' '+unit.trim() : ''),
+      'decimal_places: '+precision, ...(sum ? ['sum: '+sum] : []), 'entities:',
+      ...items.flatMap(({entity,power_w},index)=>entity?[
         '  - entity: '+entity,
+        ...(isSwitchedLoad(entity) ? ['    power_w: '+power_w] : []),
+        ...(options.seriesGroups?.[index]?.trim() ? ['    group: '+JSON.stringify(options.seriesGroups[index].trim())] : []),
         ...(options.seriesNames?.[index] ? ['    name: '+JSON.stringify(options.seriesNames[index])] : []),
       ]:[]),
-    ].join('\n')},
+    ].join('\n')}},
   {id:'server-usage',type:'custom:server-usage',
     entities:Object.values(serverEntities),
     optionalEntities:Object.keys(serverEntities).map((_,index)=>index),
@@ -162,6 +169,7 @@ function energyYaml(type,keys,entities,options) {
 
 export function widgetYaml(widget, entities = widget.entities, options = {}) {
   if (entities.length !== widget.entities.length || entities.some((entity,index) => {
+    if (widget.id==='nice-pie-chart' && index<3 && isSwitchedLoad(entity)) return false
     if (widget.id==='device-stability') return !isBooleanEntity(entity)
     if (entity==='' && widget.optionalEntities?.includes(index)) return false
     return !/^[a-z0-9_]+\.[a-z0-9_]+$/.test(entity) ||

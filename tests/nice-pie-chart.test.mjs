@@ -41,3 +41,62 @@ test('chart supports a full ring and an empty track for a single source',()=>{
   assert.match(Card.styles.cssText,/transition:stroke-dasharray 420ms ease,stroke-dashoffset 420ms ease/)
   assert.match(Card.styles.cssText,/prefers-reduced-motion/)
 })
+
+test('switches and lamps contribute fixed watts only when on',()=>{
+  const card=new Card()
+  card.setConfig({entities:[
+    {entity:'switch.desk',power_w:8.5},
+    {entity:'light.hall',power_w:12},
+    {entity:'sensor.pc'},
+  ]})
+  const states={'switch.desk':{state:'on'},'light.hall':{state:'off'},
+    'sensor.pc':{state:'0.1',attributes:{unit_of_measurement:'kW'}}}
+  card.hass={states}
+  assert.match(render(card.render()),/class="sum".*<strong>108.5 W/)
+  assert.match(render(card.render()),/class="legend-value">0.0 W/)
+  states['light.hall']={state:'on',attributes:{brightness:100}}
+  for (const state of ['unavailable','unknown',undefined]) {
+    states['switch.desk']=state?{state}:undefined
+    const markup=render(card.render())
+    assert.match(markup,/class="legend-value">—/)
+    assert.match(markup,/class="sum".*<strong>112.0 W/)
+  }
+})
+
+test('fixed loads respect kW and main meter, reject invalid watts and energy units',()=>{
+  const card=new Card()
+  const lamp={entity:'light.lamp',power_w:9}
+  card.setConfig({entities:[lamp],unit:' kW',sum:'sensor.total'})
+  card.hass={states:{'light.lamp':{state:'on'},'sensor.total':{state:'100',attributes:{unit_of_measurement:'W'}}}}
+  const markup=render(card.render())
+  assert.match(markup,/0.0090 kW/)
+  assert.match(markup,/0.0910 kW/)
+  for (const power_w of [undefined,0,-1,'5',Infinity])
+    assert.throws(()=>card.setConfig({entities:[{...lamp,power_w}]}),/power_w/)
+  assert.throws(()=>card.setConfig({entities:[lamp],unit:'kWh'}),/kW/)
+})
+
+test('one slice per group, with named parts and no double counting in the meter remainder',()=>{
+  const card=new Card()
+  card.setConfig({unit:' W',decimal_places:0,sum:100,entities:[
+    {entity:'switch.a',name:'Salon',power_w:15,group:' Oświetlenie '},
+    {entity:'sensor.pc',name:'PC',group:' '},
+    {entity:'light.b',power_w:8,group:'Oświetlenie'},
+  ]})
+  const states={'switch.a':{state:'on'},'light.b':{state:'on',attributes:{friendly_name:'Hol'}},'sensor.pc':{state:'50'}}
+  card.hass={states}
+  let html=render(card.render())
+  assert.equal((html.match(/class="slice"/g)??[]).length,3)
+  assert.match(html,/<title>Oświetlenie: 23 W<\/title>/)
+  assert.match(html,/\(Salon 15 W, Hol 8 W\)/)
+  assert.match(html,/<title>PC: 50 W<\/title>/)
+  assert.match(html,/<title>Other: 27 W<\/title>/)
+  states['switch.a'].state='unavailable'
+  states['light.b'].state='off'
+  html=render(card.render())
+  assert.match(html,/\(Salon —, Hol 0 W\)/)
+  assert.match(html,/<title>Oświetlenie: 0 W<\/title>/)
+  states['light.b'].state='unknown'
+  assert.match(render(card.render()),/<title>Oświetlenie: —<\/title>/)
+  assert.throws(()=>card.setConfig({entities:[{entity:'sensor.a',group:1}]}),/group/)
+})

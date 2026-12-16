@@ -9,6 +9,23 @@ A Home Assistant app for finding, previewing, configuring, and copying dashboard
 
 ## English
 
+In Nice Pie Chart, use the same `group` on multiple entries for one slice. The legend lists each contribution in parentheses.
+
+Nice Pie Chart accepts `switch.*` and `light.*` alongside power sensors. Set `power_w` for each lamp. The chart counts its full configured power while on (even when dimmed), 0 W while off and a dash when unavailable. Use a power unit such as W or kW.
+
+```yaml
+type: custom:nice-pie-chart
+unit: " W"
+entities:
+  - entity: switch.desk_lamp
+    group: "Lighting"
+    power_w: 9.5
+  - entity: light.hall
+    group: "Lighting"
+    power_w: 12
+  - entity: sensor.pc_power
+```
+
 The animated kettle shows the last hour of water temperature. Set the target and keep-warm time, start or stop heating and toggle keep-warm mode. Enable approximate water level during heating with the rated power and capacity. In debug mode enter the actual litres for the last measured cycle to calibrate in this browser. [YAML](#smart-kettle)
 
 `custom:entrance-door` — Entrance door requires a lock and door contact. Auto-lock needs an existing automation.
@@ -90,6 +107,23 @@ Set `disk_history` to `day`, `week` (default), or `month` for the last 24 hours,
 
 ## Polski
 
+Wpisz tę samą nazwę w polu **Grupa** (`group`), aby połączyć kilka encji w jeden segment wykresu. Legenda pokazuje sumę grupy oraz nazwy i wartości składników w nawiasie. Puste pole pozostawia encję osobno.
+
+Na wykresie kołowym możesz łączyć czujniki mocy z encjami `switch.*` i `light.*`. Dla każdej lampy wpisz **Moc po włączeniu (W)**. Włączona lampa wnosi pełną wartość `power_w` również po przyciemnieniu, wyłączona 0 W, a przy braku danych pojawia się kreska. Wybierz jednostkę mocy, np. W lub kW.
+
+```yaml
+type: custom:nice-pie-chart
+unit: " W"
+entities:
+  - entity: switch.desk_lamp
+    group: "Oświetlenie"
+    power_w: 9.5
+  - entity: light.hall
+    group: "Oświetlenie"
+    power_w: 12
+  - entity: sensor.pc_power
+```
+
 Animowany czajnik pokazuje temperaturę wody z ostatniej godziny. Ustaw temperaturę docelową i czas podtrzymania, włącz lub zatrzymaj grzanie i przełącz podtrzymywanie ciepła. Włącz szacowanie poziomu wody podczas grzania i podaj moc oraz pojemność. W trybie debugowania wpisz liczbę litrów z ostatniego zmierzonego cyklu, aby zapisać kalibrację w tej przeglądarce. [YAML](#smart-kettle)
 
 `custom:entrance-door` — Drzwi wejściowe wymagają zamka i kontaktronu. Autozamykanie wymaga istniejącej automatyzacji.
@@ -107,6 +141,10 @@ Karta pomiarowa pokazuje moc w W oraz wybrany odczyt energii w kWh. Opcjonalna e
 Karta **Wykorzystanie serwera** pokazuje m.in. wykres zajętości dysku z ostatnich 7 dni. Ustaw `disk_history` na `day`, `week` lub `month`, aby wybrać 24 godziny, 7 dni lub 30 dni. Włącz wybrane wykresy temperatur w tle w konfiguratorze lub ustaw `true` pod `charts` dla `cpu_temperature`, `disk_temperature` lub `pi_temperature`. Bieżąca prędkość wentylatora jest w nagłówku obok ikony zasilania. Historia pochodzi z Recorder. Zasób karty to `/local/manywidgets/server-usage.js`. Opcja `name` nadaje nazwę karcie. Opcja `temperature_view: chart` pokazuje wspólny wykres temperatur z bieżącymi wartościami w legendzie. Na karcie wybierz `1h` (domyślnie) lub `1d`, aby przełączyć wykresy temperatur między ostatnią godziną a ostatnimi 24 godzinami. W `load_history` wybierz `raw` lub maksima `max_5m`, `max_15m`, `max_30m`, `max_1h` i `max_1d`. Ostatni tryb pokazuje maksimum z całych 24 godzin.
 
 ## Deutsch
+
+Einträge mit derselben `group` bilden ein Segment. Die Legende zeigt die Einzelwerte in Klammern.
+
+Im Kreisdiagramm zählt für `switch.*` und `light.*` bei eingeschaltetem Gerät die feste Leistung `power_w` in Watt, auch bei gedimmtem Licht. Ausgeschaltet sind es 0 W.
 
 Der animierte Wasserkocher zeigt die Wassertemperatur der letzten Stunde. Zieltemperatur und Warmhaltezeit lassen sich einstellen, Heizung und Warmhaltefunktion ein- und ausschalten. Für die Wasserstandsschätzung beim Erhitzen Leistung und Fassungsvermögen angeben. Im Diagnosemodus die tatsächliche Literzahl des letzten gemessenen Vorgangs zur lokalen Kalibrierung im Browser eingeben. [YAML](#smart-kettle)
 
@@ -126,6 +164,10 @@ Die Karte zeigt Leistung in W und wahlweise die Gesamtenergie oder den heutigen 
 
 ## Español
 
+Las entradas con la misma `group` forman un sector. La leyenda muestra los valores individuales entre paréntesis.
+
+El gráfico circular usa la potencia fija `power_w` en vatios para `switch.*` y `light.*` encendidos, incluso con luz atenuada. Apagados aportan 0 W.
+
 El hervidor animado muestra la temperatura del agua durante la última hora. Ajusta la temperatura y el tiempo de mantenimiento, inicia o detén el calentamiento y activa o desactiva el mantenimiento del calor. Activa la estimación del nivel durante el calentamiento con la potencia y la capacidad. En diagnóstico, introduce los litros reales del último ciclo medido para calibrar en este navegador. [YAML](#smart-kettle)
 
 `custom:entrance-door` — La puerta de entrada requiere cerradura y contacto. El bloqueo automático requiere una automatización.
@@ -143,6 +185,10 @@ La tarjeta muestra potencia en W y permite elegir la energía total o la del dí
 **Uso del servidor** muestra el uso del disco de los últimos siete días. Configura `disk_history` como `day`, `week` o `month`. Activa los gráficos de fondo de temperatura por separado en `charts` con `cpu_temperature`, `disk_temperature` y `pi_temperature`. Para CPU y RAM, `load_history` muestra todas las lecturas (`raw`) o los máximos de cada 5 o 15 minutos (`max_5m`, `max_15m`). Usa `name` para nombrar la tarjeta y `temperature_view: chart` para combinar las temperaturas en un gráfico con `1h` o `1d`. También puedes usar `max_30m`, `max_1h` o `max_1d`.
 
 ## Français
+
+Les entrées ayant le même champ `group` forment un secteur. La légende affiche les valeurs individuelles entre parenthèses.
+
+Le diagramme circulaire utilise la puissance fixe `power_w` en watts pour `switch.*` et `light.*` allumés, même à luminosité réduite. Éteints, ils comptent pour 0 W.
 
 La bouilloire animée affiche la température de l’eau sur la dernière heure. Réglez la température cible et la durée du maintien au chaud, puis commandez la chauffe et le maintien au chaud. Pour estimer le niveau pendant la chauffe, indiquez la puissance et la capacité. En mode diagnostic, saisissez les litres réels du dernier cycle mesuré pour étalonner dans ce navigateur. [YAML](#smart-kettle)
 
@@ -162,6 +208,10 @@ La carte affiche la puissance en W et, au choix, l’énergie totale ou celle du
 
 ## Italiano
 
+Le voci con lo stesso valore di `group` formano un settore. La legenda mostra i valori singoli tra parentesi.
+
+Nel grafico a torta, `switch.*` e `light.*` accesi valgono la potenza fissa `power_w` in watt anche a luminosità ridotta. Da spenti valgono 0 W.
+
 Il bollitore animato mostra la temperatura dell’acqua nell’ultima ora. Regola la temperatura e la durata del mantenimento in caldo e controlla il riscaldamento e il mantenimento in caldo. Per stimare il livello durante il riscaldamento indica potenza e capacità. In diagnostica inserisci i litri effettivi dell’ultimo ciclo misurato per calibrare in questo browser. [YAML](#smart-kettle)
 
 `custom:entrance-door` — La porta d’ingresso richiede serratura e contatto. Il blocco automatico richiede un’automazione.
@@ -179,6 +229,10 @@ La scheda mostra la potenza in W e, a scelta, l’energia totale o quella di ogg
 **Utilizzo del server** mostra l’utilizzo del disco negli ultimi sette giorni. Imposta `disk_history` su `day`, `week` o `month`. Attiva singolarmente i grafici di temperatura in `charts` con `cpu_temperature`, `disk_temperature` e `pi_temperature`. Per CPU e RAM, `load_history` mostra tutti i valori (`raw`) o i massimi ogni 5 o 15 minuti (`max_5m`, `max_15m`). Usa `name` per dare un nome alla scheda e `temperature_view: chart` per riunire le temperature in un grafico con `1h` o `1d`. Sono disponibili anche `max_30m`, `max_1h` e `max_1d`.
 
 ## Português
+
+As entradas com o mesmo valor de `group` formam um setor. A legenda mostra os valores individuais entre parênteses.
+
+No gráfico circular, `switch.*` e `light.*` ligados usam a potência fixa `power_w` em watts mesmo com brilho reduzido. Desligados contam como 0 W.
 
 A chaleira animada mostra a temperatura da água na última hora. Ajuste a temperatura e o tempo de conservação do calor e controle o aquecimento e a manutenção da temperatura. Para estimar o nível durante o aquecimento, indique a potência e a capacidade. No diagnóstico, introduza os litros reais do último ciclo medido para calibrar neste navegador. [YAML](#smart-kettle)
 
