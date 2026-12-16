@@ -9,7 +9,7 @@ A Home Assistant app for finding, previewing, configuring, and copying dashboard
 
 ## English
 
-The animated kettle shows the last hour of water temperature. Set the target and keep-warm time, start or stop heating and toggle keep-warm mode. [YAML](#smart-kettle)
+The animated kettle shows the last hour of water temperature. Set the target and keep-warm time, start or stop heating and toggle keep-warm mode. Enable approximate water level during heating with the rated power and capacity. In debug mode enter the actual litres for the last measured cycle to calibrate in this browser. [YAML](#smart-kettle)
 
 `custom:entrance-door` — Entrance door requires a lock and door contact. Auto-lock needs an existing automation.
 
@@ -90,7 +90,7 @@ Set `disk_history` to `day`, `week` (default), or `month` for the last 24 hours,
 
 ## Polski
 
-Animowany czajnik pokazuje temperaturę wody z ostatniej godziny. Ustaw temperaturę docelową i czas podtrzymania, włącz lub zatrzymaj grzanie i przełącz podtrzymywanie ciepła. [YAML](#smart-kettle)
+Animowany czajnik pokazuje temperaturę wody z ostatniej godziny. Ustaw temperaturę docelową i czas podtrzymania, włącz lub zatrzymaj grzanie i przełącz podtrzymywanie ciepła. Włącz szacowanie poziomu wody podczas grzania i podaj moc oraz pojemność. W trybie debugowania wpisz liczbę litrów z ostatniego zmierzonego cyklu, aby zapisać kalibrację w tej przeglądarce. [YAML](#smart-kettle)
 
 `custom:entrance-door` — Drzwi wejściowe wymagają zamka i kontaktronu. Autozamykanie wymaga istniejącej automatyzacji.
 
@@ -108,7 +108,7 @@ Karta **Wykorzystanie serwera** pokazuje m.in. wykres zajętości dysku z ostatn
 
 ## Deutsch
 
-Der animierte Wasserkocher zeigt die Wassertemperatur der letzten Stunde. Zieltemperatur und Warmhaltezeit lassen sich einstellen, Heizung und Warmhaltefunktion ein- und ausschalten. [YAML](#smart-kettle)
+Der animierte Wasserkocher zeigt die Wassertemperatur der letzten Stunde. Zieltemperatur und Warmhaltezeit lassen sich einstellen, Heizung und Warmhaltefunktion ein- und ausschalten. Für die Wasserstandsschätzung beim Erhitzen Leistung und Fassungsvermögen angeben. Im Diagnosemodus die tatsächliche Literzahl des letzten gemessenen Vorgangs zur lokalen Kalibrierung im Browser eingeben. [YAML](#smart-kettle)
 
 `custom:entrance-door` — Die Haustür benötigt Schloss und Türkontakt. Automatisches Verriegeln benötigt eine Automatisierung.
 
@@ -126,7 +126,7 @@ Die Karte zeigt Leistung in W und wahlweise die Gesamtenergie oder den heutigen 
 
 ## Español
 
-El hervidor animado muestra la temperatura del agua durante la última hora. Ajusta la temperatura y el tiempo de mantenimiento, inicia o detén el calentamiento y activa o desactiva el mantenimiento del calor. [YAML](#smart-kettle)
+El hervidor animado muestra la temperatura del agua durante la última hora. Ajusta la temperatura y el tiempo de mantenimiento, inicia o detén el calentamiento y activa o desactiva el mantenimiento del calor. Activa la estimación del nivel durante el calentamiento con la potencia y la capacidad. En diagnóstico, introduce los litros reales del último ciclo medido para calibrar en este navegador. [YAML](#smart-kettle)
 
 `custom:entrance-door` — La puerta de entrada requiere cerradura y contacto. El bloqueo automático requiere una automatización.
 
@@ -144,7 +144,7 @@ La tarjeta muestra potencia en W y permite elegir la energía total o la del dí
 
 ## Français
 
-La bouilloire animée affiche la température de l’eau sur la dernière heure. Réglez la température cible et la durée du maintien au chaud, puis commandez la chauffe et le maintien au chaud. [YAML](#smart-kettle)
+La bouilloire animée affiche la température de l’eau sur la dernière heure. Réglez la température cible et la durée du maintien au chaud, puis commandez la chauffe et le maintien au chaud. Pour estimer le niveau pendant la chauffe, indiquez la puissance et la capacité. En mode diagnostic, saisissez les litres réels du dernier cycle mesuré pour étalonner dans ce navigateur. [YAML](#smart-kettle)
 
 `custom:entrance-door` — La porte d’entrée nécessite une serrure et un contact. Le verrouillage automatique nécessite une automatisation.
 
@@ -162,7 +162,7 @@ La carte affiche la puissance en W et, au choix, l’énergie totale ou celle du
 
 ## Italiano
 
-Il bollitore animato mostra la temperatura dell’acqua nell’ultima ora. Regola la temperatura e la durata del mantenimento in caldo e controlla il riscaldamento e il mantenimento in caldo. [YAML](#smart-kettle)
+Il bollitore animato mostra la temperatura dell’acqua nell’ultima ora. Regola la temperatura e la durata del mantenimento in caldo e controlla il riscaldamento e il mantenimento in caldo. Per stimare il livello durante il riscaldamento indica potenza e capacità. In diagnostica inserisci i litri effettivi dell’ultimo ciclo misurato per calibrare in questo browser. [YAML](#smart-kettle)
 
 `custom:entrance-door` — La porta d’ingresso richiede serratura e contatto. Il blocco automatico richiede un’automazione.
 
@@ -180,7 +180,7 @@ La scheda mostra la potenza in W e, a scelta, l’energia totale o quella di ogg
 
 ## Português
 
-A chaleira animada mostra a temperatura da água na última hora. Ajuste a temperatura e o tempo de conservação do calor e controle o aquecimento e a manutenção da temperatura. [YAML](#smart-kettle)
+A chaleira animada mostra a temperatura da água na última hora. Ajuste a temperatura e o tempo de conservação do calor e controle o aquecimento e a manutenção da temperatura. Para estimar o nível durante o aquecimento, indique a potência e a capacidade. No diagnóstico, introduza os litros reais do último ciclo medido para calibrar neste navegador. [YAML](#smart-kettle)
 
 `custom:entrance-door` — A porta de entrada requer fechadura e contacto. O bloqueio automático requer uma automatização.
 
@@ -281,6 +281,10 @@ Set `name` for a custom card title, omit `password` for an open network, or use 
 
 ```yaml
 type: custom:smart-kettle
+estimate_water: false
+capacity_l: 1.7
+power_w: 2200
+debug: false
 entities:
   temperature: sensor.czajnik_current_temperature
   target: number.czajnik_temperatura

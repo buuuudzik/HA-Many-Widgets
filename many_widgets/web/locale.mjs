@@ -1,5 +1,16 @@
 export const languages = {en:'English',pl:'Polski',de:'Deutsch',es:'Español',fr:'Français',it:'Italiano',pt:'Português'}
 const labels = {
+  kettleEstimate:["Estimate water level", "Szacuj poziom wody", "Wasserstand schätzen", "Estimar nivel de agua", "Estimer le niveau d’eau", "Stima livello acqua", "Estimar nível de água"],
+  kettleCapacity:["Capacity", "Pojemność", "Fassungsvermögen", "Capacidad", "Capacité", "Capacità", "Capacidade"],
+  kettleWatts:["Power", "Moc czajnika", "Leistung", "Potencia", "Puissance", "Potenza", "Potência"],
+  kettleMeterDebug:["Debug and calibration", "Debug i kalibracja", "Diagnose und Kalibrierung", "Diagnóstico y calibración", "Diagnostic et étalonnage", "Diagnostica e calibrazione", "Diagnóstico e calibração"],
+  kettleLastHeat:["Last heating", "Ostatnie grzanie", "Letztes Erhitzen", "Último calentamiento", "Dernière chauffe", "Ultimo riscaldamento", "Último aquecimento"],
+  kettleKnown:["Actual volume", "Rzeczywista ilość", "Tatsächliche Menge", "Volumen real", "Volume réel", "Volume reale", "Volume real"],
+  kettleCalibrate:["Save locally", "Zapisz lokalnie", "Lokal speichern", "Guardar localmente", "Enregistrer localement", "Salva localmente", "Guardar localmente"],
+  kettleRestoreRate:["Reset calibration", "Przywróć domyślne", "Zurücksetzen", "Restablecer", "Réinitialiser", "Ripristina", "Repor"],
+  kettleMeasuring:["Measuring…", "Trwa pomiar…", "Messung…", "Midiendo…", "Mesure…", "Misurazione…", "A medir…"],
+  kettleStorageFail:["Cannot save in browser", "Nie można zapisać w przeglądarce", "Speichern nicht möglich", "No se pudo guardar", "Enregistrement impossible", "Salvataggio impossibile", "Falha ao guardar"],
+
   'smart-kettle':["Kettle", "Czajnik", "Wasserkocher", "Hervidor", "Bouilloire", "Bollitore", "Chaleira"],
   kettleTemperature:["Water temperature", "Temperatura wody", "Wassertemperatur", "Temperatura del agua", "Température de l’eau", "Temperatura dell’acqua", "Temperatura da água"],
   kettleTarget:["Target temperature", "Temperatura docelowa", "Zieltemperatur", "Temperatura deseada", "Température cible", "Temperatura desiderata", "Temperatura alvo"],

@@ -1,3 +1,4 @@
+import {heatingRates,nominalRate,volumeLitres} from './shared/kettle-meter.mjs'
 import {LitElement,html,svg,css} from 'lit'
 import {translate,resolveLanguage} from '../web/locale.mjs'
 import {parseHistory,chartPath,chartExtremes} from './shared/history.mjs'
@@ -36,7 +37,9 @@ export class Kettle extends LitElement {
         throw new Error(this.t('invalidEntity')+' '+key)
     }
     if(new Set(Object.keys(domains).map(key=>config.entities[key])).size!==6)throw new Error(this.t('invalidEntity'))
-    this.config=config
+    const {capacity_l=1.7,power_w=2200}=config
+    if(![capacity_l,power_w].every(n=>Number.isFinite(n)&&n>0))throw new Error(this.t('kettleCapacity')+' / '+this.t('kettleWatts'))
+    this.config={...config,capacity_l,power_w}
     this.error=null
   }
   getCardSize(){return 8}
@@ -44,6 +47,86 @@ export class Kettle extends LitElement {
   t(key){return translate(key,this.lang)}
   get lang(){return resolveLanguage(this.hass?.locale?.language||this.hass?.language)}
   entity(key){return this.hass?.states?.[this.config?.entities[key]]}
+  get metering(){return this.config?.estimate_water===true || this.config?.debug===true}
+  get historyIds(){
+    const e=this.config.entities
+    return this.metering?[e.temperature,e.status].join(','):e.temperature
+  }
+  get storageKey(){
+    return ['mw.kettle',this.hass.kettleDemo?'demo':this.hass.user?.id,this.historyIds,this.config.power_w,this.config.capacity_l].join(':')
+  }
+  storeMeter(){
+    if(this.hass.kettleDemo)return
+    try{
+      localStorage.setItem(this.storageKey,JSON.stringify({reference:this.reference,last:this.last}))
+    }catch{this.error=this.t('kettleStorageFail')}
+  }
+  record(row){
+    const time=Date.parse(row.last_changed||row.last_updated)
+    if(!Number.isFinite(time))return
+    const status=row.entity_id===this.config.entities.status
+    let value=numeric(row.state)
+    if(value!==null && this.entity('temperature')?.attributes?.unit_of_measurement==='°F')value=(value-32)*5/9
+    if(!status && !['°C','°F',undefined].includes(this.entity('temperature')?.attributes?.unit_of_measurement))value=null
+    this.events.set(time+':'+status,status?{time,mode:row.state}:{time,value})
+  }
+  willUpdate(){
+    if(!this.config || !this.hass || !this.metering){this.meterKey=null;this.seenKey=null;return}
+    if(this.meterKey!==this.storageKey){
+      this.meterKey=this.storageKey
+      this.events=new Map()
+      this.last=this.reference=undefined
+      try{
+        const saved=JSON.parse(localStorage.getItem(this.storageKey))
+        if(saved?.reference>0 && Number.isFinite(saved.reference))this.reference=saved.reference
+        if(Number.isFinite(saved?.last?.rate) && Number.isFinite(saved.last.time))this.last=saved.last
+      }catch{}
+    }
+    const temp=this.entity('temperature'),status=this.entity('status')
+    if(this.seenTemp===temp && this.seenStatus===status && this.seenHistory===this.history && this.seenKey===this.meterKey)return
+    this.seenKey=this.meterKey
+    this.seenTemp=temp
+    this.seenStatus=status
+    this.seenHistory=this.history
+    for(const key of ['temperature','status']){
+      const row=this.entity(key)
+      if(row)this.record({...row,entity_id:this.config.entities[key]})
+    }
+    for(const [key,event] of this.events)if(event.time<Date.now()-hour)this.events.delete(key)
+    const result=heatingRates([...this.events.values()])
+    this.current=status?.state==='heating' && numeric(temp?.state)!==null?result.current:null
+    if(result.last && (!this.last || result.last.time>this.last.time)){
+      this.last=result.last
+      this.storeMeter()
+    }
+  }
+  get baseline(){return this.reference??nominalRate(this.config.power_w)}
+  calibrate(litres){
+    this.reference=litres==null?undefined:this.last.rate*litres
+    this.error=null
+    this.storeMeter()
+    this.requestUpdate()
+  }
+  diagnostics(){
+    const rate=value=>value.toFixed(1)+' °C/min'
+    const last=this.last
+    return html`<div class="meter">
+      <strong>${this.t('kettleMeterDebug')}</strong>
+      ${this.current?html`<div>${this.t('kettle_heating')} · ${rate(this.current.rate)}</div>`:''}
+      <div>${this.t('kettleLastHeat')} · ${last?rate(last.rate)+' · '+new Date(last.time).toLocaleString(this.lang,{dateStyle:'short',timeStyle:'short'}):'—'}</div>
+      <div>1 l · ${rate(this.baseline)}</div>
+      ${last?html`<form @submit=${e=>{
+        e.preventDefault()
+        this.calibrate(e.target.elements.litres.valueAsNumber)
+      }}>
+        <label>${this.t('kettleKnown')} (l)
+          <input required name="litres" type="number" step="any" min="0.001" max=${this.config.capacity_l} placeholder="1.0">
+        </label>
+        <button>${this.t('kettleCalibrate')}</button>
+      </form>`:''}
+      ${this.reference?html`<button @click=${()=>this.calibrate(null)}>${this.t('kettleRestoreRate')}</button>`:''}
+    </div>`
+  }
   connectedCallback(){
     super.connectedCallback()
     this.timer=setInterval(()=>this.load(),60000)
@@ -56,21 +139,24 @@ export class Kettle extends LitElement {
     super.disconnectedCallback()
   }
   updated(){
-    if(this.isConnected && this.config && this.hass && this.source!==this.config.entities.temperature)this.load()
+    if(this.isConnected && this.config && this.hass && this.source!==this.historyIds)this.load()
   }
   async load(){
     if(!this.isConnected||!this.config||!this.hass)return
     const id=this.config.entities.temperature
-    if(this.source!==id){this.history=undefined;this.cursor=null}
-    this.source=id
+    if(this.source!==this.historyIds){this.history=undefined;this.cursor=null}
+    this.source=this.historyIds
     const token=this.token=Symbol()
     const end=Date.now(), start=end-hour
     try{
       const data=await this.hass.callApi('GET','history/period/'+encodeURIComponent(new Date(start).toISOString())+
-        '?filter_entity_id='+encodeURIComponent(id)+'&end_time='+encodeURIComponent(new Date(end).toISOString())+
+        '?filter_entity_id='+encodeURIComponent(this.historyIds)+'&end_time='+encodeURIComponent(new Date(end).toISOString())+
         '&no_attributes&significant_changes_only=0')
       const {points}=parseHistory(data,[['points',id,row=>numeric(row.state)]],start,end)
-      if(this.token===token)this.history={points,start,end}
+      if(this.token===token){
+        if(this.metering && this.events)for(const group of data)for(const row of group)this.record(row)
+        this.history={points,start,end}
+      }
     }catch{
       if(this.token===token)this.history=null
     }
@@ -171,6 +257,9 @@ export class Kettle extends LitElement {
     const temp=numeric(reading?.state),unit=reading?.attributes?.unit_of_measurement||'°C'
     const state=this.entity('status')?.state
     const mode=modes.includes(state)?state:'unknown'
+    const enabled=this.config.estimate_water===true
+    const volume=enabled && this.current?volumeLitres(this.baseline,this.current.rate):null
+    const capacity=this.config.capacity_l
     const hot=temp!==null && temp>=(unit==='°F'?158:70)
     const display=temp===null?'—':temp.toLocaleString(this.lang,{maximumFractionDigits:1})
     return html`<ha-card>
@@ -179,11 +268,14 @@ export class Kettle extends LitElement {
           <span class="badge"><i></i>${this.t(mode==='unknown'?'kettleUnavailable':'kettle_'+mode)}</span>
         </header>
         <div class="scene" role="img" aria-label=${this.t('kettleTemperature')+' '+display+unit}>
-          ${kettleArt(display,unit)}
+          ${kettleArt(display,unit,enabled && volume==null?null:enabled?volume/capacity:undefined)}
         </div>
+        ${enabled && mode==='heating'?html`<div class="volume">${volume==null?this.t('kettleMeasuring'):
+          (volume>capacity?'> ':'≈ ')+Math.min(volume,capacity).toLocaleString(this.lang,{maximumFractionDigits:2})+' l'}</div>`:''}
         <div class="chart">${this.chart(temp,unit)}</div>
         <div class="controls">${this.stepper('target')}${this.stepper('duration')}</div>
         <div class="actions">${this.toggle('keepWarm')}${this.toggle('start')}</div>
+        ${this.config.debug===true?this.diagnostics():''}
         ${this.error?html`<p role="alert">${this.error}</p>`:''}
       </section>
     </ha-card>`
@@ -242,6 +334,12 @@ export class Kettle extends LitElement {
     .stepper input {appearance:textfield;-moz-appearance:textfield;width:3.1ch;padding:0;text-align:center;font-size:18px;font-weight:650;font-variant-numeric:tabular-nums}
     input::-webkit-inner-spin-button,input::-webkit-outer-spin-button {-webkit-appearance:none;margin:0}
     .stepper span {font-size:11px;color:var(--muted)}
+    .volume {text-align:center;font-weight:650;margin:0 auto 10px;background:var(--soft);border-radius:18px;padding:4px 12px;width:fit-content}
+    .meter {margin-top:12px;padding:12px;background:var(--soft);border-radius:14px;font-size:13px;line-height:1.6}
+    .meter form {display:flex;align-items:end;flex-wrap:wrap;gap:8px}
+    .meter label {display:grid;text-align:left;flex:1}
+    .meter input,.meter button {padding:8px;border-radius:9px;background:var(--edge);margin-top:5px;width:100%}
+    .meter button {width:auto;font-weight:600}
     .actions {margin-top:10px}
     .actions button {padding:10px 6px;border-radius:13px;gap:6px;font-size:13px;font-weight:620;min-height:45px}
     .power {background:linear-gradient(120deg,#ffb348,#ff903f);color:#3f210f;box-shadow:0 3px 8px #f2823029}

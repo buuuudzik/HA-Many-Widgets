@@ -2,9 +2,10 @@ import {svg,css} from 'lit'
 
 const body='M111 56 Q110 68 101 92 Q79 150 98 174 Q107 186 160 186 Q213 186 222 174 Q241 150 219 92 Q210 68 209 56Z'
 const handle='M207 63 C269 45 280 72 258 115 Q246 141 222 151'
-const wave='M-50 0 q20 -5 40 0 t40 0 t40 0 t40 0 t40 0 t40 0 t40 0 t40 0 t40 0 t40 0 t40 0 v106 h-440Z'
+const wave='M-50 0 q20 -5 40 0 t40 0 t40 0 t40 0 t40 0 t40 0 t40 0 t40 0 t40 0 t40 0 t40 0 v125 h-440Z'
 
-export function kettleArt(temperature,unit){
+export function kettleArt(temperature,unit,level){
+  const surface=level==null?104:178-104*Math.min(1,level)
   return svg`<svg class="kettle" viewBox="0 0 320 214" aria-hidden="true">
     <defs>
       <linearGradient id="glass">
@@ -26,7 +27,7 @@ export function kettleArt(temperature,unit){
       <radialGradient id="shine"><stop stop-color="#fff" stop-opacity=".46"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>
       <radialGradient id="shadow"><stop stop-color="#1b1622" stop-opacity=".35"/><stop offset="1" stop-color="#1b1622" stop-opacity="0"/></radialGradient>
       <clipPath id="bowl"><path d=${body}/></clipPath>
-      <clipPath id="liquid"><rect x="88" y="106" width="145" height="78"/></clipPath>
+      <clipPath id="liquid"><rect x="88" y=${surface+2} width="145" height="110"/></clipPath>
     </defs>
     <ellipse cx="161" cy="197" rx="114" ry="11" fill="url(#shadow)"/>
     <g class="vapour" fill="none" stroke="var(--mist)" stroke-linecap="round">
@@ -45,12 +46,12 @@ export function kettleArt(temperature,unit){
     <path d=${body} fill="url(#glass)" stroke="#8d9ba4" stroke-width="2"/>
     <g clip-path="url(#bowl)">
       <ellipse cx="155" cy="64" rx="65" ry="9" fill="#42454a" opacity=".17"/>
-      <g transform="translate(0 104)">
+      <g opacity=${level===null?0:1} class="fill" style=${"transform:translateY("+surface+"px)"}>
         <path class="wave rear" d=${wave} fill="var(--deep)" opacity=".56"/>
         <path class="wave" d=${wave} fill="url(#water)" stroke="#fff" stroke-opacity=".78" stroke-width="1.7"/>
       </g>
       <ellipse cx="151" cy="130" rx="78" ry="49" fill="url(#shine)"/>
-      <g clip-path="url(#liquid)" class="bubbles">
+      <g clip-path="url(#liquid)" class="bubbles" visibility=${level===null?"hidden":"visible"}>
         ${Array.from({length:26},(_,i)=>svg`<circle cx=${104+i*37%112} cy="178" r=${1.1+i%5*.53}
           fill="#fff" fill-opacity=".29" stroke="#fff" stroke-width=".8"
           style=${'--delay:-'+(i*.83)+'s;--speed:'+(1.5+(i%7)*.21)+'s;--drift:'+((i%3-1)*7)+'px'}/>`)}
@@ -70,6 +71,7 @@ export function kettleArt(temperature,unit){
     <path d="M96 170 Q160 177 224 170 L222 183 Q220 192 160 192 Q100 192 98 183Z" fill="url(#metal)"/>
     <rect x="91" y="186" width="138" height="12" rx="6" fill="url(#ink)"/>
     <path class="led" d="M106 189 H214" stroke="var(--deep)" stroke-width="2.6" stroke-linecap="round"/>
+    ${level!==undefined?svg`<rect x="106" y="108" width="106" height="45" rx="14" fill="#ffffff" opacity=".58"/>`:''}
     <text x="159" y="143" text-anchor="middle" fill="#142936" font-weight="680" font-size=${temperature.length>3?29:36}
       letter-spacing="-1.5">${temperature}<tspan font-size="16" dx="2" dy="-12" letter-spacing="-.5">${unit}</tspan></text>
   </svg>`
@@ -77,6 +79,7 @@ export function kettleArt(temperature,unit){
 
 export const artStyles=css`
   .kettle {width:100%;height:100%;display:block;overflow:visible}
+  @media(prefers-reduced-motion:no-preference){.fill {transition:transform 1s ease}}
   .wave {animation:flow 7s linear infinite}
   .rear {animation-direction:reverse;animation-duration:5.2s}
   .vapour,.bubbles,.led {opacity:0;transition:opacity .7s}

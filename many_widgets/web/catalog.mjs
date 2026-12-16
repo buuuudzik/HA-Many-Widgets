@@ -129,12 +129,18 @@ export const widgets = [
   {id:'smart-kettle',type:'custom:smart-kettle',
     entities:Object.values(kettleDefaults),
     fields:['kettleTemperature','kettleTarget','kettleDuration','kettleKeep','kettlePower','kettleStatus'],
-    yaml:(entities,{name})=>[
+    yaml:(entities,{name,estimate_water,debug,capacity_l=1.7,power_w=2200})=>{
+      if(!(capacity_l>0 && power_w>0 && Number.isFinite(capacity_l) && Number.isFinite(power_w)))throw new Error('Invalid kettle parameters')
+      return [
       'type: custom:smart-kettle',
+      'estimate_water: '+!!estimate_water,
+      'capacity_l: '+capacity_l,
+      'power_w: '+power_w,
+      'debug: '+!!debug,
       ...(name ? ['title: '+JSON.stringify(name)] : []),
       'entities:',
       ...Object.keys(kettleDefaults).map((key,i)=>'  '+key+': '+entities[i]),
-    ].join('\n')},
+    ].join('\n')}},
 ]
 
 export function resourceFor(widget) {

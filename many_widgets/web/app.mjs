@@ -272,11 +272,13 @@ function kettleDemoHass({entities:e},card) {
   const states=Object.fromEntries(Object.entries(values).map(([key,state])=>[e[key],{state,attributes:
     key==='duration'?{min:0,max:720,step:1,unit_of_measurement:'min'}:
     key==='target'?{min:0,max:100,step:1,unit_of_measurement:'°C'}:{}}]))
-  const hass={states,language:language(),callApi:async()=>{
+  const hass={states,language:language(),kettleDemo:true,callApi:async()=>{
     const now=Date.now()
-    const samples=[24,24,24,25,32,55,80,98,99,94,88,84,78,73,69,65,61,57,54,51,48,46,44,42,40,39,38,38,46,65,84]
-    return [samples.map((state,i)=>({entity_id:e.temperature,state:String(state),
-      last_changed:new Date(now-(30-i)*120000).toISOString()}))]
+    const samples=[24,24,24,25,57,89,98,99,99,94,88,84,78,73,69,65,61,57,54,51,48,46,44,42,40,39,38,38,46,65,84]
+    const row=(id,state,seconds)=>({entity_id:id,state:String(state),last_changed:new Date(now-seconds*1000).toISOString()})
+    return [samples.slice(0,27).map((state,i)=>row(e.temperature,state,(30-i)*120))
+      .concat([38,49,61,72,84].map((v,i)=>row(e.temperature,v,120-i*30))),
+      [row(e.status,'heating',3240),row(e.status,'cooling',2750),row(e.status,'heating',125)]]
   }}
   if (card) hass.callService=async (domain,service,{entity_id,value})=>{
     states[entity_id].state=domain==='number'?String(value):service==='turn_on'?'on':'off'
@@ -398,6 +400,13 @@ async function mountImportedDemo(widget,host,compact=false) {
 }
 
 function additionalFields(widget) {
+  if(widget.id==='smart-kettle'){
+    const opts=extras.get(widget.id)??{}
+    return `<fieldset><label><input data-kettle id="estimate" type="checkbox" ${opts.estimate_water?'checked':''}> ${t('kettleEstimate')}</label>
+      <div class="phase-fields"><label>${t('kettleCapacity')} (l)<input data-kettle type="number" step="any" min="0.01" id="capacity" value="${opts.capacity_l??1.7}"></label>
+      <label>${t('kettleWatts')} (W)<input data-kettle type="number" min="1" id="watts" value="${opts.power_w??2200}"></label></div>
+      <label><input data-kettle id="meter-debug" type="checkbox" ${opts.debug?'checked':''}> ${t('kettleMeterDebug')}</label></fieldset>`
+  }
   const values=extras.get(widget.id)
   if (widget.id==='wifi-share') return `<label>${t('wifiSsid')}
     <input id="wifi-ssid" data-wifi value="${escape(values?.ssid ?? '')}" spellcheck="false" autocapitalize="off"></label>
@@ -599,6 +608,10 @@ function updateYaml() {
     for (const input of dialog.querySelectorAll('[data-phase]')) phases[Number(input.dataset.phase)][input.dataset.phaseKey]=input.value.trim()
     extras.set(active.id,{phases,...(active.id==='energy-mini' ? {optimized:$('#mini-optimized').checked} : {})})
   }
+  if(active.id==='smart-kettle')extras.set(active.id,{
+    estimate_water:$('#estimate').checked,debug:$('#meter-debug').checked,
+    capacity_l:$('#capacity').valueAsNumber,power_w:$('#watts').valueAsNumber,
+  })
   if (active.id==='wifi-share') extras.set(active.id,{
     ssid:$('#wifi-ssid').value,password:$('#wifi-password').value,notes:$('#wifi-notes').value,show_qr:$('#wifi-qr').checked,
   })
@@ -691,7 +704,7 @@ document.addEventListener('input',({target})=>{
     updateYaml()
     if (['server-usage','device-stability','presence-house','entrance-door','smart-kettle'].includes(active.id)) void showImportedDemo(active).catch(()=>{})
   }
-  if (dialog.contains(target) && (target.name==='entity' || target.matches('[data-wifi],[data-phase],[data-series-name],#series-unit,[data-server-chart],#server-disk-history,#server-load-history,#server-temperature-view,#stability-range,#stability-legend,#mini-optimized,#presence-gate-inverted'))) {
+  if (dialog.contains(target) && (target.name==='entity' || target.matches('[data-kettle],[data-wifi],[data-phase],[data-series-name],#series-unit,[data-server-chart],#server-disk-history,#server-load-history,#server-temperature-view,#stability-range,#stability-legend,#mini-optimized,#presence-gate-inverted'))) {
     updateYaml()
     if (active.id==='socket') updateSocketDemo()
     if ((target.id==='mini-optimized' || ['nice-pie-chart','server-usage','device-stability','presence-house','entrance-door','smart-kettle'].includes(active.id)) && $('#yaml').value) void showImportedDemo(active).catch(()=>{})
