@@ -328,7 +328,7 @@ async function mountImportedDemo(widget,host,compact=false) {
     const config=compact && widget.id==='server-usage' ? {} : parseWidgetYaml(
       widgetYaml(widget,compact ? widget.entities : drafts.get(widget.id),compact ? {} : options),widget.type)
     card.setConfig(config)
-    card.hass=['nice-pie-chart','jura-z10'].includes(widget.id) ? sampleYamlHass(config) :
+    card.hass=['nice-pie-chart','jura-z10'].includes(widget.id) ? sampleYamlHass(config,card) :
       widget.id==='smart-kettle' ? kettleDemoHass(config,card) :
       widget.id==='entrance-door' ? doorDemoHass(config,card) : serverDemoHass(config)
     host.replaceChildren(card)
@@ -469,10 +469,13 @@ const samples = {
   total_forward_active_energy:[3.42,'kWh'],total_forward_reactive_energy:[.12,'kvarh'],
 }
 
-function sampleYamlHass(config) {
+function sampleYamlHass(config,card) {
   if (config.type==='custom:jura-z10') {
     const prefix=config.entity.replace(/status$/,'')
-    return {language:language(),states:{
+    const buttons=['espresso','coffee','cappuccino','latte_macchiato'].map(product=>
+      ['button.'+prefix.slice(7)+'brew_'+product,{state:'unknown'}])
+    const demo={language:language(),states:{
+      ...Object.fromEntries(buttons),
       [config.entity]:{state:'filter_alert',attributes:{
         brew_ready:true, brewing:false, last_poll_success:true,
         active_alerts:['coffee_ready','filter_alert','descale_alert','cappu_clean_alert'],
@@ -482,6 +485,21 @@ function sampleYamlHass(config) {
       [prefix+'brew_total']:{state:'4678'},
       [prefix+'machine_type']:{state:'Z10 (CNA)'}
     }}
+    if (card) demo.callService=async (_domain,_service,{entity_id})=>{
+      const update=brewing=>{
+        const state=demo.states[config.entity]
+        state.attributes={...state.attributes,brewing,brew_ready:!brewing}
+        demo.states[prefix+'brew_progress']={state:brewing ? entity_id.split('_brew_').pop().replaceAll('_',' ') : 'unknown'}
+        card.hass={...demo}
+      }
+      update(true)
+      setTimeout(()=>{
+        if (!card.isConnected) return
+        demo.states[prefix+'brew_total'].state=String(+demo.states[prefix+'brew_total'].state+1)
+        update(false)
+      },13500)
+    }
+    return demo
   }
   if (config.type==='custom:smart-kettle') return kettleDemoHass(config)
   if (config.type==='custom:entrance-door') return doorDemoHass(config)

@@ -1,5 +1,11 @@
 export const languages = {en:'English',pl:'Polski',de:'Deutsch',es:'Español',fr:'Français',it:'Italiano',pt:'Português'}
 const labels = {
+  jura_drink:["Choose a drink", "Wybierz napój", "Getränk wählen", "Elige una bebida", "Choisir une boisson", "Scegli una bevanda", "Escolha uma bebida"],
+  jura_brew:["Brew", "Przygotuj", "Zubereiten", "Preparar", "Préparer", "Prepara", "Preparar"],
+  jura_confirm:["Is the cup in place? Start", "Czy filiżanka jest pod wylewką? Uruchomić", "Tasse bereit? Starten", "¿Taza colocada? Preparar", "Tasse en place ? Préparer", "Tazza pronta? Preparare", "Chávena no lugar? Preparar"],
+  jura_sent:["Request sent", "Wysłano polecenie", "Anfrage gesendet", "Solicitud enviada", "Demande envoyée", "Richiesta inviata", "Pedido enviado"],
+  jura_failed:["Request failed. Check the machine and permissions.", "Nie udało się wysłać polecenia. Sprawdź ekspres i uprawnienia.", "Fehler. Gerät und Rechte prüfen.", "Error. Revisa la máquina y los permisos.", "Échec. Vérifiez la machine et les droits.", "Errore. Verifica macchina e permessi.", "Erro. Verifique a máquina e as permissões."],
+  jura_missing:["No drink buttons found", "Nie znaleziono przycisków napojów", "Keine Getränketasten gefunden", "No hay botones de bebidas", "Aucun bouton de boisson", "Nessun pulsante bevanda", "Sem botões de bebidas"],
   "jura-z10":["Jura Z10 coffee machine", "Ekspres Jura Z10", "Kaffeevollautomat Jura Z10", "Cafetera Jura Z10", "Machine à café Jura Z10", "Macchina da caffè Jura Z10", "Máquina de café Jura Z10"],
   "juraStatus":["Status sensor (_status)", "Czujnik stanu (_status)", "Statussensor (_status)", "Sensor de estado (_status)", "Capteur d’état (_status)", "Sensore di stato (_status)", "Sensor de estado (_status)"],
   "jura_ready":["Ready", "Gotowy", "Bereit", "Lista", "Prête", "Pronta", "Pronta"],
