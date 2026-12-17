@@ -20,6 +20,8 @@ entity: sensor.jura_status
 
 Place a cup, select a drink and confirm. The card detects Jura Connect drink buttons and uses saved recipes. The animation illustrates brewing. The catalog demo only simulates it. `button.<slug>_brew_<drink>`
 
+Choose a tile and enable **Customize this drink** for one brew using profile defaults. Milk and foam are measured in seconds. Cold Brew requires a matching recipe from the machine.
+
 In Nice Pie Chart, use the same `group` on multiple entries for one slice. The legend lists each contribution in parentheses.
 
 Nice Pie Chart accepts `switch.*` and `light.*` alongside power sensors. Set `power_w` for each lamp. The chart counts its full configured power while on (even when dimmed), 0 W while off and a dash when unavailable. Use a power unit such as W or kW.
@@ -118,6 +120,8 @@ Set `disk_history` to `day`, `week` (default), or `month` for the last 24 hours,
 
 ## Polski
 
+![Jura Z10 – demo](screenshots/jura-recipes.png)
+
 **Jura Z10** · [Jura Connect](https://github.com/makefu/jura-connect-hass) · `/local/manywidgets/jura-z10.js`
 
 Wybierz czujnik stanu. Karta automatycznie wykryje czujniki z tym samym prefiksem.
@@ -128,6 +132,8 @@ entity: sensor.jura_status
 ```
 
 Podstaw filiżankę, wybierz napój i potwierdź. Karta wykrywa przyciski Jura Connect i używa zapisanych receptur. Animacja jest poglądowa. Demo w katalogu tylko symuluje parzenie. `button.<slug>_brew_<drink>`
+
+Wybierz kafelek i włącz **Dostosuj ten napój**. Ustawienia dotyczą jednego parzenia i zaczynają się od wartości domyślnych z profilu. Mleko i piankę ustawiasz w sekundach. Cold Brew wymaga osobnej receptury w profilu ekspresu.
 
 Wpisz tę samą nazwę w polu **Grupa** (`group`), aby połączyć kilka encji w jeden segment wykresu. Legenda pokazuje sumę grupy oraz nazwy i wartości składników w nawiasie. Puste pole pozostawia encję osobno.
 
@@ -175,6 +181,8 @@ entity: sensor.jura_status
 
 Tasse unterstellen, Getränk wählen und bestätigen. Die Karte erkennt Jura Connect-Tasten und nutzt gespeicherte Rezepte. Die Animation ist illustrativ. Die Demo simuliert den Bezug. `button.<slug>_brew_<drink>`
 
+Kachel wählen und **Getränk anpassen** aktivieren. Die Profilwerte gelten als Ausgangspunkt für einen Bezug. Milch und Schaum in Sekunden. Cold Brew benötigt ein eigenes Rezept im Profil.
+
 Einträge mit derselben `group` bilden ein Segment. Die Legende zeigt die Einzelwerte in Klammern.
 
 Im Kreisdiagramm zählt für `switch.*` und `light.*` bei eingeschaltetem Gerät die feste Leistung `power_w` in Watt, auch bei gedimmtem Licht. Ausgeschaltet sind es 0 W.
@@ -207,6 +215,8 @@ entity: sensor.jura_status
 ```
 
 Coloca una taza, elige una bebida y confirma. La tarjeta detecta botones de Jura Connect y usa recetas guardadas. La animación es ilustrativa. La demo simula la preparación. `button.<slug>_brew_<drink>`
+
+Elige una bebida y activa **Personalizar bebida** para una preparación con los valores iniciales del perfil. Leche y espuma en segundos. Cold Brew requiere su propia receta.
 
 Las entradas con la misma `group` forman un sector. La leyenda muestra los valores individuales entre paréntesis.
 
@@ -241,6 +251,8 @@ entity: sensor.jura_status
 
 Placez une tasse, choisissez une boisson et confirmez. La carte détecte les boutons Jura Connect et utilise les recettes enregistrées. L’animation est indicative. La démo simule la préparation. `button.<slug>_brew_<drink>`
 
+Choisissez une vignette et activez **Personnaliser la boisson** pour une préparation à partir des valeurs du profil. Lait et mousse en secondes. Cold Brew nécessite une recette dédiée.
+
 Les entrées ayant le même champ `group` forment un secteur. La légende affiche les valeurs individuelles entre parenthèses.
 
 Le diagramme circulaire utilise la puissance fixe `power_w` en watts pour `switch.*` et `light.*` allumés, même à luminosité réduite. Éteints, ils comptent pour 0 W.
@@ -274,6 +286,8 @@ entity: sensor.jura_status
 
 Posiziona una tazza, scegli una bevanda e conferma. La scheda rileva i pulsanti Jura Connect e usa le ricette salvate. L’animazione è indicativa. La demo simula la preparazione. `button.<slug>_brew_<drink>`
 
+Scegli una bevanda e attiva **Personalizza bevanda** per una preparazione a partire dai valori del profilo. Latte e schiuma in secondi. Cold Brew richiede una ricetta dedicata.
+
 Le voci con lo stesso valore di `group` formano un settore. La legenda mostra i valori singoli tra parentesi.
 
 Nel grafico a torta, `switch.*` e `light.*` accesi valgono la potenza fissa `power_w` in watt anche a luminosità ridotta. Da spenti valgono 0 W.
@@ -306,6 +320,8 @@ entity: sensor.jura_status
 ```
 
 Coloque uma chávena, escolha uma bebida e confirme. O cartão deteta botões Jura Connect e usa receitas guardadas. A animação é ilustrativa. A demonstração simula a preparação. `button.<slug>_brew_<drink>`
+
+Escolha uma bebida e ative **Personalizar bebida** para uma preparação com os valores iniciais do perfil. Leite e espuma em segundos. Cold Brew requer uma receita própria.
 
 As entradas com o mesmo valor de `group` formam um setor. A legenda mostra os valores individuais entre parênteses.
 

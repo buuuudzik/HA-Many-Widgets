@@ -1,5 +1,18 @@
 export const languages = {en:'English',pl:'Polski',de:'Deutsch',es:'Español',fr:'Français',it:'Italiano',pt:'Português'}
 const labels = {
+  jura_custom:["Customize this drink", "Dostosuj ten napój", "Getränk anpassen", "Personalizar bebida", "Personnaliser la boisson", "Personalizza bevanda", "Personalizar bebida"],
+  jura_strength:["Strength", "Moc", "Stärke", "Intensidad", "Intensité", "Intensità", "Intensidade"],
+  jura_water_ml:["Water", "Woda", "Wasser", "Agua", "Eau", "Acqua", "Água"],
+  jura_milk_s:["Milk", "Mleko", "Milch", "Leche", "Lait", "Latte", "Leite"],
+  jura_milk_foam_s:["Milk foam", "Pianka mleczna", "Milchschaum", "Espuma de leche", "Mousse de lait", "Schiuma di latte", "Espuma de leite"],
+  jura_temperature:["Temperature", "Temperatura", "Temperatur", "Temperatura", "Température", "Temperatura", "Temperatura"],
+  jura_grinder_ratio:["Grinder ratio", "Proporcje młynków", "Mahlwerkverhältnis", "Proporción de molinos", "Ratio des moulins", "Rapporto macinini", "Proporção dos moinhos"],
+  jura_bypass_ml:["Extra water", "Dodatkowa woda", "Zusatzwasser", "Agua adicional", "Eau supplémentaire", "Acqua aggiuntiva", "Água extra"],
+  jura_low:["Low", "Niska", "Niedrig", "Baja", "Basse", "Bassa", "Baixa"],
+  jura_medium:["Medium", "Średnia", "Mittel", "Media", "Moyenne", "Media", "Média"],
+  jura_normal:["Normal", "Normalna", "Normal", "Normal", "Normale", "Normale", "Normal"],
+  jura_high:["High", "Wysoka", "Hoch", "Alta", "Haute", "Alta", "Alta"],
+  jura_energy_save:["Energy saving", "Oszczędzanie energii", "Energiesparmodus", "Ahorro de energía", "Économie d’énergie", "Risparmio energetico", "Poupança de energia"],
   jura_drink:["Choose a drink", "Wybierz napój", "Getränk wählen", "Elige una bebida", "Choisir une boisson", "Scegli una bevanda", "Escolha uma bebida"],
   jura_brew:["Brew", "Przygotuj", "Zubereiten", "Preparar", "Préparer", "Prepara", "Preparar"],
   jura_confirm:["Is the cup in place? Start", "Czy filiżanka jest pod wylewką? Uruchomić", "Tasse bereit? Starten", "¿Taza colocada? Preparar", "Tasse en place ? Préparer", "Tazza pronta? Preparare", "Chávena no lugar? Preparar"],

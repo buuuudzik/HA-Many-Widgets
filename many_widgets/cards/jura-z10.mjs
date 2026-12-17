@@ -1,3 +1,4 @@
+import {recipeParams,recipeData,controls,cup,recipeStyles} from './shared/jura-recipes.mjs'
 import {juraArt,machineStyles} from './shared/jura-art.mjs'
 import {LitElement, html, css} from 'lit'
 import {resolveLanguage, translate} from '../web/locale.mjs'
@@ -48,22 +49,44 @@ export function drinks(hass,entity) {
     if (entry?.platform && entry.platform!=='jura') continue
     const product=id.slice(prefix.length)
     if (!product || product==='product') continue
-    const name=hass.localize?.('component.jura.entity.select.brew_product.state.'+product)
-      || (product[0].toUpperCase()+product.slice(1)).replaceAll('_',' ')
-    result.push({id,name,enabled:ready && !blocked.includes(product) && states[id].state!=='unavailable'})
+    const key='component.jura.entity.select.brew_product.state.'+product
+    const label=hass.localize?.(key)
+    const name=label && label!==key ? label :
+      product.split('_').map(word=>word.charAt(0).toUpperCase()+word.slice(1)).join(' ')
+    result.push({id,name,product,enabled:ready && !blocked.includes(product) && states[id].state!=='unavailable'})
   }
   return result.sort((a,b)=>a.name.localeCompare(b.name))
 }
 
 export class JuraZ10 extends LitElement {
-  static properties={hass:{attribute:false},config:{state:true},selected:{state:true},pending:{state:true},notice:{state:true}}
+  static properties={profile:{state:true},values:{state:true},custom:{state:true},hass:{attribute:false},config:{state:true},selected:{state:true},pending:{state:true},notice:{state:true}}
   setConfig(config) {
     if (!/^sensor\.[a-z0-9_]+_status$/.test(config.entity)) throw new Error('Expected sensor.*_status')
     this.selected=''
     this.notice=''
     this.config=config
+    this.values={}
+    this.custom=false
+    this.profile=null
+    this.source=null
   }
-  getCardSize(){return 6}
+  updated(){
+    if(!this.hass?.callWS || !this.config) return
+    const source=this.hass.connection ?? this.hass.callWS
+    if(this.source===source) return
+    this.source=source
+    this.profile=null
+    this.custom=false
+    this.values={}
+    const entity=this.config.entity
+    this.hass.callWS({type:'jura/machines'}).then(result=>{
+      if(this.source===source && this.config.entity===entity) {
+        const machine=result?.machines?.find(m=>m.entities?.status===entity)
+        if(machine) this.profile={machines:[machine]}
+      }
+    }).catch(()=>{ /* Keep the saved-recipe buttons on older integrations. */ })
+  }
+  getCardSize(){return 10}
   async brew(id,t) {
     if (this.pending || !this.hass?.callService) return
     const current=()=>drinks(this.hass,this.config.entity).find(d=>d.id===id && d.enabled)
@@ -73,11 +96,20 @@ export class JuraZ10 extends LitElement {
     this.pending=true
     this.notice=''
     try {
-      await this.hass.callService('button','press',{entity_id:id})
+      if(this.custom) {
+        const params=recipeParams(this.profile,this.config.entity,drink.product)
+        if(!params.length) throw Error('Recipe unavailable')
+        const payload=recipeData(this.config.entity,{...drink,params},this.values)
+        await this.hass.callService('jura','brew',payload)
+      } else {
+        await this.hass.callService('button','press',{entity_id:id})
+      }
       this.notice='sent'
       clearTimeout(this.noticeTimer)
       this.noticeTimer=setTimeout(()=>{if (this.notice==='sent') this.notice=''},3000)
       this.selected=''
+      this.values={}
+      this.custom=false
     } catch {
       this.notice='failed'
     } finally {
@@ -91,6 +123,7 @@ export class JuraZ10 extends LitElement {
     const data=juraState(this.hass?.states,this.config.entity)
     const choices=drinks(this.hass,this.config.entity)
     const chosen=choices.find(d=>d.id===this.selected)
+    if(chosen) chosen.params=recipeParams(this.profile,this.config.entity,chosen.product)
     return html`<ha-card>
       <header>
         <div><strong>${this.config.title || 'Jura '+(data.model ?? 'Z10')}</strong>
@@ -98,16 +131,30 @@ export class JuraZ10 extends LitElement {
         </div>
         ${data.total!=null ? html`<aside><strong>${data.total.toLocaleString(lang)}</strong>${t('total')}</aside>` : ''}
       </header>
-      ${juraArt(data.mode)}
-      ${choices.length ? html`<div class="row">
-        <select aria-label=${t('drink')} ?disabled=${this.pending}
-          @change=${e=>{this.selected=e.target.value; this.notice=''}}>
-          <option value="" .selected=${!chosen}>${t('drink')}</option>
-          ${choices.map(d=>html`<option value=${d.id} .selected=${d===chosen} ?disabled=${!d.enabled}>${d.name}</option>`)}
-        </select>
-        <button ?disabled=${!chosen?.enabled || this.pending || !this.hass?.callService}
-          @click=${()=>this.brew(chosen.id,t)}><ha-icon icon="mdi:coffee"></ha-icon> ${t('brew')}</button>
-      </div>` : html`<small>${t('missing')}</small>`}
+      ${juraArt(data.mode,data.progress)}
+      ${choices.length ? html`
+        <div class="drinks" role="group" aria-label=${t('drink')}>
+          ${choices.map(d=>html`<button aria-pressed=${String(d===chosen)} ?disabled=${this.pending}
+            @click=${()=>{
+              if(d===chosen) return
+              this.selected=d.id
+              this.notice=''
+              this.custom=false
+              this.values={}
+            }}>${cup(d.product)}${d.name}</button>`)}
+        </div>
+        ${chosen?.params.length ? html`
+          <label class="recipe"><input type="checkbox" .checked=${this.custom} ?disabled=${this.pending}
+            @change=${e=>{this.custom=e.target.checked;this.notice=''}}>${t('custom')}</label>
+          ${this.custom ? controls(chosen,this.values,t,this.hass,(field,value)=>{
+            this.values={...this.values,[field]:value}
+          }) : ''}
+        ` : ''}
+        <div class="row"><span>${chosen?.name ?? t('drink')}
+          ${chosen && !chosen.enabled ? ' · '+t('blocked') : ''}</span>
+          <button class="start" ?disabled=${!chosen?.enabled || this.pending || !this.hass?.callService}
+            @click=${()=>this.brew(chosen.id,t)}><ha-icon icon="mdi:coffee"></ha-icon> ${t('brew')}</button>
+        </div>` : html`<small>${t('missing')}</small>`}
       <div role="status">${this.notice ? t(this.notice) : ''}</div>
       ${data.alerts.length ? html`<section>${data.alerts.map(key=>html`<div>
         <ha-icon icon="mdi:alert-circle-outline"></ha-icon>
@@ -121,7 +168,7 @@ export class JuraZ10 extends LitElement {
       </details>` : ''}
     </ha-card>`
   }
-  static styles=[machineStyles,css`
+  static styles=[machineStyles,recipeStyles,css`
     ha-card{display:block;padding:18px;background:var(--ha-card-background,var(--card-background-color,#fff));color:var(--primary-text-color,#302823);border-radius:var(--ha-card-border-radius,16px);font:14px/1.5 system-ui;overflow-wrap:anywhere}
     select,button{padding:10px;border-radius:10px;font:inherit;border:1px solid var(--divider-color,#8886)}
     select{min-width:0;flex:1;background:var(--card-background-color,#fff);color:inherit}

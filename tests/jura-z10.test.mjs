@@ -77,3 +77,49 @@ test('Confirm once, ignore repeated clicks and report HA rejection',async t=>{
   assert.equal(card.notice,'failed')
   assert.equal(card.pending,false)
 })
+
+import {recipeParams,recipeData} from '../many_widgets/cards/shared/jura-recipes.mjs'
+
+const params=[
+  {field:'water_ml',min:15,max:80,step:5,default:45},
+  {field:'temperature',items:[{name:'low',value:0},{name:'high',value:2}],default:2}
+]
+const profile={machines:[
+  {entities:{status:'sensor.other_status'},products:[{name:'espresso',params:[]}]},
+  {entities:{status:entity},products:[
+    {name:'espresso',params},
+    {name:'cappuccino',params:[...params,{field:'milk_s',min:0,max:45,step:1,default:8},
+      {field:'milk_foam_s',min:0,max:45,step:1,default:12}]}
+  ]}
+]}
+test('Jura profile matches status and product, never infers Cold Brew from temperature',()=>{
+  assert.deepEqual(recipeParams(profile,entity,'espresso'),params)
+  assert.deepEqual(recipeParams(profile,entity,'cold_brew'),[])
+  assert.deepEqual(recipeParams(profile,'sensor.missing_status','espresso'),[])
+  const drink={product:'espresso',params}
+  const data=recipeData(entity,drink,{milk_s:5,milk_foam_s:9,temperature:0,cold_brew:1})
+  assert.deepEqual(data,{entity_id:entity,product:'espresso',water_ml:45,temperature:0})
+  for(const values of [{temperature:1},{water_ml:81},{water_ml:43}])
+    assert.throws(()=>recipeData(entity,drink,values))
+})
+test('Personalized Jura drink uses the selected machine, handles zero milk and checks blocks',async t=>{
+  const card=new JuraZ10()
+  card.setConfig({entity})
+  card.hass=machine()
+  card.profile=profile
+  card.custom=true
+  card.values={milk_s:0,milk_foam_s:15,water_ml:55}
+  const calls=[]
+  card.hass.callService=async (...args)=>calls.push(args)
+  globalThis.window={confirm:()=>true}
+  t.after(()=>delete globalThis.window)
+  const id=espresso.replace('espresso','cappuccino')
+  await card.brew(id,k=>k)
+  assert.equal(calls.length,0)
+  card.hass.states[entity].attributes.blocked_products=[]
+  await card.brew(id,k=>k)
+  clearTimeout(card.noticeTimer)
+  assert.deepEqual(calls,[['jura','brew',{entity_id:entity,product:'cappuccino',water_ml:55,temperature:2,milk_s:0,milk_foam_s:15}]])
+  assert.equal(card.custom,false)
+  assert.deepEqual(card.values,{})
+})

@@ -1,7 +1,7 @@
 import {svg,css} from 'lit'
 
-export function juraArt(mode) {
-  return svg`<svg class="machine ${mode}" viewBox="0 0 320 210" aria-hidden="true">
+export function juraArt(mode,progress) {
+  return svg`<svg class="machine ${mode} ${/cold|iced/i.test(progress) ? 'iced' : ''}" viewBox="0 0 320 210" aria-hidden="true">
     <defs>
       <linearGradient id="steel">
         <stop stop-color="#656d75"/><stop offset=".06" stop-color="#e4ebee"/>
@@ -71,6 +71,7 @@ export const machineStyles=css`
   .busy .drops{animation:flow .45s linear infinite}
   .busy .liquid{animation:fill 12s ease-out both}
   .busy .steam{animation:rise 2.2s ease-out infinite}
+  .machine.iced .steam{animation:none}
   @keyframes flow{to{stroke-dashoffset:-18}}
   @keyframes fill{from{transform:translateY(30px)}to{transform:translateY(0)}}
   @keyframes rise{0%{opacity:0;transform:translateY(4px)}35%{opacity:.74}100%{opacity:0;transform:translate(4px,-16px)}}

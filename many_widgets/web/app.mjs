@@ -472,9 +472,19 @@ const samples = {
 function sampleYamlHass(config,card) {
   if (config.type==='custom:jura-z10') {
     const prefix=config.entity.replace(/status$/,'')
-    const buttons=['espresso','coffee','cappuccino','latte_macchiato'].map(product=>
+    const products=['espresso','coffee','cappuccino','latte_macchiato','cortado','cold_brew'].map(name=>({
+      name,params:[
+        {field:'strength',min:1,max:10,step:1,default:6},
+        {field:'water_ml',min:20,max:240,step:5,default:name==='coffee'?120:40},
+        ...(name==='cold_brew'?[]:[{field:'temperature',items:['low','normal','high'].map((name,value)=>({name,value})),default:1}]),
+        ...(/latte|cappuccino|cortado/.test(name)?[
+          {field:'milk_s',min:0,max:45,step:1,default:8},
+          {field:'milk_foam_s',min:0,max:45,step:1,default:12}]:[])
+      ]
+    }))
+    const buttons=products.map(({name:product})=>
       ['button.'+prefix.slice(7)+'brew_'+product,{state:'unknown'}])
-    const demo={language:language(),states:{
+    const demo={language:language(),callWS:async()=>({machines:[{entities:{status:config.entity},products}]}),states:{
       ...Object.fromEntries(buttons),
       [config.entity]:{state:'filter_alert',attributes:{
         brew_ready:true, brewing:false, last_poll_success:true,
@@ -485,11 +495,11 @@ function sampleYamlHass(config,card) {
       [prefix+'brew_total']:{state:'4678'},
       [prefix+'machine_type']:{state:'Z10 (CNA)'}
     }}
-    if (card) demo.callService=async (_domain,_service,{entity_id})=>{
+    if (card) demo.callService=async (_domain,_service,{entity_id,product})=>{
       const update=brewing=>{
         const state=demo.states[config.entity]
         state.attributes={...state.attributes,brewing,brew_ready:!brewing}
-        demo.states[prefix+'brew_progress']={state:brewing ? entity_id.split('_brew_').pop().replaceAll('_',' ') : 'unknown'}
+        demo.states[prefix+'brew_progress']={state:brewing ? (product ?? entity_id.split('_brew_').pop()).replaceAll('_',' ') : 'unknown'}
         card.hass={...demo}
       }
       update(true)
