@@ -1,3 +1,4 @@
+import {levels} from './jura-glass.mjs'
 import {svg,html,css} from 'lit'
 
 const units={strength:'',temperature:'',milk_s:' s',milk_foam_s:' s',water_ml:' ml',bypass_ml:' ml',grinder_ratio:''}
@@ -27,13 +28,52 @@ export function recipeData(entity,drink,values) {
 export function controls(drink,values,t,hass,change) {
   return drink.params.map(p=>{
     const value=values[p.field] ?? p.default
+    if(p.field==='strength') {
+      const options=levels(p)
+      return html`<div class="strength">
+        <div>${t(p.field)} <b>${value ?? '—'}</b></div>
+        <div role="radiogroup" aria-label=${t(p.field)} class="beans">
+          ${options.map(n=>html`<label class="bean">
+            <input type="radio" name="strength" aria-label=${String(n)} value=${n}
+              .checked=${value!=null && n===Number(value)} @change=${()=>change(p.field,n)}>
+            <svg viewBox="0 0 24 28" aria-hidden="true" class=${value!=null && n<=value?'filled':''}>
+              <g transform="rotate(32 12 14)">
+                <ellipse cx="12" cy="14" rx="8" ry="11" stroke-width="1.5"/>
+                <path d="M12 3C5 12 19 16 12 25" stroke-width="2" fill="none"/>
+              </g>
+            </svg>
+          </label>`)}
+        </div>
+      </div>`
+    }
     const label=item=>{
+      const name=item.name.toLowerCase()
+      if (['low','normal','high','medium'].includes(name)) return t(name)
       const key='component.jura.entity.select.brew_'+p.field+'.state.'+item.name
       const translated=hass.localize?.(key)
       if (translated && translated!==key) return translated
-      const name=item.name.toLowerCase()
-      if (['low','normal','high','medium'].includes(name)) return t(name)
       return item.name.replaceAll('_',p.field==='grinder_ratio'?':':' ')
+    }
+    if(p.field==='temperature' && p.items?.length) {
+      return html`<div class="temperature">${t(p.field)}
+        <div class="temps" role="radiogroup" aria-label=${t(p.field)}>
+          ${p.items.map((item,index)=>{
+            const fraction=index/Math.max(1,p.items.length-1)
+            const color=fraction<.33?'#3786b4':fraction<.67?'#c88023':'#d25337'
+            return html`<label class="temp" style=${'--heat:'+color}>
+              <input type="radio" name="temperature" value=${item.value}
+                .checked=${value!=null && item.value===Number(value)}
+                @change=${()=>change(p.field,item.value)}>
+              <svg width="18" height="27" viewBox="0 0 18 30" aria-hidden="true">
+                <path d="M5 16V6a4 4 0 0 1 8 0v10a7 7 0 1 1-8 0Z" fill="none" stroke="currentColor" stroke-width="1.7"/>
+                <circle cx="9" cy="22" r="4" fill="currentColor"/>
+                <path d=${'M9 22V'+(16-10*fraction)} stroke="currentColor" stroke-width="3" stroke-linecap="round"/>
+              </svg>
+              ${label(item)}
+            </label>`
+          })}
+        </div>
+      </div>`
     }
     const update=e=>change(p.field,Number(e.target.value))
     return html`<label class="param">${t(p.field)}
@@ -75,6 +115,21 @@ export function cup(product) {
 }
 
 export const recipeStyles=css`
+  .temps{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 12px}
+  .temp{display:flex;flex:1 0 70px;align-items:center;justify-content:center;flex-direction:column;position:relative;padding:6px 0;gap:2px;border-radius:10px;border:1px solid var(--divider-color,#8886);font-size:13px}
+  .temp svg{color:var(--heat)}
+  .temp:has(:checked){font-weight:700;background:color-mix(in srgb,var(--heat) 12%,transparent);box-shadow:inset 0 0 0 1px var(--heat)}
+  .temp:has(:checked),.temp:hover{border-color:var(--heat)}
+  .temp:has(:focus-visible){outline:2px solid var(--primary-color,#2974ab)}
+  .strength b{float:right;text-align:right}
+  .beans{display:flex;flex-wrap:wrap}
+  .bean{position:relative;display:grid;place-items:center;flex:1 0 24px;height:40px}
+  .bean input,.temp input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;margin:0}
+  .bean svg{width:23px;fill:#ba906222;stroke:#b59273;pointer-events:none}
+  .bean .filled{fill:#8f4e27;stroke:#bd834f}
+  .bean .filled path{stroke:#f6cb94}
+  .bean input:focus-visible+svg{outline:2px solid var(--primary-color,#2974ab);border-radius:5px}
+  .bean:hover svg{transform:scale(1.08)}
   .drinks{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(78px,100%),1fr));gap:6px;margin:10px 0;grid-auto-rows:98px;max-height:202px;overflow:auto;scrollbar-width:thin}
   .drinks button{background:#a77b5010;color:inherit;font-weight:500;line-height:1.2;font-size:13px;padding:5px 3px;min-height:84px;overflow-wrap:anywhere;overflow:auto}
   .drinks svg{display:block;margin:auto}

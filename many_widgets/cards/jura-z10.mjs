@@ -1,3 +1,4 @@
+import {estimate,glass,glassStyles} from './shared/jura-glass.mjs'
 import {recipeParams,recipeData,controls,cup,recipeStyles} from './shared/jura-recipes.mjs'
 import {juraArt,machineStyles} from './shared/jura-art.mjs'
 import {LitElement, html, css} from 'lit'
@@ -59,11 +60,15 @@ export function drinks(hass,entity) {
 }
 
 export class JuraZ10 extends LitElement {
-  static properties={profile:{state:true},values:{state:true},custom:{state:true},hass:{attribute:false},config:{state:true},selected:{state:true},pending:{state:true},notice:{state:true}}
+  static properties={capacity:{state:true},profile:{state:true},values:{state:true},custom:{state:true},hass:{attribute:false},config:{state:true},selected:{state:true},pending:{state:true},notice:{state:true}}
   setConfig(config) {
     if (!/^sensor\.[a-z0-9_]+_status$/.test(config.entity)) throw new Error('Expected sensor.*_status')
     this.selected=''
     this.notice=''
+    for(const key of ['cup_ml','milk_ml_per_s','foam_ml_per_s']) {
+      if(config[key]!=null && (!Number.isFinite(config[key]) || config[key]<=0)) throw new Error(key)
+    }
+    this.capacity=config.cup_ml ?? 0
     this.config=config
     this.values={}
     this.custom=false
@@ -91,13 +96,17 @@ export class JuraZ10 extends LitElement {
     if (this.pending || !this.hass?.callService) return
     const current=()=>drinks(this.hass,this.config.entity).find(d=>d.id===id && d.enabled)
     const drink=current()
-    if (!drink || !window.confirm(t('confirm')+' '+drink.name+'?') || !current()) return
+    if(!drink) return
+    const params=recipeParams(this.profile,this.config.entity,drink.product)
+    const model=this.custom ? estimate(params,this.values,this.capacity,this.config) : null
+    const warning=model && this.capacity && model.total>this.capacity ?
+      t('overflow')+' ≈ '+(model.total-this.capacity)+' ml. ' : ''
+    if (!window.confirm(warning+t('confirm')+' '+drink.name+'?') || !current()) return
     clearTimeout(this.noticeTimer)
     this.pending=true
     this.notice=''
     try {
       if(this.custom) {
-        const params=recipeParams(this.profile,this.config.entity,drink.product)
         if(!params.length) throw Error('Recipe unavailable')
         const payload=recipeData(this.config.entity,{...drink,params},this.values)
         await this.hass.callService('jura','brew',payload)
@@ -124,6 +133,7 @@ export class JuraZ10 extends LitElement {
     const choices=drinks(this.hass,this.config.entity)
     const chosen=choices.find(d=>d.id===this.selected)
     if(chosen) chosen.params=recipeParams(this.profile,this.config.entity,chosen.product)
+    const model=this.custom && chosen ? estimate(chosen.params,this.values,this.capacity,this.config) : null
     return html`<ha-card>
       <header>
         <div><strong>${this.config.title || 'Jura '+(data.model ?? 'Z10')}</strong>
@@ -149,6 +159,7 @@ export class JuraZ10 extends LitElement {
           ${this.custom ? controls(chosen,this.values,t,this.hass,(field,value)=>{
             this.values={...this.values,[field]:value}
           }) : ''}
+          ${glass(model,this.capacity,t,n=>{this.capacity=n || 0},fit=>{this.values={...this.values,...fit}})}
         ` : ''}
         <div class="row"><span>${chosen?.name ?? t('drink')}
           ${chosen && !chosen.enabled ? ' · '+t('blocked') : ''}</span>
@@ -168,7 +179,7 @@ export class JuraZ10 extends LitElement {
       </details>` : ''}
     </ha-card>`
   }
-  static styles=[machineStyles,recipeStyles,css`
+  static styles=[machineStyles,recipeStyles,glassStyles,css`
     ha-card{display:block;padding:18px;background:var(--ha-card-background,var(--card-background-color,#fff));color:var(--primary-text-color,#302823);border-radius:var(--ha-card-border-radius,16px);font:14px/1.5 system-ui;overflow-wrap:anywhere}
     select,button{padding:10px;border-radius:10px;font:inherit;border:1px solid var(--divider-color,#8886)}
     select{min-width:0;flex:1;background:var(--card-background-color,#fff);color:inherit}

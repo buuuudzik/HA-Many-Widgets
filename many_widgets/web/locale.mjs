@@ -1,5 +1,12 @@
 export const languages = {en:'English',pl:'Polski',de:'Deutsch',es:'Español',fr:'Français',it:'Italiano',pt:'Português'}
 const labels = {
+  jura_volume:["Estimated volume", "Objętość napoju", "Geschätztes Volumen", "Volumen estimado", "Volume estimé", "Volume stimato", "Volume estimado"],
+  jura_glass:["Glass capacity", "Pojemność szklanki", "Glasgröße", "Capacidad del vaso", "Capacité du verre", "Capacità del bicchiere", "Capacidade do copo"],
+  jura_room:["Space left", "Pozostanie", "Frei", "Espacio libre", "Espace libre", "Spazio libero", "Espaço livre"],
+  jura_overflow:["Over capacity by", "Przekroczenie o", "Zu viel", "Exceso", "Dépassement", "Eccesso", "Excesso"],
+  jura_target:["Limit with 10% headroom", "Limit z zapasem 10%", "Limit mit 10 % Reserve", "Límite con margen del 10 %", "Limite avec marge de 10 %", "Limite con margine del 10%", "Limite com margem de 10 %"],
+  jura_fit:["Fit to glass", "Dopasuj do szklanki", "An Glas anpassen", "Ajustar al vaso", "Adapter au verre", "Adatta al bicchiere", "Ajustar ao copo"],
+  jura_small:["Use a larger glass", "Wybierz większą szklankę", "Größeres Glas wählen", "Usa un vaso mayor", "Choisissez un verre plus grand", "Usa un bicchiere più grande", "Use um copo maior"],
   jura_custom:["Customize this drink", "Dostosuj ten napój", "Getränk anpassen", "Personalizar bebida", "Personnaliser la boisson", "Personalizza bevanda", "Personalizar bebida"],
   jura_strength:["Strength", "Moc", "Stärke", "Intensidad", "Intensité", "Intensità", "Intensidade"],
   jura_water_ml:["Water", "Woda", "Wasser", "Agua", "Eau", "Acqua", "Água"],

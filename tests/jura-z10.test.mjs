@@ -123,3 +123,33 @@ test('Personalized Jura drink uses the selected machine, handles zero milk and c
   assert.equal(card.custom,false)
   assert.deepEqual(card.values,{})
 })
+
+import {estimate,levels} from '../many_widgets/cards/shared/jura-glass.mjs'
+const sizes=[
+  {field:'water_ml',min:20,max:240,step:5,default:40},
+  {field:'milk_s',min:0,max:45,step:1,default:8},
+  {field:'milk_foam_s',min:0,max:45,step:1,default:13}
+]
+test('Strength beans follow profile values, including noncontiguous codes',()=>{
+  assert.deepEqual(levels({items:[{value:8},{value:2},{value:5}]}),[2,5,8])
+  assert.deepEqual(levels({min:1,max:5,step:2}),[1,3,5])
+})
+test('Glass estimate sums water, bypass, milk and foam with optional calibration',()=>{
+  assert.equal(estimate(sizes,{},250).total,192)
+  assert.equal(estimate([...sizes,{field:'bypass_ml',min:0,max:50,step:5,default:25}],{},250,
+    {milk_ml_per_s:5,foam_ml_per_s:7}).total,196)
+  assert.equal(estimate([],{},250),null)
+  assert.equal(estimate(sizes,{},10).fit,undefined)
+})
+test('Fit respects 10% headroom, steps, limits and disabled milk without changing strength',()=>{
+  for(const capacity of [50,100,150,180,210,250,350,500,2000]){
+    const values={strength:8,milk_s:0,temperature:2}
+    const {fit,fitted}=estimate(sizes,values,capacity)
+    assert.ok(fitted<=capacity*.9)
+    assert.equal(fit.milk_s,0)
+    assert.equal(fit.strength,undefined)
+    assert.equal(fit.temperature,undefined)
+    for(const p of sizes) assert.ok(levels(p).includes(fit[p.field]))
+    assert.equal(estimate(sizes,fit,capacity).total,fitted)
+  }
+})

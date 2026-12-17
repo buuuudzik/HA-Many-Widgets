@@ -18,6 +18,14 @@ type: custom:jura-z10
 entity: sensor.jura_status
 ```
 
+Tap a bean for strength. Enter glass capacity and fit the recipe with 10% headroom. Estimated volume only. Optional YAML defaults below. Calibrate milk and foam separately by dividing measured ml by dispensing seconds.
+
+```yaml
+cup_ml: 250
+milk_ml_per_s: 6
+foam_ml_per_s: 8
+```
+
 Place a cup, select a drink and confirm. The card detects Jura Connect drink buttons and uses saved recipes. The animation illustrates brewing. The catalog demo only simulates it. `button.<slug>_brew_<drink>`
 
 Choose a tile and enable **Customize this drink** for one brew using profile defaults. Milk and foam are measured in seconds. Cold Brew requires a matching recipe from the machine.
@@ -131,6 +139,14 @@ type: custom:jura-z10
 entity: sensor.jura_status
 ```
 
+Dotknij ziarenka, aby wybrać moc. Wpisz pojemność szklanki i wybierz **Dopasuj do szklanki**. Karta zostawia co najmniej 10% zapasu według szacunku. Opcjonalne wartości poniżej możesz dopisać do YAML. Aby skalibrować mleko i piankę, dla każdego składnika osobno podziel zmierzoną objętość w ml przez czas dozowania w sekundach.
+
+```yaml
+cup_ml: 250
+milk_ml_per_s: 6
+foam_ml_per_s: 8
+```
+
 Podstaw filiżankę, wybierz napój i potwierdź. Karta wykrywa przyciski Jura Connect i używa zapisanych receptur. Animacja jest poglądowa. Demo w katalogu tylko symuluje parzenie. `button.<slug>_brew_<drink>`
 
 Wybierz kafelek i włącz **Dostosuj ten napój**. Ustawienia dotyczą jednego parzenia i zaczynają się od wartości domyślnych z profilu. Mleko i piankę ustawiasz w sekundach. Cold Brew wymaga osobnej receptury w profilu ekspresu.
@@ -179,6 +195,14 @@ type: custom:jura-z10
 entity: sensor.jura_status
 ```
 
+Bohne für die Stärke antippen. Glasgröße eingeben und Rezept mit 10 % Reserve anpassen. Geschätztes Volumen. Optionale YAML-Werte unten. Milch und Schaum separat in ml pro Sekunde messen.
+
+```yaml
+cup_ml: 250
+milk_ml_per_s: 6
+foam_ml_per_s: 8
+```
+
 Tasse unterstellen, Getränk wählen und bestätigen. Die Karte erkennt Jura Connect-Tasten und nutzt gespeicherte Rezepte. Die Animation ist illustrativ. Die Demo simuliert den Bezug. `button.<slug>_brew_<drink>`
 
 Kachel wählen und **Getränk anpassen** aktivieren. Die Profilwerte gelten als Ausgangspunkt für einen Bezug. Milch und Schaum in Sekunden. Cold Brew benötigt ein eigenes Rezept im Profil.
@@ -212,6 +236,14 @@ Selecciona el sensor de estado. La tarjeta detecta los demás automáticamente.
 ```yaml
 type: custom:jura-z10
 entity: sensor.jura_status
+```
+
+Toca un grano para elegir la intensidad. Ajusta la receta al vaso con un margen del 10 %. Volumen estimado. Valores YAML opcionales. Mide leche y espuma por separado en ml/s.
+
+```yaml
+cup_ml: 250
+milk_ml_per_s: 6
+foam_ml_per_s: 8
 ```
 
 Coloca una taza, elige una bebida y confirma. La tarjeta detecta botones de Jura Connect y usa recetas guardadas. La animación es ilustrativa. La demo simula la preparación. `button.<slug>_brew_<drink>`
@@ -249,6 +281,14 @@ type: custom:jura-z10
 entity: sensor.jura_status
 ```
 
+Touchez un grain pour choisir l’intensité. Adaptez la recette au verre avec 10 % de marge. Volume estimé. Valeurs YAML facultatives. Mesurez séparément le lait et la mousse en ml/s.
+
+```yaml
+cup_ml: 250
+milk_ml_per_s: 6
+foam_ml_per_s: 8
+```
+
 Placez une tasse, choisissez une boisson et confirmez. La carte détecte les boutons Jura Connect et utilise les recettes enregistrées. L’animation est indicative. La démo simule la préparation. `button.<slug>_brew_<drink>`
 
 Choisissez une vignette et activez **Personnaliser la boisson** pour une préparation à partir des valeurs du profil. Lait et mousse en secondes. Cold Brew nécessite une recette dédiée.
@@ -284,6 +324,14 @@ type: custom:jura-z10
 entity: sensor.jura_status
 ```
 
+Tocca un chicco per scegliere l’intensità. Adatta la ricetta al bicchiere con un margine del 10%. Volume stimato. Valori YAML facoltativi. Misura latte e schiuma separatamente in ml/s.
+
+```yaml
+cup_ml: 250
+milk_ml_per_s: 6
+foam_ml_per_s: 8
+```
+
 Posiziona una tazza, scegli una bevanda e conferma. La scheda rileva i pulsanti Jura Connect e usa le ricette salvate. L’animazione è indicativa. La demo simula la preparazione. `button.<slug>_brew_<drink>`
 
 Scegli una bevanda e attiva **Personalizza bevanda** per una preparazione a partire dai valori del profilo. Latte e schiuma in secondi. Cold Brew richiede una ricetta dedicata.
@@ -317,6 +365,14 @@ Selecione o sensor de estado. O cartão deteta automaticamente os restantes sens
 ```yaml
 type: custom:jura-z10
 entity: sensor.jura_status
+```
+
+Toque num grão para escolher a intensidade. Ajuste a receita ao copo com 10% de margem. Volume estimado. Valores YAML opcionais. Meça o leite e a espuma separadamente em ml/s.
+
+```yaml
+cup_ml: 250
+milk_ml_per_s: 6
+foam_ml_per_s: 8
 ```
 
 Coloque uma chávena, escolha uma bebida e confirme. O cartão deteta botões Jura Connect e usa receitas guardadas. A animação é ilustrativa. A demonstração simula a preparação. `button.<slug>_brew_<drink>`
