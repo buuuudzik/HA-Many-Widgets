@@ -24,11 +24,19 @@ Tap a bean for strength. Enter glass capacity and fit the recipe with 10% headro
 cup_ml: 250
 milk_ml_per_s: 6
 foam_ml_per_s: 8
+cups:
+  - {name: "Espresso", ml: 80, icon: espresso}
+  - {name: "Cappuccino", ml: 250, icon: mug}
+  - {name: "Latte", ml: 350, icon: latte}
 ```
 
 Place a cup, select a drink and confirm. The card detects Jura Connect drink buttons and uses saved recipes. The animation illustrates brewing. The catalog demo only simulates it. `button.<slug>_brew_<drink>`
 
-Choose a tile and enable **Customize this drink** for one brew using profile defaults. Milk and foam are measured in seconds. Cold Brew requires a matching recipe from the machine.
+Choose a tile and enable **Customize this drink** for one brew using profile defaults. Milk and foam are measured in seconds.
+
+Selecting a tile shows a profile estimate. Saved recipes may differ. Cups created on the card are local to this user and browser. Share presets through YAML. Drink statistics use the machine counters. Jura Connect 1.7.0 does not expose Cold Brew mode.
+
+`cups[].icon` · `espresso` / `mug` / `glass` / `latte` / `travel`
 
 In Nice Pie Chart, use the same `group` on multiple entries for one slice. The legend lists each contribution in parentheses.
 
@@ -145,11 +153,19 @@ Dotknij ziarenka, aby wybrać moc. Wpisz pojemność szklanki i wybierz **Dopasu
 cup_ml: 250
 milk_ml_per_s: 6
 foam_ml_per_s: 8
+cups:
+  - {name: "Espresso", ml: 80, icon: espresso}
+  - {name: "Cappuccino", ml: 250, icon: mug}
+  - {name: "Latte", ml: 350, icon: latte}
 ```
 
 Podstaw filiżankę, wybierz napój i potwierdź. Karta wykrywa przyciski Jura Connect i używa zapisanych receptur. Animacja jest poglądowa. Demo w katalogu tylko symuluje parzenie. `button.<slug>_brew_<drink>`
 
-Wybierz kafelek i włącz **Dostosuj ten napój**. Ustawienia dotyczą jednego parzenia i zaczynają się od wartości domyślnych z profilu. Mleko i piankę ustawiasz w sekundach. Cold Brew wymaga osobnej receptury w profilu ekspresu.
+Wybierz kafelek i włącz **Dostosuj ten napój**. Ustawienia dotyczą jednego parzenia i zaczynają się od wartości domyślnych z profilu. Mleko i piankę ustawiasz w sekundach.
+
+Kliknięcie napoju pokazuje szacowaną objętość z profilu. Zapisana receptura może się różnić. W sekcji **Moje szklanki** dodaj nazwę, pojemność i ikonę. Kliknij szklankę, aby sprawdzić, ile miejsca zostanie. Szklanki z edytora są zapisane dla danego użytkownika w tej przeglądarce. Szklanki z YAML są wspólne dla urządzeń. **Statystyki napojów** pokazują liczniki ekspresu. Jura Connect 1.7.0 nie udostępnia trybu Cold Brew.
+
+`cups[].icon` · `espresso` / `mug` / `glass` / `latte` / `travel`
 
 Wpisz tę samą nazwę w polu **Grupa** (`group`), aby połączyć kilka encji w jeden segment wykresu. Legenda pokazuje sumę grupy oraz nazwy i wartości składników w nawiasie. Puste pole pozostawia encję osobno.
 
@@ -201,11 +217,19 @@ Bohne für die Stärke antippen. Glasgröße eingeben und Rezept mit 10 % Reserv
 cup_ml: 250
 milk_ml_per_s: 6
 foam_ml_per_s: 8
+cups:
+  - {name: "Espresso", ml: 80, icon: espresso}
+  - {name: "Cappuccino", ml: 250, icon: mug}
+  - {name: "Latte", ml: 350, icon: latte}
 ```
 
 Tasse unterstellen, Getränk wählen und bestätigen. Die Karte erkennt Jura Connect-Tasten und nutzt gespeicherte Rezepte. Die Animation ist illustrativ. Die Demo simuliert den Bezug. `button.<slug>_brew_<drink>`
 
-Kachel wählen und **Getränk anpassen** aktivieren. Die Profilwerte gelten als Ausgangspunkt für einen Bezug. Milch und Schaum in Sekunden. Cold Brew benötigt ein eigenes Rezept im Profil.
+Kachel wählen und **Getränk anpassen** aktivieren. Die Profilwerte gelten als Ausgangspunkt für einen Bezug. Milch und Schaum in Sekunden.
+
+Die Kachel zeigt einen Profil-Schätzwert. Gespeicherte Rezepte können abweichen. Tassen werden lokal pro Benutzer und Browser gespeichert. Gemeinsame Tassen über YAML konfigurieren. Die Statistik nutzt Gerätezähler. Jura Connect 1.7.0 bietet keinen Cold-Brew-Modus.
+
+`cups[].icon` · `espresso` / `mug` / `glass` / `latte` / `travel`
 
 Einträge mit derselben `group` bilden ein Segment. Die Legende zeigt die Einzelwerte in Klammern.
 
@@ -244,11 +268,19 @@ Toca un grano para elegir la intensidad. Ajusta la receta al vaso con un margen 
 cup_ml: 250
 milk_ml_per_s: 6
 foam_ml_per_s: 8
+cups:
+  - {name: "Espresso", ml: 80, icon: espresso}
+  - {name: "Cappuccino", ml: 250, icon: mug}
+  - {name: "Latte", ml: 350, icon: latte}
 ```
 
 Coloca una taza, elige una bebida y confirma. La tarjeta detecta botones de Jura Connect y usa recetas guardadas. La animación es ilustrativa. La demo simula la preparación. `button.<slug>_brew_<drink>`
 
-Elige una bebida y activa **Personalizar bebida** para una preparación con los valores iniciales del perfil. Leche y espuma en segundos. Cold Brew requiere su propia receta.
+Elige una bebida y activa **Personalizar bebida** para una preparación con los valores iniciales del perfil. Leche y espuma en segundos.
+
+El volumen estimado del perfil puede diferir de la receta guardada. Las tazas se guardan por usuario y navegador. Comparte las tazas mediante YAML. Las estadísticas usan los contadores de la máquina. Jura Connect 1.7.0 no ofrece el modo Cold Brew.
+
+`cups[].icon` · `espresso` / `mug` / `glass` / `latte` / `travel`
 
 Las entradas con la misma `group` forman un sector. La leyenda muestra los valores individuales entre paréntesis.
 
@@ -287,11 +319,19 @@ Touchez un grain pour choisir l’intensité. Adaptez la recette au verre avec 1
 cup_ml: 250
 milk_ml_per_s: 6
 foam_ml_per_s: 8
+cups:
+  - {name: "Espresso", ml: 80, icon: espresso}
+  - {name: "Cappuccino", ml: 250, icon: mug}
+  - {name: "Latte", ml: 350, icon: latte}
 ```
 
 Placez une tasse, choisissez une boisson et confirmez. La carte détecte les boutons Jura Connect et utilise les recettes enregistrées. L’animation est indicative. La démo simule la préparation. `button.<slug>_brew_<drink>`
 
-Choisissez une vignette et activez **Personnaliser la boisson** pour une préparation à partir des valeurs du profil. Lait et mousse en secondes. Cold Brew nécessite une recette dédiée.
+Choisissez une vignette et activez **Personnaliser la boisson** pour une préparation à partir des valeurs du profil. Lait et mousse en secondes.
+
+Le volume estimé du profil peut différer de la recette enregistrée. Les tasses sont locales à chaque utilisateur et navigateur. Partagez-les via YAML. Les statistiques utilisent les compteurs de la machine. Jura Connect 1.7.0 ne propose pas le mode Cold Brew.
+
+`cups[].icon` · `espresso` / `mug` / `glass` / `latte` / `travel`
 
 Les entrées ayant le même champ `group` forment un secteur. La légende affiche les valeurs individuelles entre parenthèses.
 
@@ -330,11 +370,19 @@ Tocca un chicco per scegliere l’intensità. Adatta la ricetta al bicchiere con
 cup_ml: 250
 milk_ml_per_s: 6
 foam_ml_per_s: 8
+cups:
+  - {name: "Espresso", ml: 80, icon: espresso}
+  - {name: "Cappuccino", ml: 250, icon: mug}
+  - {name: "Latte", ml: 350, icon: latte}
 ```
 
 Posiziona una tazza, scegli una bevanda e conferma. La scheda rileva i pulsanti Jura Connect e usa le ricette salvate. L’animazione è indicativa. La demo simula la preparazione. `button.<slug>_brew_<drink>`
 
-Scegli una bevanda e attiva **Personalizza bevanda** per una preparazione a partire dai valori del profilo. Latte e schiuma in secondi. Cold Brew richiede una ricetta dedicata.
+Scegli una bevanda e attiva **Personalizza bevanda** per una preparazione a partire dai valori del profilo. Latte e schiuma in secondi.
+
+Il volume stimato dal profilo può differire dalla ricetta salvata. Le tazze sono locali per utente e browser. Condividile tramite YAML. Le statistiche usano i contatori della macchina. Jura Connect 1.7.0 non espone la modalità Cold Brew.
+
+`cups[].icon` · `espresso` / `mug` / `glass` / `latte` / `travel`
 
 Le voci con lo stesso valore di `group` formano un settore. La legenda mostra i valori singoli tra parentesi.
 
@@ -373,11 +421,19 @@ Toque num grão para escolher a intensidade. Ajuste a receita ao copo com 10% de
 cup_ml: 250
 milk_ml_per_s: 6
 foam_ml_per_s: 8
+cups:
+  - {name: "Espresso", ml: 80, icon: espresso}
+  - {name: "Cappuccino", ml: 250, icon: mug}
+  - {name: "Latte", ml: 350, icon: latte}
 ```
 
 Coloque uma chávena, escolha uma bebida e confirme. O cartão deteta botões Jura Connect e usa receitas guardadas. A animação é ilustrativa. A demonstração simula a preparação. `button.<slug>_brew_<drink>`
 
-Escolha uma bebida e ative **Personalizar bebida** para uma preparação com os valores iniciais do perfil. Leite e espuma em segundos. Cold Brew requer uma receita própria.
+Escolha uma bebida e ative **Personalizar bebida** para uma preparação com os valores iniciais do perfil. Leite e espuma em segundos.
+
+O volume estimado do perfil pode diferir da receita guardada. As chávenas são locais por utilizador e navegador. Partilhe-as via YAML. As estatísticas usam os contadores da máquina. Jura Connect 1.7.0 não disponibiliza o modo Cold Brew.
+
+`cups[].icon` · `espresso` / `mug` / `glass` / `latte` / `travel`
 
 As entradas com o mesmo valor de `group` formam um setor. A legenda mostra os valores individuais entre parênteses.
 

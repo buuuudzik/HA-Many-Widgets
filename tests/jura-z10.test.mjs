@@ -153,3 +153,32 @@ test('Fit respects 10% headroom, steps, limits and disabled milk without changin
     assert.equal(estimate(sizes,fit,capacity).total,fitted)
   }
 })
+
+import {brewStats,defaultVolume} from '../many_widgets/cards/jura-z10.mjs'
+import {validCup} from '../many_widgets/cards/shared/jura-cups.mjs'
+test('Jura preview uses profile amounts before customization and estimates paired drinks',()=>{
+  assert.equal(defaultVolume(profile,{entity},'espresso'),45)
+  assert.equal(defaultVolume(profile,{entity},'2_espressos'),90)
+  assert.equal(defaultVolume(profile,{entity},'cappuccino'),189)
+  assert.equal(defaultVolume(profile,{entity,foam_ml_per_s:7},'cappuccino'),177)
+  assert.equal(defaultVolume(profile,{entity},'missing'),null)
+})
+test('Jura counts only available drink counters on the configured machine',()=>{
+  const counter=n=>({state:String(n),attributes:{unit_of_measurement:'brews',state_class:'total_increasing'}})
+  const states={
+    [prefix+'brew_total']:counter(4678),[prefix+'brew_progress']:counter(1),
+    [prefix+'brew_pot']:counter(12),[prefix+'brew_espresso']:counter(998),
+    [prefix+'brew_coffee']:counter('unavailable'),[prefix+'brew_powderproduct']:counter(0),
+    [prefix+'brew_milk']:counter(23),[prefix+'cleaning_cycles']:counter(13),
+    'sensor.other_brew_latte':counter(7)
+  }
+  const entities={[entity]:{device_id:'kitchen'},[prefix+'brew_milk']:{device_id:'other'}}
+  assert.deepEqual(brewStats({states,entities},entity).map(s=>[s.product,s.count]),
+    [['espresso',998],['pot',12],['powderproduct',0]])
+})
+test('Jura preset validation accepts named cups and rejects malformed entries',()=>{
+  const cup={name:'Szklanka',ml:275,icon:'latte'}
+  assert.ok(validCup(cup))
+  for(const entry of [{name:' '},{ml:-1},{ml:0},{ml:2.5},{icon:'other'}])
+    assert.ok(!validCup({...cup,...entry}))
+})

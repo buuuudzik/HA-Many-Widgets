@@ -472,12 +472,12 @@ const samples = {
 function sampleYamlHass(config,card) {
   if (config.type==='custom:jura-z10') {
     const prefix=config.entity.replace(/status$/,'')
-    const products=['espresso','coffee','cappuccino','latte_macchiato','cortado','cold_brew'].map(name=>({
+    const products=['espresso','coffee','cappuccino','latte_macchiato','cortado','flat_white'].map(name=>({
       name,params:[
         {field:'strength',min:1,max:10,step:1,default:6},
         {field:'water_ml',min:20,max:240,step:5,default:name==='coffee'?120:40},
-        ...(name==='cold_brew'?[]:[{field:'temperature',items:['low','normal','high'].map((name,value)=>({name,value})),default:1}]),
-        ...(/latte|cappuccino|cortado/.test(name)?[
+        {field:'temperature',items:['low','normal','high'].map((name,value)=>({name,value})),default:1},
+        ...(/latte|cappuccino|cortado|flat_white/.test(name)?[
           {field:'milk_s',min:0,max:45,step:1,default:8},
           {field:'milk_foam_s',min:0,max:45,step:1,default:12}]:[])
       ]
@@ -486,6 +486,9 @@ function sampleYamlHass(config,card) {
       ['button.'+prefix.slice(7)+'brew_'+product,{state:'unknown'}])
     const demo={language:language(),callWS:async()=>({machines:[{entities:{status:config.entity},products}]}),states:{
       ...Object.fromEntries(buttons),
+      ...Object.fromEntries(products.map(({name},i)=>[prefix+'brew_'+name,{
+        state:String([1720,1260,845,431,312,110][i]),attributes:{unit_of_measurement:'brews',state_class:'total_increasing'}
+      }])),
       [config.entity]:{state:'filter_alert',attributes:{
         brew_ready:true, brewing:false, last_poll_success:true,
         active_alerts:['coffee_ready','filter_alert','descale_alert','cappu_clean_alert'],
@@ -505,7 +508,11 @@ function sampleYamlHass(config,card) {
       update(true)
       setTimeout(()=>{
         if (!card.isConnected) return
-        demo.states[prefix+'brew_total'].state=String(+demo.states[prefix+'brew_total'].state+1)
+        const recipe=product ?? entity_id.split('_brew_').pop()
+        for(const key of ['total',recipe]){
+          const counter=demo.states[prefix+'brew_'+key]
+          if(counter) counter.state=String(+counter.state+1)
+        }
         update(false)
       },13500)
     }
