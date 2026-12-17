@@ -148,6 +148,13 @@ export const widgets = [
       'entities:',
       ...Object.keys(kettleDefaults).map((key,i)=>'  '+key+': '+entities[i]),
     ].join('\n')}},
+  {id:'jura-z10',type:'custom:jura-z10',
+    entities:['sensor.jura_status'],fields:['juraStatus'],
+    yaml:([entity],{name})=>{
+      if (!entity.endsWith('_status')) throw new Error('invalidEntity')
+      return ['type: custom:jura-z10','entity: '+entity,
+        ...(name ? ['title: '+JSON.stringify(name)] : [])].join('\n')
+    }},
 ]
 
 export function resourceFor(widget) {

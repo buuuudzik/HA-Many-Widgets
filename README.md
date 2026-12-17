@@ -9,6 +9,15 @@ A Home Assistant app for finding, previewing, configuring, and copying dashboard
 
 ## English
 
+**Jura Z10** · [Jura Connect](https://github.com/makefu/jura-connect-hass) · `/local/manywidgets/jura-z10.js`
+
+Select the status sensor. The card finds matching sensors automatically.
+
+```yaml
+type: custom:jura-z10
+entity: sensor.jura_status
+```
+
 In Nice Pie Chart, use the same `group` on multiple entries for one slice. The legend lists each contribution in parentheses.
 
 Nice Pie Chart accepts `switch.*` and `light.*` alongside power sensors. Set `power_w` for each lamp. The chart counts its full configured power while on (even when dimmed), 0 W while off and a dash when unavailable. Use a power unit such as W or kW.
@@ -107,6 +116,15 @@ Set `disk_history` to `day`, `week` (default), or `month` for the last 24 hours,
 
 ## Polski
 
+**Jura Z10** · [Jura Connect](https://github.com/makefu/jura-connect-hass) · `/local/manywidgets/jura-z10.js`
+
+Wybierz czujnik stanu. Karta automatycznie wykryje czujniki z tym samym prefiksem.
+
+```yaml
+type: custom:jura-z10
+entity: sensor.jura_status
+```
+
 Wpisz tę samą nazwę w polu **Grupa** (`group`), aby połączyć kilka encji w jeden segment wykresu. Legenda pokazuje sumę grupy oraz nazwy i wartości składników w nawiasie. Puste pole pozostawia encję osobno.
 
 Na wykresie kołowym możesz łączyć czujniki mocy z encjami `switch.*` i `light.*`. Dla każdej lampy wpisz **Moc po włączeniu (W)**. Włączona lampa wnosi pełną wartość `power_w` również po przyciemnieniu, wyłączona 0 W, a przy braku danych pojawia się kreska. Wybierz jednostkę mocy, np. W lub kW.
@@ -142,6 +160,15 @@ Karta **Wykorzystanie serwera** pokazuje m.in. wykres zajętości dysku z ostatn
 
 ## Deutsch
 
+**Jura Z10** · [Jura Connect](https://github.com/makefu/jura-connect-hass) · `/local/manywidgets/jura-z10.js`
+
+Statussensor auswählen. Die Karte erkennt passende Sensoren automatisch.
+
+```yaml
+type: custom:jura-z10
+entity: sensor.jura_status
+```
+
 Einträge mit derselben `group` bilden ein Segment. Die Legende zeigt die Einzelwerte in Klammern.
 
 Im Kreisdiagramm zählt für `switch.*` und `light.*` bei eingeschaltetem Gerät die feste Leistung `power_w` in Watt, auch bei gedimmtem Licht. Ausgeschaltet sind es 0 W.
@@ -163,6 +190,15 @@ Die Karte zeigt Leistung in W und wahlweise die Gesamtenergie oder den heutigen 
 **Serverauslastung** zeigt die Datenträgerbelegung der letzten sieben Tage. Mit `disk_history` kannst du `day`, `week` oder `month` auswählen. Hintergrunddiagramme für Temperaturen lassen sich unter `charts` mit `cpu_temperature`, `disk_temperature` und `pi_temperature` einzeln aktivieren. Für CPU und RAM zeigt `load_history` alle Messwerte (`raw`) oder die Maxima je 5 bzw. 15 Minuten (`max_5m`, `max_15m`). Mit `name` benennst du die Karte. `temperature_view: chart` zeigt alle Temperaturen im selben Diagramm mit `1h` oder `1d`. Weitere Maxima sind `max_30m`, `max_1h` und `max_1d`.
 
 ## Español
+
+**Jura Z10** · [Jura Connect](https://github.com/makefu/jura-connect-hass) · `/local/manywidgets/jura-z10.js`
+
+Selecciona el sensor de estado. La tarjeta detecta los demás automáticamente.
+
+```yaml
+type: custom:jura-z10
+entity: sensor.jura_status
+```
 
 Las entradas con la misma `group` forman un sector. La leyenda muestra los valores individuales entre paréntesis.
 
@@ -186,6 +222,15 @@ La tarjeta muestra potencia en W y permite elegir la energía total o la del dí
 
 ## Français
 
+**Jura Z10** · [Jura Connect](https://github.com/makefu/jura-connect-hass) · `/local/manywidgets/jura-z10.js`
+
+Choisissez le capteur d’état. La carte détecte automatiquement les capteurs associés.
+
+```yaml
+type: custom:jura-z10
+entity: sensor.jura_status
+```
+
 Les entrées ayant le même champ `group` forment un secteur. La légende affiche les valeurs individuelles entre parenthèses.
 
 Le diagramme circulaire utilise la puissance fixe `power_w` en watts pour `switch.*` et `light.*` allumés, même à luminosité réduite. Éteints, ils comptent pour 0 W.
@@ -208,6 +253,15 @@ La carte affiche la puissance en W et, au choix, l’énergie totale ou celle du
 
 ## Italiano
 
+**Jura Z10** · [Jura Connect](https://github.com/makefu/jura-connect-hass) · `/local/manywidgets/jura-z10.js`
+
+Seleziona il sensore di stato. La scheda rileva automaticamente gli altri sensori.
+
+```yaml
+type: custom:jura-z10
+entity: sensor.jura_status
+```
+
 Le voci con lo stesso valore di `group` formano un settore. La legenda mostra i valori singoli tra parentesi.
 
 Nel grafico a torta, `switch.*` e `light.*` accesi valgono la potenza fissa `power_w` in watt anche a luminosità ridotta. Da spenti valgono 0 W.
@@ -229,6 +283,15 @@ La scheda mostra la potenza in W e, a scelta, l’energia totale o quella di ogg
 **Utilizzo del server** mostra l’utilizzo del disco negli ultimi sette giorni. Imposta `disk_history` su `day`, `week` o `month`. Attiva singolarmente i grafici di temperatura in `charts` con `cpu_temperature`, `disk_temperature` e `pi_temperature`. Per CPU e RAM, `load_history` mostra tutti i valori (`raw`) o i massimi ogni 5 o 15 minuti (`max_5m`, `max_15m`). Usa `name` per dare un nome alla scheda e `temperature_view: chart` per riunire le temperature in un grafico con `1h` o `1d`. Sono disponibili anche `max_30m`, `max_1h` e `max_1d`.
 
 ## Português
+
+**Jura Z10** · [Jura Connect](https://github.com/makefu/jura-connect-hass) · `/local/manywidgets/jura-z10.js`
+
+Selecione o sensor de estado. O cartão deteta automaticamente os restantes sensores.
+
+```yaml
+type: custom:jura-z10
+entity: sensor.jura_status
+```
 
 As entradas com o mesmo valor de `group` formam um setor. A legenda mostra os valores individuais entre parênteses.
 
