@@ -36,6 +36,8 @@ Choose a tile and enable **Customize this drink** for one brew using profile def
 
 Selecting a tile shows a profile estimate. Saved recipes may differ. Cups created on the card are local to this user and browser. Share presets through YAML. Drink statistics use the machine counters. Jura Connect 1.7.0 does not expose Cold Brew mode.
 
+Add drinks to the queue, reorder them and save favorites. Queue, favorites and the history of commands accepted by Home Assistant are stored locally per user, machine and browser. Completion is not verified; a canceled or failed command stays in the queue. Customized recipes retain their settings; machine recipes use the machine's current settings.
+
 `cups[].icon` · `espresso` / `mug` / `glass` / `latte` / `travel`
 
 In Nice Pie Chart, use the same `group` on multiple entries for one slice. The legend lists each contribution in parentheses.
@@ -165,6 +167,8 @@ Wybierz kafelek i włącz **Dostosuj ten napój**. Ustawienia dotyczą jednego p
 
 Kliknięcie napoju pokazuje szacowaną objętość z profilu. Zapisana receptura może się różnić. W sekcji **Moje szklanki** dodaj nazwę, pojemność i ikonę. Kliknij szklankę, aby sprawdzić, ile miejsca zostanie. Szklanki z edytora są zapisane dla danego użytkownika w tej przeglądarce. Szklanki z YAML są wspólne dla urządzeń. **Statystyki napojów** pokazują liczniki ekspresu. Jura Connect 1.7.0 nie udostępnia trybu Cold Brew.
 
+Dodawaj napoje do kolejki, zmieniaj ich kolejność i zapisuj ulubione. Kolejka, ulubione i historia poleceń przyjętych przez Home Assistant są zapisywane lokalnie dla użytkownika, ekspresu i przeglądarki. Zakończenie parzenia nie jest sprawdzane; anulowane lub nieudane polecenie pozostaje w kolejce. Własne przepisy zachowują ustawienia, a przepisy ekspresu używają jego bieżącej konfiguracji.
+
 `cups[].icon` · `espresso` / `mug` / `glass` / `latte` / `travel`
 
 Wpisz tę samą nazwę w polu **Grupa** (`group`), aby połączyć kilka encji w jeden segment wykresu. Legenda pokazuje sumę grupy oraz nazwy i wartości składników w nawiasie. Puste pole pozostawia encję osobno.
@@ -229,6 +233,8 @@ Kachel wählen und **Getränk anpassen** aktivieren. Die Profilwerte gelten als 
 
 Die Kachel zeigt einen Profil-Schätzwert. Gespeicherte Rezepte können abweichen. Tassen werden lokal pro Benutzer und Browser gespeichert. Gemeinsame Tassen über YAML konfigurieren. Die Statistik nutzt Gerätezähler. Jura Connect 1.7.0 bietet keinen Cold-Brew-Modus.
 
+Getränke zur Warteschlange hinzufügen, sortieren und als Favoriten speichern. Warteschlange, Favoriten und die von Home Assistant angenommenen Befehle werden lokal je Benutzer, Gerät und Browser gespeichert. Der Abschluss wird nicht geprüft; abgebrochene oder fehlgeschlagene Befehle bleiben in der Warteschlange. Angepasste Rezepte behalten ihre Einstellungen, Geräterezepte nutzen die aktuellen Einstellungen der Maschine.
+
 `cups[].icon` · `espresso` / `mug` / `glass` / `latte` / `travel`
 
 Einträge mit derselben `group` bilden ein Segment. Die Legende zeigt die Einzelwerte in Klammern.
@@ -279,6 +285,8 @@ Coloca una taza, elige una bebida y confirma. La tarjeta detecta botones de Jura
 Elige una bebida y activa **Personalizar bebida** para una preparación con los valores iniciales del perfil. Leche y espuma en segundos.
 
 El volumen estimado del perfil puede diferir de la receta guardada. Las tazas se guardan por usuario y navegador. Comparte las tazas mediante YAML. Las estadísticas usan los contadores de la máquina. Jura Connect 1.7.0 no ofrece el modo Cold Brew.
+
+Añade bebidas a la cola, cambia su orden y guarda favoritas. La cola, los favoritos y el historial de órdenes aceptadas por Home Assistant se guardan localmente por usuario, máquina y navegador. No se verifica la finalización; las órdenes canceladas o fallidas permanecen en la cola. Las recetas personalizadas conservan sus ajustes y las de la máquina usan los ajustes actuales.
 
 `cups[].icon` · `espresso` / `mug` / `glass` / `latte` / `travel`
 
@@ -331,6 +339,8 @@ Choisissez une vignette et activez **Personnaliser la boisson** pour une prépar
 
 Le volume estimé du profil peut différer de la recette enregistrée. Les tasses sont locales à chaque utilisateur et navigateur. Partagez-les via YAML. Les statistiques utilisent les compteurs de la machine. Jura Connect 1.7.0 ne propose pas le mode Cold Brew.
 
+Ajoutez des boissons à la file, changez leur ordre et enregistrez des favoris. La file, les favoris et l’historique des commandes acceptées par Home Assistant sont stockés localement par utilisateur, machine et navigateur. La fin n’est pas vérifiée ; une commande annulée ou échouée reste dans la file. Les recettes personnalisées conservent leurs réglages ; celles de la machine utilisent ses réglages actuels.
+
 `cups[].icon` · `espresso` / `mug` / `glass` / `latte` / `travel`
 
 Les entrées ayant le même champ `group` forment un secteur. La légende affiche les valeurs individuelles entre parenthèses.
@@ -382,6 +392,8 @@ Scegli una bevanda e attiva **Personalizza bevanda** per una preparazione a part
 
 Il volume stimato dal profilo può differire dalla ricetta salvata. Le tazze sono locali per utente e browser. Condividile tramite YAML. Le statistiche usano i contatori della macchina. Jura Connect 1.7.0 non espone la modalità Cold Brew.
 
+Aggiungi bevande alla coda, cambia l’ordine e salva i preferiti. Coda, preferiti e cronologia dei comandi accettati da Home Assistant sono salvati localmente per utente, macchina e browser. Il completamento non è verificato; i comandi annullati o falliti restano in coda. Le ricette personalizzate mantengono le impostazioni; quelle della macchina usano le impostazioni correnti.
+
 `cups[].icon` · `espresso` / `mug` / `glass` / `latte` / `travel`
 
 Le voci con lo stesso valore di `group` formano un settore. La legenda mostra i valori singoli tra parentesi.
@@ -432,6 +444,8 @@ Coloque uma chávena, escolha uma bebida e confirme. O cartão deteta botões Ju
 Escolha uma bebida e ative **Personalizar bebida** para uma preparação com os valores iniciais do perfil. Leite e espuma em segundos.
 
 O volume estimado do perfil pode diferir da receita guardada. As chávenas são locais por utilizador e navegador. Partilhe-as via YAML. As estatísticas usam os contadores da máquina. Jura Connect 1.7.0 não disponibiliza o modo Cold Brew.
+
+Adicione bebidas à fila, altere a ordem e guarde favoritos. A fila, os favoritos e o histórico de comandos aceites pelo Home Assistant são guardados localmente por utilizador, máquina e navegador. A conclusão não é verificada; comandos cancelados ou falhados permanecem na fila. As receitas personalizadas mantêm as definições; as da máquina usam as definições atuais.
 
 `cups[].icon` · `espresso` / `mug` / `glass` / `latte` / `travel`
 

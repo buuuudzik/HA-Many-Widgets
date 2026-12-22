@@ -16,6 +16,11 @@ test('each catalog entry generates YAML and has a translated title',()=>{
   assert.equal(resolveLanguage('ja'),'en')
 })
 
+test('Jura queue controls are translated in every supported language',()=>{
+  for(const key of ['queue','queueAdd','queued','nextDrink','brewNext','favorites','addFavorite','history','historyHint','emptyList','listFull','moveUp','moveDown','savedRecipe','customRecipe'])
+    for(const language of Object.keys(languages)) assert.notEqual(translate('jura_'+key,language),'jura_'+key)
+})
+
 test('imported cards keep independent resources and preserve the original socket URL',()=>{
   assert.deepEqual(widgets.map(resourceFor),[
     '/local/manywidgets/dashboard.js','/local/manywidgets/energy-monitor.js',

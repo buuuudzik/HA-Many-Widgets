@@ -124,6 +124,92 @@ test('Personalized Jura drink uses the selected machine, handles zero milk and c
   assert.deepEqual(card.values,{})
 })
 
+test('Queued recipe uses its saved values instead of the current editor',async t=>{
+  const card=new JuraZ10()
+  card.setConfig({entity})
+  card.hass=machine()
+  card.profile=profile
+  card.custom=true
+  card.values={water_ml:75}
+  const calls=[]
+  card.hass.callService=async (...args)=>calls.push(args)
+  globalThis.window={confirm:()=>true}
+  t.after(()=>delete globalThis.window)
+  assert.equal(await card.brew(espresso,k=>k,{custom:true,values:{water_ml:55,temperature:0}}),true)
+  clearTimeout(card.noticeTimer)
+  assert.deepEqual(calls,[['jura','brew',{entity_id:entity,product:'espresso',water_ml:55,temperature:0}]])
+})
+
+test('Jura lists persist per user and machine, reorder, and deduplicate favorites',t=>{
+  const store=new Map()
+  globalThis.localStorage={getItem:key=>store.get(key) ?? null,setItem:(key,value)=>store.set(key,value)}
+  t.after(()=>delete globalThis.localStorage)
+  const card=new JuraZ10()
+  card.setConfig({entity})
+  card.hass={...machine(),user:{id:'user-a'}}
+  card.profile=profile
+  card.custom=true
+  card.values={water_ml:55,temperature:0}
+  card.ensureLists()
+  const drink=drinks(card.hass,entity).find(item=>item.id===espresso)
+  const order=card.snapshot(drink)
+  assert.deepEqual(order.values,{water_ml:55,temperature:0})
+  assert.equal(order.volume,55)
+  card.addOrder('queue',order)
+  card.addOrder('queue',{...order,name:'Second'})
+  card.addOrder('favorites',card.lists.queue[0])
+  card.addOrder('favorites',card.lists.queue[1])
+  assert.equal(card.lists.favorites.length,1)
+  card.moveOrder(card.lists.queue[1].uid,-1)
+  assert.deepEqual(card.lists.queue.map(item=>item.name),['Second',drink.name])
+  const reloaded=new JuraZ10()
+  reloaded.setConfig({entity})
+  reloaded.hass={...machine(),user:{id:'user-a'}}
+  reloaded.ensureLists()
+  assert.deepEqual(reloaded.lists,card.lists)
+  reloaded.hass={...machine(),user:{id:'user-b'}}
+  reloaded.ensureLists()
+  assert.deepEqual(reloaded.lists,{queue:[],history:[],favorites:[]})
+  reloaded.lists={...reloaded.lists,queue:Array.from({length:100},(_,index)=>({...order,uid:String(index)}))}
+  assert.equal(reloaded.addOrder('queue',order),false)
+  assert.equal(reloaded.lists.queue.length,100)
+  assert.equal(reloaded.notice,'listFull')
+})
+
+test('Queue retains drinks on cancellation, blockers and errors; success records history',async t=>{
+  const store=new Map()
+  globalThis.localStorage={getItem:key=>store.get(key) ?? null,setItem:(key,value)=>store.set(key,value)}
+  globalThis.window={confirm:()=>false,dispatchEvent:()=>{}}
+  t.after(()=>{delete globalThis.localStorage;delete globalThis.window})
+  const card=new JuraZ10()
+  card.setConfig({entity})
+  card.hass=machine()
+  card.profile=profile
+  card.custom=true
+  card.values={water_ml:55,temperature:0}
+  card.addOrder('queue',card.snapshot(drinks(card.hass,entity).find(item=>item.id===espresso)))
+  const order=card.lists.queue[0]
+  const calls=[]
+  card.hass.callService=async (...args)=>{calls.push(args);throw Error('denied')}
+  await card.brewOrder(order,key=>key,true)
+  assert.equal(card.lists.queue.length,1)
+  assert.equal(calls.length,0)
+  window.confirm=()=>true
+  card.hass.states[entity].attributes.brew_ready=false
+  await card.brewOrder(order,key=>key,true)
+  assert.equal(calls.length,0)
+  card.hass.states[entity].attributes.brew_ready=true
+  await card.brewOrder(order,key=>key,true)
+  assert.equal(card.lists.queue.length,1)
+  assert.equal(card.lists.history.length,0)
+  card.hass.callService=async (...args)=>calls.push(args)
+  await card.brewOrder(order,key=>key,true)
+  clearTimeout(card.noticeTimer)
+  assert.deepEqual(card.lists.queue,[])
+  assert.equal(card.lists.history.length,1)
+  assert.deepEqual(calls.at(-1),['jura','brew',{entity_id:entity,product:'espresso',water_ml:55,temperature:0}])
+})
+
 import {estimate,levels} from '../many_widgets/cards/shared/jura-glass.mjs'
 const sizes=[
   {field:'water_ml',min:20,max:240,step:5,default:40},
