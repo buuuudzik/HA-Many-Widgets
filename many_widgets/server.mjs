@@ -17,6 +17,7 @@ const dashboardEntries = {
   'device-stability.js':'device-stability.js',
   'presence-house.js':'presence-house.js',
   'smart-kettle.js':'smart-kettle.js',
+  'driveway-gate.js':'driveway-gate.js',
   'entrance-door.js':'entrance-door.js',
   'wifi-share.js':'wifi-share.js',
 }
@@ -50,6 +51,7 @@ if (process.env.MANY_WIDGETS_CONFIG) await installDashboardAssets(process.env.MA
 const assets = new Map([
   ['', ['index.html', 'text/html']], ['index.html', ['index.html', 'text/html']],
   ['app.mjs', ['app.mjs', 'text/javascript']], ['catalog.mjs', ['catalog.mjs', 'text/javascript']],
+  ['gate-config.mjs', ['gate-config.mjs', 'text/javascript']],
   ['pie-config.mjs', ['pie-config.mjs', 'text/javascript']],
   ['wifi-share-config.mjs', ['wifi-share-config.mjs', 'text/javascript']],
   ['presence-house-config.mjs', ['presence-house-config.mjs', 'text/javascript']],

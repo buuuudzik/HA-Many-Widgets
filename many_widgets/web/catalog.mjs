@@ -1,3 +1,4 @@
+import {gateCommand} from './gate-config.mjs'
 import {isSwitchedLoad,pieUnit} from './pie-config.mjs'
 import {wifiExample,wifiShareConfig} from './wifi-share-config.mjs'
 import {exampleGate,presenceHouseConfig,presenceHouseLocations} from "./presence-house-config.mjs"
@@ -123,6 +124,13 @@ export const widgets = [
         ...(show_qr ? [] : ['show_qr: false']),
       ].join('\n')
     }},
+  {id:'driveway-gate',type:'custom:driveway-gate',
+    entities:['button.gate_step'],fields:['gatePulse'],
+    yaml:([entity],{name})=>[
+      'type: custom:driveway-gate',
+      ...(name ? ['title: '+JSON.stringify(name)] : []),
+      'entity: '+entity,
+    ].join('\n')},
   {id:'entrance-door',type:'custom:entrance-door',
     entities:Object.values(doorDefaults),
     fields:['doorLock','doorContact','doorAuto','doorDuration','doorDeadline'],
@@ -177,6 +185,7 @@ function energyYaml(type,keys,entities,options) {
 export function widgetYaml(widget, entities = widget.entities, options = {}) {
   if (entities.length !== widget.entities.length || entities.some((entity,index) => {
     if (widget.id==='nice-pie-chart' && index<3 && isSwitchedLoad(entity)) return false
+    if (widget.id==='driveway-gate') { gateCommand(entity); return false }
     if (widget.id==='device-stability') return !isBooleanEntity(entity)
     if (entity==='' && widget.optionalEntities?.includes(index)) return false
     return !/^[a-z0-9_]+\.[a-z0-9_]+$/.test(entity) ||

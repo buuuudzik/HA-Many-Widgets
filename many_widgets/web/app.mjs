@@ -320,7 +320,7 @@ async function mountImportedDemo(widget,host,compact=false) {
     host.replaceChildren(card)
     return
   }
-  if (['jura-z10','entrance-door','smart-kettle','server-usage','nice-pie-chart'].includes(widget.id)) {
+  if (['jura-z10','entrance-door','driveway-gate','smart-kettle','server-usage','nice-pie-chart'].includes(widget.id)) {
     const card=document.createElement(widget.id)
     const options=configOptions(widget)
     const {parseWidgetYaml}=await import('./bundled/yaml-config.js')
@@ -328,7 +328,7 @@ async function mountImportedDemo(widget,host,compact=false) {
     const config=compact && widget.id==='server-usage' ? {} : parseWidgetYaml(
       widgetYaml(widget,compact ? widget.entities : drafts.get(widget.id),compact ? {} : options),widget.type)
     card.setConfig(config)
-    card.hass=['nice-pie-chart','jura-z10'].includes(widget.id) ? sampleYamlHass(config,card) :
+    card.hass=['nice-pie-chart','jura-z10','driveway-gate'].includes(widget.id) ? sampleYamlHass(config,card) :
       widget.id==='smart-kettle' ? kettleDemoHass(config,card) :
       widget.id==='entrance-door' ? doorDemoHass(config,card) : serverDemoHass(config)
     host.replaceChildren(card)
@@ -519,6 +519,10 @@ function sampleYamlHass(config,card) {
     return demo
   }
   if (config.type==='custom:smart-kettle') return kettleDemoHass(config)
+  if (config.type==='custom:driveway-gate') return {
+    language:language(), gateDemo:true, states:{[config.entity]:{state:'unknown'}},
+    callService:async()=>{},
+  }
   if (config.type==='custom:entrance-door') return doorDemoHass(config)
   if (config.type==='custom:presence-house') return presenceDemoHass(config)
   if (config.type==='custom:device-stability') return stabilityDemoHass(config.entity)
@@ -571,7 +575,7 @@ async function testYaml() {
     if (!stillCurrent()) return
     const card=document.createElement(widget.type.slice('custom:'.length))
     card.setConfig(config)
-    const hass=homeAssistant()
+    const hass=widget.id==='driveway-gate' ? null : homeAssistant()
     card.hass=hass ? {
       states:hass.states,config:hass.config,locale:hass.locale,language:hass.language,
       callApi:hass.callApi?.bind(hass),callWS:hass.callWS?.bind(hass),
@@ -600,9 +604,10 @@ function openWidget(widget) {
     <div class="detail"><section><p class="eyebrow">${t('demo')} · ${t('sample')}</p>${socket?'<manywidgets-socket id="socket-demo"></manywidgets-socket>':'<div data-imported-demo></div>'}</section>
       <section class="configuration"><label>${t('cardName')}
         <input id="widget-name" value="${escape(socket?socketOptions.name:names.get(widget.id) || '')}" placeholder="${t(widget.id==='server-usage'?'serverTitle':widget.id)}"></label>${socket?`<label>${t('icon')}
-        <input id="socket-icon" value="${escape(socketOptions.icon)}" placeholder="mdi:power-socket-eu" spellcheck="false"></label>`: ''}<div id="entities">${widget.entities.map((entity,index)=>`<label>${t((widget.fields || ['socketSwitch','powerSensor','energySensor','currentSensor','voltageSensor','energyToday'])[index])} <code>${widget.id==='device-stability'?'binary_sensor.* / input_boolean.*':widget.id==='nice-pie-chart' && index<3?'sensor.* / switch.* / light.*':entity.split('.')[0]+'.*'}</code>
+        <input id="socket-icon" value="${escape(socketOptions.icon)}" placeholder="mdi:power-socket-eu" spellcheck="false"></label>`: ''}<div id="entities">${widget.entities.map((entity,index)=>`<label>${t((widget.fields || ['socketSwitch','powerSensor','energySensor','currentSensor','voltageSensor','energyToday'])[index])} <code>${widget.id==='driveway-gate'?'button.* / input_button.* / script.* / switch.*':widget.id==='device-stability'?'binary_sensor.* / input_boolean.*':widget.id==='nice-pie-chart' && index<3?'sensor.* / switch.* / light.*':entity.split('.')[0]+'.*'}</code>
         ${widget.optionalEntities?.includes(index)?`<small>${t('optional')}</small>`:''}
-        <input name="entity" value="${escape(values[index])}" placeholder="${entity}" spellcheck="false" autocapitalize="off"></label>
+        <input name="entity" value="${escape(values[index])}" placeholder="${entity}" spellcheck="false" autocapitalize="off">
+        ${widget.id==='driveway-gate'?`<small>${t('gateHint')}</small>`:''}</label>
         ${widget.id==='nice-pie-chart' && index<3?`<label>${t('seriesName')} · ${t(widget.fields[index])}
           <input data-series-name value="${escape(extras.get(widget.id)?.seriesNames[index] || '')}"></label>
           <label>${t('pieGroup')} · ${t(widget.fields[index])} <small>${t('optional')}</small>
@@ -761,12 +766,12 @@ document.addEventListener('input',({target})=>{
   if (target.id==='widget-name' && active?.id!=='socket') {
     names.set(active.id,target.value)
     updateYaml()
-    if (['server-usage','device-stability','presence-house','jura-z10','entrance-door','smart-kettle'].includes(active.id)) void showImportedDemo(active).catch(()=>{})
+    if (['server-usage','device-stability','presence-house','jura-z10','entrance-door','driveway-gate','smart-kettle'].includes(active.id)) void showImportedDemo(active).catch(()=>{})
   }
   if (dialog.contains(target) && (target.name==='entity' || target.matches('[data-kettle],[data-wifi],[data-phase],[data-series-name],[data-series-group],[data-series-watts],#series-unit,[data-server-chart],#server-disk-history,#server-load-history,#server-temperature-view,#stability-range,#stability-legend,#mini-optimized,#presence-gate-inverted'))) {
     updateYaml()
     if (active.id==='socket') updateSocketDemo()
-    if ((target.id==='mini-optimized' || ['nice-pie-chart','server-usage','device-stability','presence-house','jura-z10','entrance-door','smart-kettle'].includes(active.id)) && $('#yaml').value) void showImportedDemo(active).catch(()=>{})
+    if ((target.id==='mini-optimized' || ['nice-pie-chart','server-usage','device-stability','presence-house','jura-z10','entrance-door','driveway-gate','smart-kettle'].includes(active.id)) && $('#yaml').value) void showImportedDemo(active).catch(()=>{})
   }
 })
 document.addEventListener('change',({target})=>{

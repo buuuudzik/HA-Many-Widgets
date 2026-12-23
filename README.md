@@ -9,6 +9,18 @@ A Home Assistant app for finding, previewing, configuring, and copying dashboard
 
 ## English
 
+**Driveway gate** · `/local/manywidgets/driveway-gate.js`
+
+One button sends the same step command on every tap. The illustration is static. No position sensor is needed. Only use switches with automatic shutoff.
+
+`button.*` · `input_button.*` · `script.*` · `switch.*`
+
+```yaml
+type: custom:driveway-gate
+title: Driveway gate
+entity: button.gate_step
+```
+
 **Jura Z10** · [Jura Connect](https://github.com/makefu/jura-connect-hass) · `/local/manywidgets/jura-z10.js`
 
 Select the status sensor. The card finds matching sensors automatically.
@@ -138,6 +150,18 @@ Set `disk_history` to `day`, `week` (default), or `month` for the last 24 hours,
 
 ## Polski
 
+**Brama wjazdowa** · `/local/manywidgets/driveway-gate.js`
+
+Każde naciśnięcie wysyła to samo polecenie krok po kroku. Ilustracja jest statyczna. Czujnik położenia nie jest potrzebny. Używaj tylko przełączników z automatycznym wyłączeniem.
+
+`button.*` · `input_button.*` · `script.*` · `switch.*`
+
+```yaml
+type: custom:driveway-gate
+title: Brama wjazdowa
+entity: button.gate_step
+```
+
 ![Jura Z10 – demo](screenshots/jura-recipes.png)
 
 **Jura Z10** · [Jura Connect](https://github.com/makefu/jura-connect-hass) · `/local/manywidgets/jura-z10.js`
@@ -206,6 +230,18 @@ Karta **Wykorzystanie serwera** pokazuje m.in. wykres zajętości dysku z ostatn
 
 ## Deutsch
 
+**Einfahrtstor** · `/local/manywidgets/driveway-gate.js`
+
+Jeder Tastendruck sendet denselben Impuls. Die Abbildung ist statisch. Kein Positionssensor erforderlich. Nur Schalter mit automatischer Abschaltung verwenden.
+
+`button.*` · `input_button.*` · `script.*` · `switch.*`
+
+```yaml
+type: custom:driveway-gate
+title: Einfahrtstor
+entity: button.gate_step
+```
+
 **Jura Z10** · [Jura Connect](https://github.com/makefu/jura-connect-hass) · `/local/manywidgets/jura-z10.js`
 
 Statussensor auswählen. Die Karte erkennt passende Sensoren automatisch.
@@ -258,6 +294,18 @@ Die Karte zeigt Leistung in W und wahlweise die Gesamtenergie oder den heutigen 
 **Serverauslastung** zeigt die Datenträgerbelegung der letzten sieben Tage. Mit `disk_history` kannst du `day`, `week` oder `month` auswählen. Hintergrunddiagramme für Temperaturen lassen sich unter `charts` mit `cpu_temperature`, `disk_temperature` und `pi_temperature` einzeln aktivieren. Für CPU und RAM zeigt `load_history` alle Messwerte (`raw`) oder die Maxima je 5 bzw. 15 Minuten (`max_5m`, `max_15m`). Mit `name` benennst du die Karte. `temperature_view: chart` zeigt alle Temperaturen im selben Diagramm mit `1h` oder `1d`. Weitere Maxima sind `max_30m`, `max_1h` und `max_1d`.
 
 ## Español
+
+**Portón de entrada** · `/local/manywidgets/driveway-gate.js`
+
+Cada pulsación envía el mismo impulso. La imagen es estática. No requiere sensor de posición. Usa solo interruptores con apagado automático.
+
+`button.*` · `input_button.*` · `script.*` · `switch.*`
+
+```yaml
+type: custom:driveway-gate
+title: Portón de entrada
+entity: button.gate_step
+```
 
 **Jura Z10** · [Jura Connect](https://github.com/makefu/jura-connect-hass) · `/local/manywidgets/jura-z10.js`
 
@@ -312,6 +360,18 @@ La tarjeta muestra potencia en W y permite elegir la energía total o la del dí
 
 ## Français
 
+**Portail** · `/local/manywidgets/driveway-gate.js`
+
+Chaque appui envoie la même impulsion. L’image est fixe. Aucun capteur de position requis. Utilisez uniquement des interrupteurs à arrêt automatique.
+
+`button.*` · `input_button.*` · `script.*` · `switch.*`
+
+```yaml
+type: custom:driveway-gate
+title: Portail
+entity: button.gate_step
+```
+
 **Jura Z10** · [Jura Connect](https://github.com/makefu/jura-connect-hass) · `/local/manywidgets/jura-z10.js`
 
 Choisissez le capteur d’état. La carte détecte automatiquement les capteurs associés.
@@ -365,6 +425,18 @@ La carte affiche la puissance en W et, au choix, l’énergie totale ou celle du
 
 ## Italiano
 
+**Cancello** · `/local/manywidgets/driveway-gate.js`
+
+Ogni pressione invia lo stesso impulso. L’immagine è statica. Non serve un sensore di posizione. Usa solo interruttori con spegnimento automatico.
+
+`button.*` · `input_button.*` · `script.*` · `switch.*`
+
+```yaml
+type: custom:driveway-gate
+title: Cancello
+entity: button.gate_step
+```
+
 **Jura Z10** · [Jura Connect](https://github.com/makefu/jura-connect-hass) · `/local/manywidgets/jura-z10.js`
 
 Seleziona il sensore di stato. La scheda rileva automaticamente gli altri sensori.
@@ -417,6 +489,18 @@ La scheda mostra la potenza in W e, a scelta, l’energia totale o quella di ogg
 **Utilizzo del server** mostra l’utilizzo del disco negli ultimi sette giorni. Imposta `disk_history` su `day`, `week` o `month`. Attiva singolarmente i grafici di temperatura in `charts` con `cpu_temperature`, `disk_temperature` e `pi_temperature`. Per CPU e RAM, `load_history` mostra tutti i valori (`raw`) o i massimi ogni 5 o 15 minuti (`max_5m`, `max_15m`). Usa `name` per dare un nome alla scheda e `temperature_view: chart` per riunire le temperature in un grafico con `1h` o `1d`. Sono disponibili anche `max_30m`, `max_1h` e `max_1d`.
 
 ## Português
+
+**Portão** · `/local/manywidgets/driveway-gate.js`
+
+Cada toque envia o mesmo impulso. A imagem é estática. Não é necessário um sensor de posição. Use apenas interruptores com desligamento automático.
+
+`button.*` · `input_button.*` · `script.*` · `switch.*`
+
+```yaml
+type: custom:driveway-gate
+title: Portão
+entity: button.gate_step
+```
 
 **Jura Z10** · [Jura Connect](https://github.com/makefu/jura-connect-hass) · `/local/manywidgets/jura-z10.js`
 

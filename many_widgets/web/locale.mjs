@@ -1,5 +1,11 @@
 export const languages = {en:'English',pl:'Polski',de:'Deutsch',es:'Español',fr:'Français',it:'Italiano',pt:'Português'}
 const labels = {
+  'driveway-gate':'presenceGate',
+  gateStep:['Open / Stop / Close','Otwórz / Stop / Zamknij','Öffnen / Stopp / Schließen','Abrir / Parar / Cerrar','Ouvrir / Stop / Fermer','Apri / Stop / Chiudi','Abrir / Parar / Fechar'],
+  gatePulse:['Step command','Styk krok po kroku','Impulssteuerung','Impulso paso a paso','Commande pas à pas','Comando passo-passo','Comando passo a passo'],
+  gateUnavailable:['Control unavailable','Sterowanie niedostępne','Steuerung nicht verfügbar','Control no disponible','Commande indisponible','Comando non disponibile','Controlo indisponível'],
+  gateSimulated:['Demo · Simulated pulse','Demo · Symulacja impulsu','Demo · Simulierter Impuls','Demo · Impulso simulado','Démo · Impulsion simulée','Demo · Impulso simulato','Demo · Impulso simulado'],
+  gateHint:['One command per tap. Only use switches with automatic shutoff.','Jedno naciśnięcie wysyła jedno polecenie. Używaj tylko przełączników z automatycznym wyłączeniem.','Ein Befehl pro Tastendruck. Nur Schalter mit automatischer Abschaltung verwenden.','Un comando por toque. Usa solo interruptores con apagado automático.','Une commande par appui. Utilisez uniquement des interrupteurs à arrêt automatique.','Un comando per tocco. Usa solo interruttori con spegnimento automatico.','Um comando por toque. Use apenas interruptores com desligamento automático.'],
   jura_defaults:["Profile estimate. Saved settings may differ.", "Szacunek z profilu. Zapisane ustawienia mogą się różnić.", "Profilwert. Gespeicherte Einstellungen können abweichen.", "Estimación del perfil. Los ajustes guardados pueden variar.", "Estimation du profil. Les réglages enregistrés peuvent différer.", "Stima del profilo. Le impostazioni salvate possono variare.", "Estimativa do perfil. Os ajustes guardados podem variar."],
   jura_noVolume:["Volume unavailable", "Brak danych o objętości", "Volumen unbekannt", "Volumen desconocido", "Volume inconnu", "Volume sconosciuto", "Volume desconhecido"],
   jura_tumbler:["Glass", "Szklanka", "Glas", "Vaso", "Verre", "Bicchiere", "Copo"],
