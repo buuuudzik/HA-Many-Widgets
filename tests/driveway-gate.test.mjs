@@ -48,3 +48,13 @@ test('disallow status sensors and arbitrary services in card and YAML builder',(
     assert.throws(()=>new DrivewayGate().setConfig({entity}))
   }
 })
+
+test('gate illustration defaults to grayscale and can be restored to color',()=>{
+  const card=new DrivewayGate()
+  for (const grayscale of [undefined,true,false]) {
+    const config=parseWidgetYaml(widgetYaml(widget,widget.entities,{grayscale}),widget.type)
+    card.setConfig(config)
+    assert.equal(config.grayscale===false,grayscale===false)
+    assert.ok(card.render().values.includes(grayscale===false ? 'color' : 'muted'))
+  }
+})

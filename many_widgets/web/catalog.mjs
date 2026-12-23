@@ -126,8 +126,9 @@ export const widgets = [
     }},
   {id:'driveway-gate',type:'custom:driveway-gate',
     entities:['button.gate_step'],fields:['gatePulse'],
-    yaml:([entity],{name})=>[
+    yaml:([entity],{name,grayscale})=>[
       'type: custom:driveway-gate',
+      ...(grayscale===false ? ['grayscale: false'] : []),
       ...(name ? ['title: '+JSON.stringify(name)] : []),
       'entity: '+entity,
     ].join('\n')},

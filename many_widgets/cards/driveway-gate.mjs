@@ -98,7 +98,7 @@ export class DrivewayGate extends LitElement {
     return html`<ha-card>
       <h2><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M2 21V5h3v16m14 0V5h3v16M5 9h14M5 18h14M9 10v8m3-8v8m3-8v8"/></svg>
         ${this.config.title || this.config.name || t('driveway-gate')}</h2>
-      ${scene}
+      <div class=${this.config.grayscale === false ? "color" : "muted"}>${scene}</div>
       <button type="button" aria-label=${label} ?disabled=${!this.available || this.pending} @click=${this.pulse}>
         <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M2 12h5l3-8 4 16 3-8h5"/></svg>
         <span aria-live="polite">${!this.available ? t('gateUnavailable') : this.pending ? '…' : label}</span>
@@ -116,6 +116,7 @@ export class DrivewayGate extends LitElement {
     h2 {margin:0;font:700 17px/1.25 system-ui;letter-spacing:-.3px}
     h2 svg {color:#079b88}
     h2 svg,button svg {width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;flex:none;stroke-linecap:round;stroke-linejoin:round}
+    .muted .scene {filter:grayscale(1);opacity:.74}
     .scene {display:block;width:100%;max-height:164px;border-radius:14px;background:#def2f6}
     button {border:0;border-radius:12px;min-height:44px;padding:10px 7px;justify-content:center;
       color:white;background:#007769;font:650 13px/1.4 system-ui;cursor:pointer}

@@ -1,6 +1,7 @@
 export const languages = {en:'English',pl:'Polski',de:'Deutsch',es:'Español',fr:'Français',it:'Italiano',pt:'Português'}
 const labels = {
   'driveway-gate':'presenceGate',
+  gateGrayscale:['Gray out illustration','Wyszarz ilustrację','Grafik ausgrauen','Atenuar la ilustración','Griser l’illustration','Mostra illustrazione in grigio','Mostrar ilustração a cinzento'],
   gateStep:['Open / Stop / Close','Otwórz / Stop / Zamknij','Öffnen / Stopp / Schließen','Abrir / Parar / Cerrar','Ouvrir / Stop / Fermer','Apri / Stop / Chiudi','Abrir / Parar / Fechar'],
   gatePulse:['Step command','Styk krok po kroku','Impulssteuerung','Impulso paso a paso','Commande pas à pas','Comando passo-passo','Comando passo a passo'],
   gateUnavailable:['Control unavailable','Sterowanie niedostępne','Steuerung nicht verfügbar','Control no disponible','Commande indisponible','Comando non disponibile','Controlo indisponível'],

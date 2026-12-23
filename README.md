@@ -17,6 +17,7 @@ One button sends the same step command on every tap. The illustration is static.
 
 ```yaml
 type: custom:driveway-gate
+grayscale: true
 title: Driveway gate
 entity: button.gate_step
 ```
@@ -158,6 +159,7 @@ Każde naciśnięcie wysyła to samo polecenie krok po kroku. Ilustracja jest st
 
 ```yaml
 type: custom:driveway-gate
+grayscale: true
 title: Brama wjazdowa
 entity: button.gate_step
 ```
@@ -238,6 +240,7 @@ Jeder Tastendruck sendet denselben Impuls. Die Abbildung ist statisch. Kein Posi
 
 ```yaml
 type: custom:driveway-gate
+grayscale: true
 title: Einfahrtstor
 entity: button.gate_step
 ```
@@ -303,6 +306,7 @@ Cada pulsación envía el mismo impulso. La imagen es estática. No requiere sen
 
 ```yaml
 type: custom:driveway-gate
+grayscale: true
 title: Portón de entrada
 entity: button.gate_step
 ```
@@ -368,6 +372,7 @@ Chaque appui envoie la même impulsion. L’image est fixe. Aucun capteur de pos
 
 ```yaml
 type: custom:driveway-gate
+grayscale: true
 title: Portail
 entity: button.gate_step
 ```
@@ -433,6 +438,7 @@ Ogni pressione invia lo stesso impulso. L’immagine è statica. Non serve un se
 
 ```yaml
 type: custom:driveway-gate
+grayscale: true
 title: Cancello
 entity: button.gate_step
 ```
@@ -498,6 +504,7 @@ Cada toque envia o mesmo impulso. A imagem é estática. Não é necessário um 
 
 ```yaml
 type: custom:driveway-gate
+grayscale: true
 title: Portão
 entity: button.gate_step
 ```

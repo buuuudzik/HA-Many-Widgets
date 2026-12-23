@@ -415,6 +415,9 @@ function additionalFields(widget) {
     ${widget.id==='energy-mini'? `<label class="chart-choice">
       <input type="checkbox" id="mini-optimized" ${values?.optimized?'checked':''}> ${t('miniOptimized')}
     </label>` : ''}`
+  if (widget.id==='driveway-gate') return `<label class="chart-choice">
+    <input type="checkbox" id="gate-grayscale" ${values?.grayscale===false?'':'checked'}> ${t('gateGrayscale')}
+    </label>`
   if (widget.id==='presence-house') return `<label class="chart-choice">
     <input type="checkbox" id="presence-gate-inverted" ${values?.gateInverted?'checked':''}> ${t('presenceGateInvert')}
     </label><p class="eyebrow">${t('presenceAdvanced')}</p>`
@@ -667,6 +670,7 @@ function updateYaml() {
   if (active.id==='wifi-share') extras.set(active.id,{
     ssid:$('#wifi-ssid').value,password:$('#wifi-password').value,notes:$('#wifi-notes').value,show_qr:$('#wifi-qr').checked,
   })
+  if (active.id==='driveway-gate') extras.set(active.id,{grayscale:$('#gate-grayscale').checked})
   if (active.id==='presence-house') extras.set(active.id,{gateInverted:$('#presence-gate-inverted').checked})
   if (active.id==='device-stability') extras.set(active.id,{default_range:$('#stability-range').value,show_legend:$('#stability-legend').checked})
   if (active.id==='server-usage') extras.set(active.id,{
@@ -768,7 +772,7 @@ document.addEventListener('input',({target})=>{
     updateYaml()
     if (['server-usage','device-stability','presence-house','jura-z10','entrance-door','driveway-gate','smart-kettle'].includes(active.id)) void showImportedDemo(active).catch(()=>{})
   }
-  if (dialog.contains(target) && (target.name==='entity' || target.matches('[data-kettle],[data-wifi],[data-phase],[data-series-name],[data-series-group],[data-series-watts],#series-unit,[data-server-chart],#server-disk-history,#server-load-history,#server-temperature-view,#stability-range,#stability-legend,#mini-optimized,#presence-gate-inverted'))) {
+  if (dialog.contains(target) && (target.name==='entity' || target.matches('[data-kettle],[data-wifi],[data-phase],[data-series-name],[data-series-group],[data-series-watts],#series-unit,[data-server-chart],#server-disk-history,#server-load-history,#server-temperature-view,#stability-range,#stability-legend,#mini-optimized,#gate-grayscale,#presence-gate-inverted'))) {
     updateYaml()
     if (active.id==='socket') updateSocketDemo()
     if ((target.id==='mini-optimized' || ['nice-pie-chart','server-usage','device-stability','presence-house','jura-z10','entrance-door','driveway-gate','smart-kettle'].includes(active.id)) && $('#yaml').value) void showImportedDemo(active).catch(()=>{})
