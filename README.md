@@ -9,6 +9,10 @@ A Home Assistant app for finding, previewing, configuring, and copying dashboard
 
 ## English
 
+**Tesla Model Y Performance 3D** · `/local/manywidgets/tesla-model-y.js`
+
+Drag to rotate. Door and charging states come from Tessie. Speed controls wheel rotation. Requires WebGL 2 for 3D.
+
 **Driveway gate** · `/local/manywidgets/driveway-gate.js`
 
 One button sends the same step command on every tap. The illustration is static. No position sensor is needed. Only use switches with automatic shutoff.
@@ -151,6 +155,10 @@ Set `disk_history` to `day`, `week` (default), or `month` for the last 24 hours,
 
 ## Polski
 
+**Tesla Model Y Performance 3D** · `/local/manywidgets/tesla-model-y.js`
+
+Przeciągnij, aby obrócić model. Karta odczytuje drzwi i ładowanie z Tessie. Prędkość steruje obrotem kół. Widok 3D wymaga WebGL 2.
+
 **Brama wjazdowa** · `/local/manywidgets/driveway-gate.js`
 
 Każde naciśnięcie wysyła to samo polecenie krok po kroku. Ilustracja jest statyczna. Czujnik położenia nie jest potrzebny. Używaj tylko przełączników z automatycznym wyłączeniem.
@@ -232,6 +240,10 @@ Karta **Wykorzystanie serwera** pokazuje m.in. wykres zajętości dysku z ostatn
 
 ## Deutsch
 
+**Tesla Model Y Performance 3D** · `/local/manywidgets/tesla-model-y.js`
+
+Zum Drehen ziehen. Tür- und Ladestatus stammen von Tessie. Die Geschwindigkeit steuert die Räder. 3D erfordert WebGL 2.
+
 **Einfahrtstor** · `/local/manywidgets/driveway-gate.js`
 
 Jeder Tastendruck sendet denselben Impuls. Die Abbildung ist statisch. Kein Positionssensor erforderlich. Nur Schalter mit automatischer Abschaltung verwenden.
@@ -297,6 +309,10 @@ Die Karte zeigt Leistung in W und wahlweise die Gesamtenergie oder den heutigen 
 **Serverauslastung** zeigt die Datenträgerbelegung der letzten sieben Tage. Mit `disk_history` kannst du `day`, `week` oder `month` auswählen. Hintergrunddiagramme für Temperaturen lassen sich unter `charts` mit `cpu_temperature`, `disk_temperature` und `pi_temperature` einzeln aktivieren. Für CPU und RAM zeigt `load_history` alle Messwerte (`raw`) oder die Maxima je 5 bzw. 15 Minuten (`max_5m`, `max_15m`). Mit `name` benennst du die Karte. `temperature_view: chart` zeigt alle Temperaturen im selben Diagramm mit `1h` oder `1d`. Weitere Maxima sind `max_30m`, `max_1h` und `max_1d`.
 
 ## Español
+
+**Tesla Model Y Performance 3D** · `/local/manywidgets/tesla-model-y.js`
+
+Arrastra para girar. Tessie indica puertas y carga. La velocidad controla las ruedas. La vista 3D requiere WebGL 2.
 
 **Portón de entrada** · `/local/manywidgets/driveway-gate.js`
 
@@ -364,6 +380,10 @@ La tarjeta muestra potencia en W y permite elegir la energía total o la del dí
 
 ## Français
 
+**Tesla Model Y Performance 3D** · `/local/manywidgets/tesla-model-y.js`
+
+Faites glisser pour tourner. Tessie fournit les états des portes et de la charge. La vitesse anime les roues. La vue 3D nécessite WebGL 2.
+
 **Portail** · `/local/manywidgets/driveway-gate.js`
 
 Chaque appui envoie la même impulsion. L’image est fixe. Aucun capteur de position requis. Utilisez uniquement des interrupteurs à arrêt automatique.
@@ -430,6 +450,10 @@ La carte affiche la puissance en W et, au choix, l’énergie totale ou celle du
 
 ## Italiano
 
+**Tesla Model Y Performance 3D** · `/local/manywidgets/tesla-model-y.js`
+
+Trascina per ruotare. Tessie indica porte e ricarica. La velocità controlla le ruote. La vista 3D richiede WebGL 2.
+
 **Cancello** · `/local/manywidgets/driveway-gate.js`
 
 Ogni pressione invia lo stesso impulso. L’immagine è statica. Non serve un sensore di posizione. Usa solo interruttori con spegnimento automatico.
@@ -495,6 +519,10 @@ La scheda mostra la potenza in W e, a scelta, l’energia totale o quella di ogg
 **Utilizzo del server** mostra l’utilizzo del disco negli ultimi sette giorni. Imposta `disk_history` su `day`, `week` o `month`. Attiva singolarmente i grafici di temperatura in `charts` con `cpu_temperature`, `disk_temperature` e `pi_temperature`. Per CPU e RAM, `load_history` mostra tutti i valori (`raw`) o i massimi ogni 5 o 15 minuti (`max_5m`, `max_15m`). Usa `name` per dare un nome alla scheda e `temperature_view: chart` per riunire le temperature in un grafico con `1h` o `1d`. Sono disponibili anche `max_30m`, `max_1h` e `max_1d`.
 
 ## Português
+
+**Tesla Model Y Performance 3D** · `/local/manywidgets/tesla-model-y.js`
+
+Arraste para rodar. A Tessie indica portas e carregamento. A velocidade controla as rodas. A vista 3D requer WebGL 2.
 
 **Portão** · `/local/manywidgets/driveway-gate.js`
 
@@ -657,3 +685,8 @@ entities:
   start: switch.czajnik_start
   status: sensor.czajnik_status
 ```
+
+
+### Model Y · 3D credits
+
+[“Tesla Model Y 2021” by 763468712](https://sketchfab.com/3d-models/tesla-model-y-2021-c0a86cac582d4b33aba0fb1b1912d970), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), obtained via Objaverse. The adapted body in `model-y.bin` was simplified, recolored and split into moving parts. Custom wheels and spoiler approximate the 2022 Performance trim.

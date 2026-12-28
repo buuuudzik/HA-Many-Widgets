@@ -320,7 +320,7 @@ async function mountImportedDemo(widget,host,compact=false) {
     host.replaceChildren(card)
     return
   }
-  if (['jura-z10','entrance-door','driveway-gate','smart-kettle','server-usage','nice-pie-chart'].includes(widget.id)) {
+  if (['tesla-model-y','jura-z10','entrance-door','driveway-gate','smart-kettle','server-usage','nice-pie-chart'].includes(widget.id)) {
     const card=document.createElement(widget.id)
     const options=configOptions(widget)
     const {parseWidgetYaml}=await import('./bundled/yaml-config.js')
@@ -328,7 +328,7 @@ async function mountImportedDemo(widget,host,compact=false) {
     const config=compact && widget.id==='server-usage' ? {} : parseWidgetYaml(
       widgetYaml(widget,compact ? widget.entities : drafts.get(widget.id),compact ? {} : options),widget.type)
     card.setConfig(config)
-    card.hass=['nice-pie-chart','jura-z10','driveway-gate'].includes(widget.id) ? sampleYamlHass(config,card) :
+    card.hass=['nice-pie-chart','tesla-model-y','jura-z10','driveway-gate'].includes(widget.id) ? sampleYamlHass(config,card) :
       widget.id==='smart-kettle' ? kettleDemoHass(config,card) :
       widget.id==='entrance-door' ? doorDemoHass(config,card) : serverDemoHass(config)
     host.replaceChildren(card)
@@ -473,6 +473,12 @@ const samples = {
 }
 
 function sampleYamlHass(config,card) {
+  if (config.type==='custom:tesla-model-y') {
+    const values={charge_port_door:'open',charge_cable:'on',charging:'on',charger_power:11,
+      speed:0,shift_state:'p',battery_range:326,frunk:'closed',trunk:'closed'}
+    return {language:language(),states:Object.fromEntries(Object.entries(config.entities).map(([key,id])=>
+      [id,{state:String(values[key]??'off'),attributes:{}}]))}
+  }
   if (config.type==='custom:jura-z10') {
     const prefix=config.entity.replace(/status$/,'')
     const products=['espresso','coffee','cappuccino','latte_macchiato','cortado','flat_white'].map(name=>({
@@ -770,12 +776,12 @@ document.addEventListener('input',({target})=>{
   if (target.id==='widget-name' && active?.id!=='socket') {
     names.set(active.id,target.value)
     updateYaml()
-    if (['server-usage','device-stability','presence-house','jura-z10','entrance-door','driveway-gate','smart-kettle'].includes(active.id)) void showImportedDemo(active).catch(()=>{})
+    if (['server-usage','device-stability','presence-house','tesla-model-y','jura-z10','entrance-door','driveway-gate','smart-kettle'].includes(active.id)) void showImportedDemo(active).catch(()=>{})
   }
   if (dialog.contains(target) && (target.name==='entity' || target.matches('[data-kettle],[data-wifi],[data-phase],[data-series-name],[data-series-group],[data-series-watts],#series-unit,[data-server-chart],#server-disk-history,#server-load-history,#server-temperature-view,#stability-range,#stability-legend,#mini-optimized,#gate-grayscale,#presence-gate-inverted'))) {
     updateYaml()
     if (active.id==='socket') updateSocketDemo()
-    if ((target.id==='mini-optimized' || ['nice-pie-chart','server-usage','device-stability','presence-house','jura-z10','entrance-door','driveway-gate','smart-kettle'].includes(active.id)) && $('#yaml').value) void showImportedDemo(active).catch(()=>{})
+    if ((target.id==='mini-optimized' || ['nice-pie-chart','server-usage','device-stability','presence-house','tesla-model-y','jura-z10','entrance-door','driveway-gate','smart-kettle'].includes(active.id)) && $('#yaml').value) void showImportedDemo(active).catch(()=>{})
   }
 })
 document.addEventListener('change',({target})=>{

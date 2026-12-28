@@ -8,6 +8,7 @@ const bundledFiles = await readdir(bundleDirectory)
 const bundled = new Map(await Promise.all(bundledFiles.map(async name=>
   [name,await readFile(new URL(name,bundleDirectory))])))
 const dashboardEntries = {
+  'tesla-model-y.js':'tesla-model-y.js',
   'jura-z10.js':'jura-z10.js',
   'dashboard.js':'socket-card.js',
   'energy-monitor.js':'energy-monitor.js',
