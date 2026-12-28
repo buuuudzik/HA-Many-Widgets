@@ -28,7 +28,7 @@ const kettleDefaults = {
   status:'sensor.czajnik_status',
 }
 
-const teslaKeys = ["front_driver_door", "front_passenger_door", "rear_driver_door", "rear_passenger_door", "frunk", "trunk", "charge_port_door", "charge_cable", "charging", "user_present", "speed", "shift_state", "charger_power", "battery_range", "battery_level", "charge_limit"]
+const teslaKeys = ["front_driver_door", "front_passenger_door", "rear_driver_door", "rear_passenger_door", "frunk", "trunk", "charge_port_door", "charge_cable", "charging", "user_present", "speed", "shift_state", "charger_power", "battery_range", "battery_level", "charge_limit", "outside_temperature", "inside_temperature", "battery_min", "battery_max"]
 export const widgets = [
   {id:'socket',type:'custom:manywidgets-socket',
     optionalEntities:[0,3,4,5],

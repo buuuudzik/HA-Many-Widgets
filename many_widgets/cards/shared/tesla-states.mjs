@@ -1,6 +1,7 @@
 export function readings(entities,states){
   return Object.fromEntries(Object.entries(entities).map(([key,id])=>{
     const value=states[id]?.state?.trim().toLowerCase()
+    if(temperatures.includes(key))return [key,degrees(states[id])]
     if(key==='battery_level'||key==='charge_limit')
       return [key,value && +value>=0 && +value<=100 ? +value : null]
     if(key==='shift_state') return [key,/^[pdrn]$/.test(value)?value.toUpperCase():null]
@@ -9,4 +10,16 @@ export function readings(entities,states){
     return [key,['on','open','opening','closing'].includes(value)?true:
       ['off','closed'].includes(value)?false:null]
   }))
+}
+
+export const temperatures=['outside_temperature','inside_temperature','battery_min','battery_max']
+
+export function degrees(state,unit='°C'){
+  const raw=state?.state?.trim()
+  if(!raw || !Number.isFinite(+raw))return null
+  const source=state.attributes?.unit_of_measurement??unit
+  if(source===unit)return +raw
+  if(source==='°F' && unit==='°C')return (+raw-32)*5/9
+  if(source==='°C' && unit==='°F')return +raw*9/5+32
+  return null
 }

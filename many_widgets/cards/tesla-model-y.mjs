@@ -1,12 +1,14 @@
-import {LitElement,html,css} from 'lit'
+import {LitElement,html,css,svg} from 'lit'
 import {resolveLanguage,translate} from '../web/locale.mjs'
 import {modelY} from './shared/model-y.mjs'
 
-import {readings} from './shared/tesla-states.mjs'
+import {parseHistory,chartPath,chartExtremes} from './shared/history.mjs'
+import {readings,temperatures,degrees} from './shared/tesla-states.mjs'
 const doors=['front_driver_door','front_passenger_door','rear_driver_door','rear_passenger_door']
 const details=['frunk','trunk','charge_port_door','charge_cable','charging','user_present']
 class TeslaModelY extends LitElement {
-  static properties={data:{state:true},lang:{state:true},config:{state:true},draft:{state:true},pending:{state:true},error:{state:true}}
+  hours=6
+  static properties={series:{state:true},data:{state:true},lang:{state:true},config:{state:true},draft:{state:true},pending:{state:true},error:{state:true}}
   static styles=css`
     :host{display:block;color:var(--primary-text-color,#202837);font:14px var(--ha-font-family-body,system-ui)}
     ha-card{display:block;container-type:inline-size;--edge:16px;background:var(--ha-card-background,#fff);border-radius:18px;overflow:hidden}
@@ -45,13 +47,27 @@ class TeslaModelY extends LitElement {
       .row:not(.wide) b{margin-top:auto;font-size:14px}
     }
     @container (min-width:481px){
-      header,.battery,.grid,footer,.stage{--edge:22px}
+      header,.battery,.grid,footer,.stage,.thermal{--edge:22px}
     }
     @container (max-width:330px){
-      header,.battery,.grid,footer,.stage{--edge:12px}
+      header,.battery,.grid,footer,.stage,.thermal{--edge:12px}
       .row{padding:10px}.levels{font-size:12px}.levels b{font-size:14px}
       .presets button{padding:0 12px}
     }
+    .thermal{padding:0 var(--edge) 18px;font-variant-numeric:tabular-nums}
+    .period,.legend,.time,.axis{display:flex;justify-content:space-between;gap:6px}
+    .period{align-items:center;border-top:1px solid #8793aa33;padding-top:14px;flex-wrap:wrap}
+    .period div{display:flex;gap:4px}
+    .period button{background:transparent;border:0;border-radius:10px;font:inherit;color:inherit;padding:9px;cursor:pointer;font-size:13px}
+    .period button[aria-pressed=true]{background:#618cd526;font-weight:650}
+    .plot{margin-top:12px;padding:12px 14px;background:#8194ac0e;border-radius:14px}
+    .legend>div:last-child:not(:first-child){text-align:right}
+    .legend span{font-size:12px}.legend b{display:block;font-size:17px;margin-top:3px}
+    .legend i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px}
+    .graph{display:grid;grid-template-columns:auto 1fr;gap:6px 9px;margin-top:12px;font-size:11px}
+    .graph svg{width:100%;height:66px;display:block;min-width:0}
+    .time{grid-column:2}.axis{flex-direction:column;text-align:right}
+    .time,.axis{opacity:.72}.plot small{margin-top:12px}
     .drive{background:#428bf02b}
   `
   setConfig(config){
@@ -66,6 +82,8 @@ class TeslaModelY extends LitElement {
     if(!this.config)return
     this.lang=resolveLanguage(hass.locale?.language||hass.language)
     const data=readings(this.config.entities,hass.states)
+    data.unit=hass.config?.unit_system?.temperature==='°F'?'°F':'°C'
+    for(const k of temperatures)data[k]=degrees(hass.states[this.config.entities[k]],data.unit)
     const attrs=hass.states[this.config.entities.charge_limit]?.attributes||{}
     data.min=Number(attrs.min??50)
     data.max=Number(attrs.max??100)
@@ -78,6 +96,7 @@ class TeslaModelY extends LitElement {
     for(const key of ['speed','charger_power','battery_range'])
       data[key+'Unit']=hass.states[this.config.entities[key]]?.attributes?.unit_of_measurement
     if(JSON.stringify(data)!==JSON.stringify(this.data))this.data=data
+    this.refreshHistory()
   }
   resetLimit(error=false){
     clearTimeout(this.timer)
@@ -131,9 +150,84 @@ class TeslaModelY extends LitElement {
       </div>
     </section>`
   }
-  getCardSize(){return this.config?.entities.charge_limit?12:9}
-  connectedCallback(){super.connectedCallback();this.requestUpdate()}
-  disconnectedCallback(){this.resetLimit();this.view?.dispose();this.view=null;super.disconnectedCallback()}
+  async refreshHistory(){
+    const hass=this.lastHass
+    if(!this.isConnected || !this.data || !hass)return
+    const unit=this.data.unit
+    const metrics=temperatures.filter(k=>/^sensor\.[a-z0-9_]+$/.test(this.config.entities[k]))
+      .map(k=>[k,this.config.entities[k],state=>degrees(state,unit)])
+    const key=JSON.stringify([metrics,hass.user?.id,unit,typeof hass.callApi,this.hours])
+    if(key!==this.historyKey){
+      this.historyKey=key
+      this.series=null
+      this.nextRefresh=0
+    }
+    const end=Date.now()
+    if(!metrics.length || !hass.callApi || end<this.nextRefresh)return
+    const start=end-this.hours*3600000
+    const params=new URLSearchParams({filter_entity_id:metrics.map(m=>m[1]).join(','),
+      end_time:new Date(end).toISOString(),significant_changes_only:'0'})
+    const token=this.historyToken=Symbol()
+    this.loading=true
+    this.nextRefresh=end+300000
+    try{
+      const response=await hass.callApi('GET','history/period/'+encodeURIComponent(new Date(start).toISOString())+'?'+params)
+      if(token===this.historyToken && this.historyKey===key)
+        this.series={start,end,points:parseHistory(response,metrics,start,end)}
+    }catch{
+      if(token===this.historyToken && this.historyKey===key)this.series=null
+    }
+    finally{if(token===this.historyToken){this.loading=false;this.requestUpdate()}}
+  }
+  thermalPanel(t){
+    if(!temperatures.some(k=>this.config.entities[k]))return ''
+    const colors=['#358ae4','#e48b22','#159f91','#e05978']
+    const fmt=new Intl.NumberFormat(this.lang,{maximumFractionDigits:1})
+    const chart=keys=>{
+      keys=keys.filter(k=>this.config.entities[k])
+      if(!keys.length)return ''
+      const {start,end,points={}}=this.series||{}
+      const bounds=chartExtremes(keys.flatMap(k=>points[k]||[]))
+      const low=Math.floor(bounds?.min??0),high=Math.max(low+1,Math.ceil(bounds?.max??0))
+      const y=v=>4+58*(high-v)/(high-low)
+      const color=k=>colors[temperatures.indexOf(k)]
+      return html`<div class="plot">
+        <div class="legend">${keys.map(k=>html`<div>
+          <span><i style="background:${color(k)}"></i>${t(k)}</span>
+          <b>${this.data[k]==null?'—':fmt.format(this.data[k])+' '+this.data.unit}</b>
+        </div>`)}</div>
+        ${!bounds?html`<small>${this.series===null && this.loading?'…':t('no_history')}</small>`:html`
+          <div class="graph"><div class="axis"><span>${high}°</span><span>${low}°</span></div>
+          <svg viewBox="0 0 300 66" preserveAspectRatio="none" aria-hidden="true">
+            <path d="M0 4H300M0 33H300M0 62H300" stroke="currentColor" opacity=".14" stroke-dasharray="3 3"/>
+            ${keys.map(k=>svg`<path d=${chartPath(points[k]||[],start,end,y,300)} stroke=${color(k)}
+              stroke-width="2" vector-effect="non-scaling-stroke" fill="none" stroke-linejoin="round"/>`)}
+          </svg>
+          <div class="time"><span>−${this.hours} h</span><span>−${fmt.format(this.hours/2)} h</span><span>${t('now')}</span></div></div>`}
+      </div>`
+    }
+    return html`<section class="thermal">
+      <div class="period"><b>${t('temperatures')}</b><div>${[1,6,24].map(h=>html`
+        <button type="button" aria-pressed=${this.hours===h} @click=${()=>{
+          this.hours=h;this.refreshHistory()
+        }}>${h} h</button>`)}</div></div>
+      ${chart(temperatures.slice(0,2))}${chart(temperatures.slice(2))}
+    </section>`
+  }
+  getCardSize(){
+    return (this.config?.entities.charge_limit?12:9)+(temperatures.some(k=>this.config?.entities[k])?7:0)
+  }
+  connectedCallback(){
+    super.connectedCallback()
+    this.requestUpdate()
+    this.refreshHistory()
+    this.interval=setInterval(()=>this.refreshHistory(),300000)
+  }
+  disconnectedCallback(){
+    clearInterval(this.interval)
+    this.historyToken=null
+    this.nextRefresh=0
+    this.resetLimit();this.view?.dispose();this.view=null;super.disconnectedCallback()}
   updated(){
     const canvas=this.renderRoot.querySelector('canvas')
     if(!canvas||!this.isConnected)return
@@ -172,6 +266,7 @@ class TeslaModelY extends LitElement {
       </div>
       <footer><span><ha-icon icon="mdi:speedometer"></ha-icon>${measure('speed','km/h')}</span>
         <span>${t('battery_range')} · ${measure('battery_range','km')}</span></footer>
+      ${this.thermalPanel(t)}
     </ha-card>`
   }
 }

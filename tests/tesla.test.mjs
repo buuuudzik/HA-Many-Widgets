@@ -38,3 +38,23 @@ test('battery percentage and charging target are independent numeric entities',(
     assert.equal(sample({battery_level:state}).battery_level,null)
   assert.equal(sample({battery_level:'0'}).battery_level,0)
 })
+
+import {degrees,temperatures} from '../many_widgets/cards/shared/tesla-states.mjs'
+import {parseHistory,chartPath} from '../many_widgets/cards/shared/history.mjs'
+
+test('Tesla keeps negative ambient temperatures, zero and module extrema separate',()=>{
+  const d=sample({outside_temperature:'-9.5',inside_temperature:'0',battery_min:'8.5',battery_max:'10'})
+  assert.deepEqual(temperatures.map(k=>d[k]),[-9.5,0,8.5,10])
+  assert.equal(degrees({state:'14',attributes:{unit_of_measurement:'°F'}}),-10)
+  assert.equal(degrees({state:'0',attributes:{unit_of_measurement:'°C'}},'°F'),32)
+  for(const state of ['unavailable','unknown','',undefined])assert.equal(degrees({state}),null)
+})
+
+test('temperature history does not connect through unavailable readings',()=>{
+  const id=entities.outside_temperature
+  const group=['-3','unavailable','1'].map((state,i)=>({
+    entity_id:id,state,last_changed:new Date(i*1000).toISOString()
+  }))
+  const {outside}=parseHistory([group],[['outside',id,degrees]],0,3000)
+  assert.equal(chartPath(outside,0,3000,v=>v).match(/M/g).length,2)
+})

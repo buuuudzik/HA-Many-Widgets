@@ -475,10 +475,19 @@ const samples = {
 function sampleYamlHass(config,card) {
   if (config.type==='custom:tesla-model-y') {
     const values={charge_port_door:'open',charge_cable:'on',charging:'on',charger_power:11,
-      speed:0,shift_state:'p',battery_range:326,frunk:'closed',trunk:'closed',battery_level:76,charge_limit:81}
+      speed:0,shift_state:'p',battery_range:326,frunk:'closed',trunk:'closed',outside_temperature:5,inside_temperature:11.6,battery_min:8.5,battery_max:10,battery_level:76,charge_limit:81}
     const states=Object.fromEntries(Object.entries(config.entities).map(([key,id])=>
       [id,{state:String(values[key]??'off'),attributes:{}}]))
-    const demo={language:language(),states,callService:async (_,service,{entity_id,value})=>{
+    const demo={language:language(),states,callApi:async (_,path)=>{
+      const start=Date.parse(decodeURIComponent(path.split('?')[0].split('/').pop()))
+      const end=Date.parse(new URLSearchParams(path.split('?')[1]).get('end_time'))
+      return ['outside_temperature','inside_temperature','battery_min','battery_max'].map((key,j)=>
+        Array.from({length:97},(_,i)=>{
+          const h=(end-start)*(96-i)/96/3600000
+          const delta=[2*Math.sin(h*.75),8*Math.sin(h*1.35)**4,3*Math.sin(h*.9),3*Math.sin(h*.9)+.5*Math.sin(h*2)][j]
+          return {entity_id:config.entities[key],state:(values[key]+delta).toFixed(1),last_changed:new Date(end-h*3600000).toISOString()}
+        }))
+    },callService:async (_,service,{entity_id,value})=>{
       if(service!=='set_value'||entity_id!==config.entities.charge_limit)return
       states[entity_id]={state:String(value),attributes:{}}
       card.hass={...demo}
