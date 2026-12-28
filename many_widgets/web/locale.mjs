@@ -267,6 +267,7 @@ const labels = {
   tesla_inside_temperature:["Cabin", "W kabinie", "Innenraum", "Habitáculo", "Habitacle", "Abitacolo", "Habitáculo"],
   tesla_battery_min:["Battery min.", "Bateria min.", "Akku min.", "Batería mín.", "Batterie min.", "Batteria min.", "Bateria mín."],
   tesla_battery_max:["Battery max.", "Bateria maks.", "Akku max.", "Batería máx.", "Batterie max.", "Batteria max.", "Bateria máx."],
+  tesla_choose_temperature:['Select a temperature to show its history','Wybierz temperaturę, aby pokazać jej wykres','Temperatur für den Verlauf auswählen','Elige una temperatura para ver su historial','Choisissez une température pour afficher son historique','Scegli una temperatura per vedere la cronologia','Escolha uma temperatura para ver o histórico'],
   tesla_temperatures:["Temperatures", "Temperatury", "Temperaturen", "Temperaturas", "Températures", "Temperature", "Temperaturas"],
   tesla_no_history:["No history available", "Brak danych historycznych", "Kein Verlauf", "Sin historial", "Historique indisponible", "Cronologia non disponibile", "Sem histórico"],
   tesla_now:["Now", "Teraz", "Jetzt", "Ahora", "Maintenant", "Ora", "Agora"],

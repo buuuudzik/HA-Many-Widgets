@@ -8,6 +8,7 @@ const doors=['front_driver_door','front_passenger_door','rear_driver_door','rear
 const details=['frunk','trunk','charge_port_door','charge_cable','charging','user_present']
 class TeslaModelY extends LitElement {
   hours=6
+  hiddenTemps=new Set()
   static properties={series:{state:true},data:{state:true},lang:{state:true},config:{state:true},draft:{state:true},pending:{state:true},error:{state:true}}
   static styles=css`
     :host{display:block;color:var(--primary-text-color,#202837);font:14px var(--ha-font-family-body,system-ui)}
@@ -55,17 +56,22 @@ class TeslaModelY extends LitElement {
       .presets button{padding:0 12px}
     }
     .thermal{padding:0 var(--edge) 18px;font-variant-numeric:tabular-nums}
-    .period,.legend,.time,.axis{display:flex;justify-content:space-between;gap:6px}
+    .period,.time,.axis{display:flex;justify-content:space-between;gap:6px}
     .period{align-items:center;border-top:1px solid #8793aa33;padding-top:14px;flex-wrap:wrap}
     .period div{display:flex;gap:4px}
     .period button{background:transparent;border:0;border-radius:10px;font:inherit;color:inherit;padding:9px;cursor:pointer;font-size:13px}
     .period button[aria-pressed=true]{background:#618cd526;font-weight:650}
     .plot{margin-top:12px;padding:12px 14px;background:#8194ac0e;border-radius:14px}
-    .legend>div:last-child:not(:first-child){text-align:right}
-    .legend span{font-size:12px}.legend b{display:block;font-size:17px;margin-top:3px}
+    .legend{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+    @container (min-width:525px){.legend{grid-template-columns:repeat(4,minmax(0,1fr))}}
+    .legend button{display:flex;flex-direction:column;justify-content:space-between;font:inherit;text-align:left;color:inherit;background:#8299bc0c;border:1px solid #8793aa44;border-radius:10px;padding:8px;cursor:pointer}
+    .legend button[aria-pressed=false]{opacity:.64;border-style:dashed;background:transparent}
+    .legend button[aria-pressed=false] i{background:transparent!important;box-shadow:inset 0 0 0 1px currentColor}
+    .legend button:focus-visible{outline:2px solid #358ae4}
+    .legend span{font-size:11.5px}.legend b{display:block;font-size:17px;margin-top:3px}
     .legend i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px}
-    .graph{display:grid;grid-template-columns:auto 1fr;gap:6px 9px;margin-top:12px;font-size:11px}
-    .graph svg{width:100%;height:66px;display:block;min-width:0}
+    .graph{display:grid;grid-template-columns:auto 1fr;gap:6px 9px;margin-top:18px;font-size:11px}
+    .graph svg{width:100%;height:120px;display:block;min-width:0}
     .time{grid-column:2}.axis{flex-direction:column;text-align:right}
     .time,.axis{opacity:.72}.plot small{margin-top:12px}
     .drive{background:#428bf02b}
@@ -187,20 +193,26 @@ class TeslaModelY extends LitElement {
       keys=keys.filter(k=>this.config.entities[k])
       if(!keys.length)return ''
       const {start,end,points={}}=this.series||{}
-      const bounds=chartExtremes(keys.flatMap(k=>points[k]||[]))
+      const visible=keys.filter(k=>!this.hiddenTemps.has(k))
+      const bounds=chartExtremes(visible.flatMap(k=>points[k]||[]))
       const low=Math.floor(bounds?.min??0),high=Math.max(low+1,Math.ceil(bounds?.max??0))
-      const y=v=>4+58*(high-v)/(high-low)
+      const y=v=>5+110*(high-v)/(high-low)
       const color=k=>colors[temperatures.indexOf(k)]
       return html`<div class="plot">
-        <div class="legend">${keys.map(k=>html`<div>
+        <div class="legend">${keys.map(k=>html`<button type="button" aria-pressed=${!this.hiddenTemps.has(k)}
+          @click=${()=>{
+            if(this.hiddenTemps.has(k))this.hiddenTemps.delete(k)
+            else this.hiddenTemps.add(k)
+            this.requestUpdate()
+          }}>
           <span><i style="background:${color(k)}"></i>${t(k)}</span>
           <b>${this.data[k]==null?'—':fmt.format(this.data[k])+' '+this.data.unit}</b>
-        </div>`)}</div>
-        ${!bounds?html`<small>${this.series===null && this.loading?'…':t('no_history')}</small>`:html`
-          <div class="graph"><div class="axis"><span>${high}°</span><span>${low}°</span></div>
-          <svg viewBox="0 0 300 66" preserveAspectRatio="none" aria-hidden="true">
-            <path d="M0 4H300M0 33H300M0 62H300" stroke="currentColor" opacity=".14" stroke-dasharray="3 3"/>
-            ${keys.map(k=>svg`<path d=${chartPath(points[k]||[],start,end,y,300)} stroke=${color(k)}
+        </button>`)}</div>
+        ${!visible.length?html`<small>${t('choose_temperature')}</small>`:!bounds?html`<small>${this.series===null && this.loading?'…':t('no_history')}</small>`:html`
+          <div class="graph"><div class="axis"><span>${high}°</span><span>${fmt.format((high+low)/2)}°</span><span>${low}°</span></div>
+          <svg viewBox="0 0 300 120" preserveAspectRatio="none" aria-hidden="true">
+            <path d="M0 5H300M0 60H300M0 115H300" stroke="currentColor" opacity=".14" stroke-dasharray="3 3"/>
+            ${visible.map(k=>svg`<path d=${chartPath(points[k]||[],start,end,y,300)} stroke=${color(k)}
               stroke-width="2" vector-effect="non-scaling-stroke" fill="none" stroke-linejoin="round"/>`)}
           </svg>
           <div class="time"><span>−${this.hours} h</span><span>−${fmt.format(this.hours/2)} h</span><span>${t('now')}</span></div></div>`}
@@ -211,11 +223,11 @@ class TeslaModelY extends LitElement {
         <button type="button" aria-pressed=${this.hours===h} @click=${()=>{
           this.hours=h;this.refreshHistory()
         }}>${h} h</button>`)}</div></div>
-      ${chart(temperatures.slice(0,2))}${chart(temperatures.slice(2))}
+      ${chart(temperatures)}
     </section>`
   }
   getCardSize(){
-    return (this.config?.entities.charge_limit?12:9)+(temperatures.some(k=>this.config?.entities[k])?7:0)
+    return (this.config?.entities.charge_limit?12:9)+(temperatures.some(k=>this.config?.entities[k])?6:0)
   }
   connectedCallback(){
     super.connectedCallback()
