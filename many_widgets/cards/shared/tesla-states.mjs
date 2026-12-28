@@ -23,3 +23,10 @@ export function degrees(state,unit='°C'){
   if(source==='°C' && unit==='°F')return +raw*9/5+32
   return null
 }
+
+export function temperatureTimes(start,end,timeZone,yesterday){
+  const day=new Intl.DateTimeFormat('en-CA',{timeZone})
+  const clock=new Intl.DateTimeFormat('en-GB',{timeZone,hour:'2-digit',minute:'2-digit',hourCycle:'h23'})
+  return [start,(start+end)/2].map(time=>
+    (day.format(time)===day.format(end)?'':yesterday+' ')+clock.format(time))
+}

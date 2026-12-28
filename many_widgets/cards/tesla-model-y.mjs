@@ -3,7 +3,7 @@ import {resolveLanguage,translate} from '../web/locale.mjs'
 import {modelY} from './shared/model-y.mjs'
 
 import {parseHistory,chartPath,chartExtremes} from './shared/history.mjs'
-import {readings,temperatures,degrees} from './shared/tesla-states.mjs'
+import {readings,temperatures,degrees,temperatureTimes} from './shared/tesla-states.mjs'
 const doors=['front_driver_door','front_passenger_door','rear_driver_door','rear_passenger_door']
 const details=['frunk','trunk','charge_port_door','charge_cable','charging','user_present']
 class TeslaModelY extends LitElement {
@@ -72,7 +72,7 @@ class TeslaModelY extends LitElement {
     .legend i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px}
     .graph{display:grid;grid-template-columns:auto 1fr;gap:6px 9px;margin-top:18px;font-size:11px}
     .graph svg{width:100%;height:120px;display:block;min-width:0}
-    .time{grid-column:2}.axis{flex-direction:column;text-align:right}
+    .time{grid-column:2;display:grid;grid-template-columns:1fr 1fr 1fr;gap:0}.time span:nth-child(2){text-align:center}.time span:last-child{text-align:right}.axis{flex-direction:column;text-align:right}
     .time,.axis{opacity:.72}.plot small{margin-top:12px}
     .drive{background:#428bf02b}
   `
@@ -88,6 +88,7 @@ class TeslaModelY extends LitElement {
     if(!this.config)return
     this.lang=resolveLanguage(hass.locale?.language||hass.language)
     const data=readings(this.config.entities,hass.states)
+    data.timeZone=hass.locale?.time_zone==='local'?undefined:hass.config?.time_zone
     data.unit=hass.config?.unit_system?.temperature==='°F'?'°F':'°C'
     for(const k of temperatures)data[k]=degrees(hass.states[this.config.entities[k]],data.unit)
     const attrs=hass.states[this.config.entities.charge_limit]?.attributes||{}
@@ -215,7 +216,7 @@ class TeslaModelY extends LitElement {
             ${visible.map(k=>svg`<path d=${chartPath(points[k]||[],start,end,y,300)} stroke=${color(k)}
               stroke-width="2" vector-effect="non-scaling-stroke" fill="none" stroke-linejoin="round"/>`)}
           </svg>
-          <div class="time"><span>−${this.hours} h</span><span>−${fmt.format(this.hours/2)} h</span><span>${t('now')}</span></div></div>`}
+          <div class="time">${temperatureTimes(start,end,this.data.timeZone,t('yesterday')).map(label=>html`<span>${label}</span>`)}<span>${t('now')}</span></div></div>`}
       </div>`
     }
     return html`<section class="thermal">

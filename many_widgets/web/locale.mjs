@@ -270,6 +270,7 @@ const labels = {
   tesla_choose_temperature:['Select a temperature to show its history','Wybierz temperaturę, aby pokazać jej wykres','Temperatur für den Verlauf auswählen','Elige una temperatura para ver su historial','Choisissez une température pour afficher son historique','Scegli una temperatura per vedere la cronologia','Escolha uma temperatura para ver o histórico'],
   tesla_temperatures:["Temperatures", "Temperatury", "Temperaturen", "Temperaturas", "Températures", "Temperature", "Temperaturas"],
   tesla_no_history:["No history available", "Brak danych historycznych", "Kein Verlauf", "Sin historial", "Historique indisponible", "Cronologia non disponibile", "Sem histórico"],
+  tesla_yesterday:['Yesterday','Wczoraj','Gestern','Ayer','Hier','Ieri','Ontem'],
   tesla_now:["Now", "Teraz", "Jetzt", "Ahora", "Maintenant", "Ora", "Agora"],
   tesla_battery_level:['Battery','Bateria','Akku','Batería','Batterie','Batteria','Bateria'],
   tesla_charge_limit:['Charge limit','Limit ładowania','Ladelimit','Límite de carga','Limite de charge','Limite di carica','Limite de carga'],

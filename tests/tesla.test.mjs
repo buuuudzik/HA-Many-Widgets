@@ -58,3 +58,12 @@ test('temperature history does not connect through unavailable readings',()=>{
   const {outside}=parseHistory([group],[['outside',id,degrees]],0,3000)
   assert.equal(chartPath(outside,0,3000,v=>v).match(/M/g).length,2)
 })
+
+import {temperatureTimes} from '../many_widgets/cards/shared/tesla-states.mjs'
+test('Tesla history labels follow the HA clock and distinguish yesterday',()=>{
+  const end=Date.parse('2026-12-28T04:30:00Z')
+  const labels=h=>temperatureTimes(end-h*3600000,end,'Europe/Warsaw','Wczoraj')
+  assert.deepEqual(labels(1),['04:30','05:00'])
+  assert.deepEqual(labels(6),['Wczoraj 23:30','02:30'])
+  assert.deepEqual(labels(24),['Wczoraj 05:30','Wczoraj 17:30'])
+})
