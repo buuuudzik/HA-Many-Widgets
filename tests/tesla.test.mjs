@@ -27,3 +27,14 @@ test('Tesla maps doors separately and does not report unavailable as closed',()=
   assert.equal(d.trunk,true)
   assert.equal(d.speed,null)
 })
+
+test('battery percentage and charging target are independent numeric entities',()=>{
+  assert.match(entities.battery_level,/^sensor\./)
+  assert.match(entities.charge_limit,/^number\./)
+  const d=sample({battery_level:'76',charge_limit:'81'})
+  assert.equal(d.battery_level,76)
+  assert.equal(d.charge_limit,81)
+  for(const state of ['unavailable','unknown','','-1','101'])
+    assert.equal(sample({battery_level:state}).battery_level,null)
+  assert.equal(sample({battery_level:'0'}).battery_level,0)
+})

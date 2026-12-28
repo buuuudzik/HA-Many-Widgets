@@ -475,9 +475,15 @@ const samples = {
 function sampleYamlHass(config,card) {
   if (config.type==='custom:tesla-model-y') {
     const values={charge_port_door:'open',charge_cable:'on',charging:'on',charger_power:11,
-      speed:0,shift_state:'p',battery_range:326,frunk:'closed',trunk:'closed'}
-    return {language:language(),states:Object.fromEntries(Object.entries(config.entities).map(([key,id])=>
-      [id,{state:String(values[key]??'off'),attributes:{}}]))}
+      speed:0,shift_state:'p',battery_range:326,frunk:'closed',trunk:'closed',battery_level:76,charge_limit:81}
+    const states=Object.fromEntries(Object.entries(config.entities).map(([key,id])=>
+      [id,{state:String(values[key]??'off'),attributes:{}}]))
+    const demo={language:language(),states,callService:async (_,service,{entity_id,value})=>{
+      if(service!=='set_value'||entity_id!==config.entities.charge_limit)return
+      states[entity_id]={state:String(value),attributes:{}}
+      card.hass={...demo}
+    }}
+    return demo
   }
   if (config.type==='custom:jura-z10') {
     const prefix=config.entity.replace(/status$/,'')
@@ -588,7 +594,7 @@ async function testYaml() {
     card.hass=hass ? {
       states:hass.states,config:hass.config,locale:hass.locale,language:hass.language,
       callApi:hass.callApi?.bind(hass),callWS:hass.callWS?.bind(hass),
-    } : sampleYamlHass(config)
+    } : sampleYamlHass(config,card)
     output.replaceChildren(card)
     status.textContent=translate(hass?'yamlReady':'yamlSample',language())
     status.hidden=false

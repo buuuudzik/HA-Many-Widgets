@@ -6,7 +6,7 @@ import {readings} from './shared/tesla-states.mjs'
 const doors=['front_driver_door','front_passenger_door','rear_driver_door','rear_passenger_door']
 const details=['frunk','trunk','charge_port_door','charge_cable','charging','user_present']
 class TeslaModelY extends LitElement {
-  static properties={data:{state:true},lang:{state:true},config:{state:true}}
+  static properties={data:{state:true},lang:{state:true},config:{state:true},draft:{state:true},pending:{state:true},error:{state:true}}
   static styles=css`
     :host{display:block;color:var(--primary-text-color,#202837);font:14px var(--ha-font-family-body,system-ui)}
     ha-card{display:block;background:var(--ha-card-background,#fff);border-radius:18px;overflow:hidden}
@@ -14,7 +14,7 @@ class TeslaModelY extends LitElement {
     header{padding:16px 16px 0}strong{font-size:17px}small{display:block;font-size:11px;opacity:.72}
     .stage{position:relative;background:radial-gradient(ellipse at 50% 62%,#7d92ac42,transparent 71%)}
     canvas{display:block;width:100%;aspect-ratio:1.75;touch-action:pan-y;cursor:grab}
-    button{position:absolute;bottom:6px;right:12px;border:0;border-radius:50%;background:#8793aa21;color:inherit;width:36px;height:36px;cursor:pointer;font-size:21px}
+    .stage button{position:absolute;bottom:6px;right:12px;border:0;border-radius:50%;background:#8793aa21;color:inherit;width:36px;height:36px;cursor:pointer;font-size:21px}
     .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;padding:0 12px 12px}
     .row{padding:8px;border-radius:9px;background:#8194ac12;font-size:12px;flex-wrap:wrap}
     .row b{font-weight:550}.active{background:#ffaf2426}.on{background:#16bb8526}
@@ -22,11 +22,30 @@ class TeslaModelY extends LitElement {
     footer{padding:0 16px 14px;font-variant-numeric:tabular-nums}
     ha-icon{--mdc-icon-size:16px;margin-right:4px;vertical-align:middle}
     .badge{padding:6px 9px;border-radius:13px;font-size:12px;background:#8793aa21;white-space:nowrap}
+    .battery{margin:0 17px 14px;font-variant-numeric:tabular-nums}
+    .levels{display:flex;justify-content:space-between;font-size:13px;gap:6px;flex-wrap:wrap}
+    .levels b{font-size:16px}
+    .rail{height:42px;position:relative;margin:0 9px;direction:ltr}
+    .track{position:absolute;inset:17px 0;height:8px;background:#8793aa38;border-radius:8px}
+    .fill{height:100%;border-radius:8px;background:linear-gradient(90deg,#109675,#25cf95)}
+    .tick,.marker{position:absolute;top:6px;height:30px;width:2px;background:currentColor;opacity:.45}
+    .marker{top:11px;width:14px;height:14px;transform:translateX(-50%);border:3px solid white;
+      background:#2875e6;border-radius:50%;box-shadow:0 1px 5px #17284855;opacity:1}
+    .rail input{position:absolute;top:0;height:42px;margin:0;opacity:0;cursor:ew-resize;appearance:none;background:none;padding:0}
+    .rail input::-webkit-slider-thumb{appearance:none;width:22px;height:22px}
+    .rail input::-moz-range-thumb{width:22px;height:22px;border:none}
+    .rail:focus-within .marker{outline:2px solid #2875e6;outline-offset:2px}
+    .presets{display:flex;gap:6px;align-items:center;justify-content:flex-end}
+    .presets button{border:0;border-radius:12px;padding:0 17px;height:36px;font:inherit;font-weight:600;cursor:pointer;background:#618cd520;color:inherit}
+    .presets button[aria-pressed=true]{background:#2264cc;color:white}
+    .presets button:disabled{opacity:.55;cursor:default}
+    .presets small{margin-right:auto}
     .drive{background:#428bf02b}
   `
   setConfig(config){
     if(!config?.entities || typeof config.entities!=='object' || Array.isArray(config.entities))
       throw Error('tesla-model-y: entities')
+    this.resetLimit()
     this.config=config
     if(this.lastHass)this.hass=this.lastHass
   }
@@ -35,13 +54,74 @@ class TeslaModelY extends LitElement {
     if(!this.config)return
     this.lang=resolveLanguage(hass.locale?.language||hass.language)
     const data=readings(this.config.entities,hass.states)
+    const attrs=hass.states[this.config.entities.charge_limit]?.attributes||{}
+    data.min=Number(attrs.min??50)
+    data.max=Number(attrs.max??100)
+    data.step=Number(attrs.step??1)
+    data.control=this.config.entities.charge_limit?.startsWith('number.') &&
+      typeof hass.callService==='function' && data.charge_limit!=null &&
+      data.min>=0 && data.min<data.max && data.max<=100 && data.step>0 && Number.isFinite(data.step)
+    if(this.pending!=null && this.pending===data.charge_limit)this.resetLimit()
+    if(!data.control)this.draft=null
     for(const key of ['speed','charger_power','battery_range'])
       data[key+'Unit']=hass.states[this.config.entities[key]]?.attributes?.unit_of_measurement
     if(JSON.stringify(data)!==JSON.stringify(this.data))this.data=data
   }
-  getCardSize(){return 8}
+  resetLimit(error=false){
+    clearTimeout(this.timer)
+    this.pending=null
+    this.draft=null
+    this.error=error
+  }
+  allowed(value){
+    const d=this.data
+    return d.control && this.pending==null && value>=d.min && value<=d.max &&
+      Math.abs((value-d.min)/d.step-Math.round((value-d.min)/d.step))<1e-6
+  }
+  async setLimit(value){
+    this.draft=null
+    if(!this.allowed(value)||value===this.data.charge_limit)return
+    this.error=false
+    this.pending=value
+    const timer=this.timer=setTimeout(()=>this.resetLimit(true),20000)
+    try{
+      await this.lastHass.callService('number','set_value',{
+        entity_id:this.config.entities.charge_limit,value
+      })
+    }catch{
+      if(this.timer===timer && this.pending!=null)this.resetLimit(true)
+    }
+  }
+  battery(t){
+    const d=this.data,limit=this.draft??this.pending??d.charge_limit
+    if(!this.config.entities.battery_level&&!this.config.entities.charge_limit)return ''
+    const pct=v=>v==null?'—':v+'%'
+    return html`<section class="battery">
+      <div class="levels"><span>${t('battery_level')} <b>${pct(d.battery_level)}</b></span>
+        <span>${t('charge_limit')} <b>${pct(d.charge_limit)}</b></span></div>
+      <div class="rail">
+        <div class="track"><div class="fill" style="width:${d.battery_level??0}%"></div></div>
+        <i class="tick" style="left:80%"></i><i class="tick" style="right:0"></i>
+        ${limit==null?'':html`<i class="marker" style="left:${limit}%"></i>`}
+        ${!d.control?'':html`<input type="range" min=${d.min} max=${d.max} step=${d.step}
+          style="left:calc(${d.min}% - 11px);width:calc(${d.max-d.min}% + 22px)"
+          aria-label=${t('charge_limit')} aria-valuetext=${pct(limit)} .value=${String(limit)}
+          ?disabled=${this.pending!=null}
+          @input=${e=>{this.error=false;this.draft=e.target.valueAsNumber}}
+          @pointercancel=${()=>{this.draft=null}}
+          @change=${e=>this.setLimit(e.target.valueAsNumber)}>`}
+      </div>
+      <div class="presets"><small role="status">${this.error?t('limit_error'):
+        this.pending!=null?'→ '+pct(limit)+' …':this.draft!=null?'→ '+pct(limit):''}</small>
+        ${[80,100].map(v=>html`<button type="button" aria-pressed=${d.charge_limit===v}
+          aria-label="${t('charge_limit')} ${v}%" ?disabled=${!this.allowed(v)}
+          @click=${()=>this.setLimit(v)}>${v}%</button>`)}
+      </div>
+    </section>`
+  }
+  getCardSize(){return this.config?.entities.charge_limit?10:8}
   connectedCallback(){super.connectedCallback();this.requestUpdate()}
-  disconnectedCallback(){this.view?.dispose();this.view=null;super.disconnectedCallback()}
+  disconnectedCallback(){this.resetLimit();this.view?.dispose();this.view=null;super.disconnectedCallback()}
   updated(){
     const canvas=this.renderRoot.querySelector('canvas')
     if(!canvas||!this.isConnected)return
@@ -70,6 +150,7 @@ class TeslaModelY extends LitElement {
           }
         }}></canvas><button aria-label="${t('rotate')}" @click=${rotate}>↻</button>
       </div>`}
+      ${this.battery(t)}
       <div class="grid">
         <div class="row wide ${open.length?'active':''}"><span><ha-icon icon="mdi:car-door"></ha-icon>${t('doors')}</span>
         <b>${doors.every(k=>d[k]===false)?t('closed'):doors.filter(k=>d[k]!==false).map(k=>t(k)+' · '+(d[k]?t('open'):'—')).join(', ')}</b></div>
