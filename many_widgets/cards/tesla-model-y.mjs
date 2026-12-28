@@ -9,23 +9,23 @@ class TeslaModelY extends LitElement {
   static properties={data:{state:true},lang:{state:true},config:{state:true},draft:{state:true},pending:{state:true},error:{state:true}}
   static styles=css`
     :host{display:block;color:var(--primary-text-color,#202837);font:14px var(--ha-font-family-body,system-ui)}
-    ha-card{display:block;background:var(--ha-card-background,#fff);border-radius:18px;overflow:hidden}
+    ha-card{display:block;container-type:inline-size;--edge:16px;background:var(--ha-card-background,#fff);border-radius:18px;overflow:hidden}
     header,footer,.row{display:flex;align-items:center;justify-content:space-between;gap:8px}
-    header{padding:16px 16px 0}strong{font-size:17px}small{display:block;font-size:11px;opacity:.72}
+    header{padding:18px var(--edge) 4px}header small{margin-top:4px;letter-spacing:.04em}strong{font-size:17px}small{display:block;font-size:11px;opacity:.72}
     .stage{position:relative;background:radial-gradient(ellipse at 50% 62%,#7d92ac42,transparent 71%)}
     canvas{display:block;width:100%;aspect-ratio:1.75;touch-action:pan-y;cursor:grab}
-    .stage button{position:absolute;bottom:6px;right:12px;border:0;border-radius:50%;background:#8793aa21;color:inherit;width:36px;height:36px;cursor:pointer;font-size:21px}
-    .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;padding:0 12px 12px}
-    .row{padding:8px;border-radius:9px;background:#8194ac12;font-size:12px;flex-wrap:wrap}
+    .stage button{position:absolute;bottom:4px;right:var(--edge);border:0;border-radius:50%;background:#8793aa21;color:inherit;width:36px;height:36px;cursor:pointer;font-size:21px}
+    .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:0 var(--edge)}
+    .row{padding:11px 12px;gap:6px 10px;border-radius:12px;background:#8194ac12;font-size:12px;flex-wrap:wrap}
     .row b{font-weight:550}.active{background:#ffaf2426}.on{background:#16bb8526}
     .wide{grid-column:1/-1}.wide b{text-align:right}
-    footer{padding:0 16px 14px;font-variant-numeric:tabular-nums}
+    footer{padding:16px var(--edge) 18px;font-variant-numeric:tabular-nums}
     ha-icon{--mdc-icon-size:16px;margin-right:4px;vertical-align:middle}
     .badge{padding:6px 9px;border-radius:13px;font-size:12px;background:#8793aa21;white-space:nowrap}
-    .battery{margin:0 17px 14px;font-variant-numeric:tabular-nums}
+    .battery{margin:14px var(--edge) 20px;font-variant-numeric:tabular-nums}
     .levels{display:flex;justify-content:space-between;font-size:13px;gap:6px;flex-wrap:wrap}
     .levels b{font-size:16px}
-    .rail{height:42px;position:relative;margin:0 9px;direction:ltr}
+    .rail{height:42px;position:relative;margin:6px 10px 8px;direction:ltr}
     .track{position:absolute;inset:17px 0;height:8px;background:#8793aa38;border-radius:8px}
     .fill{height:100%;border-radius:8px;background:linear-gradient(90deg,#109675,#25cf95)}
     .tick,.marker{position:absolute;top:6px;height:30px;width:2px;background:currentColor;opacity:.45}
@@ -35,11 +35,23 @@ class TeslaModelY extends LitElement {
     .rail input::-webkit-slider-thumb{appearance:none;width:22px;height:22px}
     .rail input::-moz-range-thumb{width:22px;height:22px;border:none}
     .rail:focus-within .marker{outline:2px solid #2875e6;outline-offset:2px}
-    .presets{display:flex;gap:6px;align-items:center;justify-content:flex-end}
-    .presets button{border:0;border-radius:12px;padding:0 17px;height:36px;font:inherit;font-weight:600;cursor:pointer;background:#618cd520;color:inherit}
+    .presets{display:flex;gap:10px;align-items:center;justify-content:flex-end}
+    .presets button{border:0;border-radius:12px;padding:0 18px;height:40px;font:inherit;font-weight:600;cursor:pointer;background:#618cd520;color:inherit}
     .presets button[aria-pressed=true]{background:#2264cc;color:white}
     .presets button:disabled{opacity:.55;cursor:default}
     .presets small{margin-right:auto}
+    @container (max-width:480px){
+      .row:not(.wide){flex-direction:column;align-items:flex-start;justify-content:flex-start}
+      .row:not(.wide) b{margin-top:auto;font-size:14px}
+    }
+    @container (min-width:481px){
+      header,.battery,.grid,footer,.stage{--edge:22px}
+    }
+    @container (max-width:330px){
+      header,.battery,.grid,footer,.stage{--edge:12px}
+      .row{padding:10px}.levels{font-size:12px}.levels b{font-size:14px}
+      .presets button{padding:0 12px}
+    }
     .drive{background:#428bf02b}
   `
   setConfig(config){
@@ -119,7 +131,7 @@ class TeslaModelY extends LitElement {
       </div>
     </section>`
   }
-  getCardSize(){return this.config?.entities.charge_limit?10:8}
+  getCardSize(){return this.config?.entities.charge_limit?12:9}
   connectedCallback(){super.connectedCallback();this.requestUpdate()}
   disconnectedCallback(){this.resetLimit();this.view?.dispose();this.view=null;super.disconnectedCallback()}
   updated(){
