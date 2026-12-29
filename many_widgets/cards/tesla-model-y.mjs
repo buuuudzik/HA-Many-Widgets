@@ -3,7 +3,7 @@ import {resolveLanguage,translate} from '../web/locale.mjs'
 import {modelY} from './shared/model-y.mjs'
 
 import {parseHistory,chartPath,chartExtremes} from './shared/history.mjs'
-import {readings,temperatures,degrees,temperatureTimes} from './shared/tesla-states.mjs'
+import {readings,preparationEnergy,chargingTotals,sessionBalance,temperatures,degrees,temperatureTimes} from './shared/tesla-states.mjs'
 const doors=['front_driver_door','front_passenger_door','rear_driver_door','rear_passenger_door']
 const details=['frunk','trunk','charge_port_door','charge_cable','charging','user_present']
 class TeslaModelY extends LitElement {
@@ -22,6 +22,13 @@ class TeslaModelY extends LitElement {
     .row{padding:11px 12px;gap:6px 10px;border-radius:12px;background:#8194ac12;font-size:12px;flex-wrap:wrap}
     .row b{font-weight:550}.active{background:#ffaf2426}.on{background:#16bb8526}
     .wide{grid-column:1/-1}.wide b{text-align:right}
+    .balance{margin:8px var(--edge) 0;padding:12px;background:#8194ac12;border-radius:12px;font-size:12px;display:grid;gap:8px}
+    .balance>.period{border:0;padding:0}
+    .balance>div{display:flex;justify-content:space-between;gap:4px;flex-wrap:wrap}
+    .balance b{font-variant-numeric:tabular-nums}
+    .balance .split{height:7px;background:#df912c;border-radius:6px;overflow:hidden}
+    .split i{background:#109675}
+    .power{overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
     footer{flex-wrap:wrap}
     .odometer{display:flex;justify-content:space-between;align-items:center;width:100%;font-variant-numeric:tabular-nums}
     footer{padding:16px var(--edge) 18px;font-variant-numeric:tabular-nums}
@@ -104,7 +111,7 @@ class TeslaModelY extends LitElement {
       data.min>=0 && data.min<data.max && data.max<=100 && data.step>0 && Number.isFinite(data.step)
     if(this.pending!=null && this.pending===data.charge_limit)this.resetLimit()
     if(!data.control)this.draft=null
-    for(const key of ['speed','charger_power','battery_range'])
+    for(const key of ['speed','battery_range'])
       data[key+'Unit']=hass.states[this.config.entities[key]]?.attributes?.unit_of_measurement
     if(JSON.stringify(data)!==JSON.stringify(this.data))this.data=data
     this.refreshHistory()
@@ -167,6 +174,13 @@ class TeslaModelY extends LitElement {
     const unit=this.data.unit
     const metrics=temperatures.filter(k=>/^sensor\.[a-z0-9_]+$/.test(this.config.entities[k]))
       .map(k=>[k,this.config.entities[k],state=>degrees(state,unit)])
+    const entities=this.config.entities
+    if(entities.external_charger_power && entities.charge_energy_added){
+      for(const field of ['external_charger_power','charge_energy_added','energy_remaining','battery_heater','preconditioning_enabled']){
+        const id=entities[field]
+        if(/^(binary_)?sensor\.[a-z0-9_]+$/.test(id))metrics.push([field,id,state=>readings({[field]:id},{[id]:state})[field]])
+      }
+    }
     const key=JSON.stringify([metrics,hass.user?.id,unit,typeof hass.callApi,this.hours])
     if(key!==this.historyKey){
       this.historyKey=key
@@ -189,6 +203,35 @@ class TeslaModelY extends LitElement {
       if(token===this.historyToken && this.historyKey===key)this.series=null
     }
     finally{if(token===this.historyToken){this.loading=false;this.requestUpdate()}}
+  }
+  period(t,title){
+    return html`
+      <div class="period"><b>${t(title)}</b><div>${[1,6,24].map(h=>html`
+        <button type="button" aria-pressed=${this.hours===h} @click=${()=>{
+          this.hours=h;this.refreshHistory()
+        }}>${h} h</button>`)}</div></div>
+    `
+  }
+  energyPanel(t){
+    const e=this.config.entities
+    if(!e.external_charger_power||!e.charge_energy_added)return ''
+    const {input,battery,net}=this.series?chargingTotals(this.series):{}
+    const balance=sessionBalance(input,e.energy_remaining?net:battery)
+    const energy=n=>n==null?'—':n.toLocaleString(this.lang,{maximumFractionDigits:2})+' kWh'
+    const line=(key,n,share)=>html`<div><span>${t(key)}</span><b>${energy(n)}${share==null?'':' · '+share.toLocaleString(this.lang,{style:'percent',maximumFractionDigits:1})}</b></div>`
+    return html`<section class="balance">
+      ${this.period(t,'balance')}
+      ${input==null||battery==null||(e.energy_remaining&&net==null)?html`<small>${this.loading?'…':t('no_history')}</small>`:''}
+      ${line('wall_energy',input)}
+      ${balance?html`<div class="split"><i style="width:${balance.share*100}%"></i></div>`:''}
+      ${e.energy_remaining?line('net_energy',net,balance?.share):line('charge_energy_added',battery,balance?.share)}
+      ${line('other_energy',balance?.other,balance?1-balance.share:null)}
+      <small>${t('session_hint')}</small>
+      ${e.energy_remaining?line('charge_energy_added',battery):''}
+      ${e.battery_heater||e.preconditioning_enabled?html`
+        ${line('during_prep',this.series?preparationEnergy(this.series):null)}
+        <small>${t('prep_hint')}</small>`:''}
+    </section>`
   }
   thermalPanel(t){
     if(!temperatures.some(k=>this.config.entities[k]))return ''
@@ -224,15 +267,12 @@ class TeslaModelY extends LitElement {
       </div>`
     }
     return html`<section class="thermal">
-      <div class="period"><b>${t('temperatures')}</b><div>${[1,6,24].map(h=>html`
-        <button type="button" aria-pressed=${this.hours===h} @click=${()=>{
-          this.hours=h;this.refreshHistory()
-        }}>${h} h</button>`)}</div></div>
+      ${this.period(t,'temperatures')}
       ${chart(temperatures)}
     </section>`
   }
   getCardSize(){
-    return (this.config?.entities.charge_limit?12:9)+(temperatures.some(k=>this.config?.entities[k])?6:0)
+    return (this.config?.entities.charge_limit?12:9)+(this.config?.entities.charge_energy_added?4:0)+(temperatures.some(k=>this.config?.entities[k])?6:0)
   }
   connectedCallback(){
     super.connectedCallback()
@@ -259,6 +299,7 @@ class TeslaModelY extends LitElement {
     const d=this.data,t=k=>translate('tesla_'+k,this.lang)
     const moving=d.speed>0, open=doors.filter(k=>d[k])
     const measure=(k,unit)=>d[k]==null?'—':Math.round(d[k]*10)/10+' '+(d[k+'Unit']||unit)
+    const powerKeys=['external_charger_power','charger_power'].filter(k=>this.config.entities[k])
     const rotate=()=>this.view?.rotate(Math.PI/2)
     return html`<ha-card>
       <header><div><strong>${this.config.title||'Model Y Performance'}</strong>
@@ -279,8 +320,13 @@ class TeslaModelY extends LitElement {
         <b>${doors.every(k=>d[k]===false)?t('closed'):doors.filter(k=>d[k]!==false).map(k=>t(k)+' · '+(d[k]?t('open'):'—')).join(', ')}</b></div>
         ${details.map((k,i)=>html`<div class="row ${d[k]?(i<3?'active':'on'):''}"><span><ha-icon
           icon="mdi:${['car','car-back','ev-plug-type2','power-plug','lightning-bolt','account'][i]}"></ha-icon>${t(k)}</span>
-          <b>${d[k]==null?'—':i<3?t(d[k]?'open':'closed'):k==='charging' && d[k] && d.charger_power>0?measure('charger_power','kW'):t(d[k]?'yes':'no')}</b></div>`)}
+          <b>${d[k]==null?'—':i<3?t(d[k]?'open':'closed'):t(d[k]?'yes':'no')}</b></div>`)}
+        ${powerKeys.map(k=>html`<div class="row power ${powerKeys.length===1?'wide':''} ${d[k]>0?'on':''}">
+          <span><ha-icon icon="mdi:${k==='charger_power'?'car-electric':'ev-station'}"></ha-icon>${t(k)}</span>
+          <b>${d[k]==null?'—':d[k].toLocaleString(this.lang,{maximumFractionDigits:3})+' kW'}</b>
+        </div>`)}
       </div>
+      ${this.energyPanel(t)}
       <footer><span><ha-icon icon="mdi:speedometer"></ha-icon>${measure('speed','km/h')}</span>
         <span>${t('battery_range')} · ${measure('battery_range','km')}</span>
         ${this.config.entities.odometer?html`<span class="odometer"><span><ha-icon icon="mdi:counter"></ha-icon>${t('odometer')}</span>

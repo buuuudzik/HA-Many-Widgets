@@ -474,16 +474,18 @@ const samples = {
 
 function sampleYamlHass(config,card) {
   if (config.type==='custom:tesla-model-y') {
-    const values={charge_port_door:'open',charge_cable:'on',charging:'on',charger_power:11,
+    const values={charge_port_door:'open',charge_cable:'on',charging:'on',charger_power:11,external_charger_power:11.34,charge_energy_added:17.5,energy_remaining:56.34,battery_heater:"off",preconditioning_enabled:"on",
       speed:0,shift_state:'p',battery_range:326,odometer:42318,frunk:'closed',trunk:'closed',outside_temperature:5,inside_temperature:11.6,battery_min:8.5,battery_max:10,battery_level:76,charge_limit:81}
     const states=Object.fromEntries(Object.entries(config.entities).map(([key,id])=>
-      [id,{state:String(values[key]??'off'),attributes:{}}]))
+      [id,{state:String(values[key]??'off'),attributes:['charge_energy_added','energy_remaining'].includes(key)?{unit_of_measurement:'kWh'}:{}}]))
     const demo={language:language(),states,callApi:async (_,path)=>{
       const start=Date.parse(decodeURIComponent(path.split('?')[0].split('/').pop()))
       const end=Date.parse(new URLSearchParams(path.split('?')[1]).get('end_time'))
-      return ['outside_temperature','inside_temperature','battery_min','battery_max'].map((key,j)=>
+      return ['outside_temperature','inside_temperature','battery_min','battery_max','external_charger_power','charge_energy_added','energy_remaining','battery_heater','preconditioning_enabled'].map((key,j)=>
         Array.from({length:97},(_,i)=>{
           const h=(end-start)*(96-i)/96/3600000
+          if(j>=4)return {entity_id:config.entities[key],state:String(j===4?(h<=2?11.34:0):j===5?Math.max(0,17.5-h*8.75):j===6?56.34-Math.min(h,2)*8.25:j===7?(h>1.5&&h<2?"on":"off"):(h<0.25?"on":"off")),
+            attributes:states[config.entities[key]]?.attributes,last_updated:new Date(start+(end-start)*i/96).toISOString()}
           const delta=[2*Math.sin(h*.75),8*Math.sin(h*1.35)**4,3*Math.sin(h*.9),3*Math.sin(h*.9)+.5*Math.sin(h*2)][j]
           return {entity_id:config.entities[key],state:(values[key]+delta).toFixed(1),last_changed:new Date(end-h*3600000).toISOString()}
         }))

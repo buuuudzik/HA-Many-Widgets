@@ -15,6 +15,12 @@ In `entities`, map `battery_level` to a percentage sensor and `charge_limit` to 
 
 Odometer (km) · `entities.odometer` → `sensor.my_car_odometer`
 
+External charger / Onboard charger (W, kW) · `entities.external_charger_power` / `entities.charger_power`
+
+Estimated energy from wall power and energy added according to the car (1 / 6 / 24 h) · `entities.external_charger_power` (W, kW) / `entities.charge_energy_added` (Wh, kWh)
+
+Battery change and wall draw during preparation or battery heating, including simultaneous charging · `entities.energy_remaining`, `entities.preconditioning_enabled`, `entities.battery_heater`
+
 Optional temperature sensors for 1, 6 or 24 hours of Home Assistant history · `outside_temperature`, `inside_temperature`, `battery_min`, `battery_max`.
 
 Drag to rotate. Door and charging states come from Tessie. Speed controls wheel rotation. Requires WebGL 2 for 3D.
@@ -167,6 +173,12 @@ W `entities` przypisz do `battery_level` czujnik procentowy, a do `charge_limit`
 
 Przebieg (km) · `entities.odometer` → `sensor.my_car_odometer`
 
+Ładowarka zewnętrzna / Ładowarka wewnętrzna (W, kW) · `entities.external_charger_power` / `entities.charger_power`
+
+Energia oszacowana z mocy ładowarki oraz energia dodana według auta (1 / 6 / 24 h) · `entities.external_charger_power` (W, kW) / `entities.charge_energy_added` (Wh, kWh)
+
+Zmiana energii w baterii oraz pobór z sieci w czasie przygotowania auta lub grzania baterii, łącznie z równoczesnym ładowaniem · `entities.energy_remaining`, `entities.preconditioning_enabled`, `entities.battery_heater`
+
 Opcjonalne czujniki temperatury dla wykresów z ostatnich 1, 6 lub 24 godzin historii Home Assistanta · `outside_temperature`, `inside_temperature`, `battery_min`, `battery_max`.
 
 Przeciągnij, aby obrócić model. Karta odczytuje drzwi i ładowanie z Tessie. Prędkość steruje obrotem kół. Widok 3D wymaga WebGL 2.
@@ -258,6 +270,12 @@ Unter `entities` einen Prozentsensor für `battery_level` und eine number-Entit�
 
 Kilometerstand (km) · `entities.odometer` → `sensor.my_car_odometer`
 
+Externe Ladestation / Bordladegerät (W, kW) · `entities.external_charger_power` / `entities.charger_power`
+
+Geschätzte Energie aus Ladeleistung und geladene Energie laut Fahrzeug (1 / 6 / 24 h) · `entities.external_charger_power` (W, kW) / `entities.charge_energy_added` (Wh, kWh)
+
+Batterieänderung und Netzbezug während Vorklimatisierung oder Batterieheizung inklusive Ladung · `entities.energy_remaining`, `entities.preconditioning_enabled`, `entities.battery_heater`
+
 Optionale Temperatursensoren für 1, 6 oder 24 Stunden Home-Assistant-Verlauf · `outside_temperature`, `inside_temperature`, `battery_min`, `battery_max`.
 
 Zum Drehen ziehen. Tür- und Ladestatus stammen von Tessie. Die Geschwindigkeit steuert die Räder. 3D erfordert WebGL 2.
@@ -333,6 +351,12 @@ Die Karte zeigt Leistung in W und wahlweise die Gesamtenergie oder den heutigen 
 En `entities`, asigna un sensor porcentual a `battery_level` y una entidad number a `charge_limit`. Pulsa 80%, 85%, 90%, 95% o 100% o suelta el control para fijar el límite.
 
 Kilometraje (km) · `entities.odometer` → `sensor.my_car_odometer`
+
+Cargador externo / Cargador interno (W, kW) · `entities.external_charger_power` / `entities.charger_power`
+
+Energía estimada del cargador y añadida según el coche (1 / 6 / 24 h) · `entities.external_charger_power` (W, kW) / `entities.charge_energy_added` (Wh, kWh)
+
+Cambio de batería y consumo durante la preparación o calefacción de batería, incluida la carga · `entities.energy_remaining`, `entities.preconditioning_enabled`, `entities.battery_heater`
 
 Sensores de temperatura opcionales para 1, 6 o 24 horas de historial de Home Assistant · `outside_temperature`, `inside_temperature`, `battery_min`, `battery_max`.
 
@@ -410,6 +434,12 @@ Dans `entities`, associez un capteur en pourcentage à `battery_level` et une en
 
 Kilométrage (km) · `entities.odometer` → `sensor.my_car_odometer`
 
+Chargeur externe / Chargeur embarqué (W, kW) · `entities.external_charger_power` / `entities.charger_power`
+
+Énergie estimée de la borne et ajoutée selon la voiture (1 / 6 / 24 h) · `entities.external_charger_power` (W, kW) / `entities.charge_energy_added` (Wh, kWh)
+
+Variation de batterie et consommation pendant la préparation ou le chauffage batterie, recharge comprise · `entities.energy_remaining`, `entities.preconditioning_enabled`, `entities.battery_heater`
+
 Capteurs de température facultatifs pour 1, 6 ou 24 heures d’historique Home Assistant · `outside_temperature`, `inside_temperature`, `battery_min`, `battery_max`.
 
 Faites glisser pour tourner. Tessie fournit les états des portes et de la charge. La vitesse anime les roues. La vue 3D nécessite WebGL 2.
@@ -486,6 +516,12 @@ In `entities`, assegna un sensore percentuale a `battery_level` e un’entità n
 
 Chilometraggio (km) · `entities.odometer` → `sensor.my_car_odometer`
 
+Caricatore esterno / Caricatore di bordo (W, kW) · `entities.external_charger_power` / `entities.charger_power`
+
+Energia stimata dalla colonnina e aggiunta secondo l’auto (1 / 6 / 24 h) · `entities.external_charger_power` (W, kW) / `entities.charge_energy_added` (Wh, kWh)
+
+Variazione della batteria e prelievo durante preparazione o riscaldamento batteria, ricarica inclusa · `entities.energy_remaining`, `entities.preconditioning_enabled`, `entities.battery_heater`
+
 Sensori di temperatura opzionali per 1, 6 o 24 ore di cronologia di Home Assistant · `outside_temperature`, `inside_temperature`, `battery_min`, `battery_max`.
 
 Trascina per ruotare. Tessie indica porte e ricarica. La velocità controlla le ruote. La vista 3D richiede WebGL 2.
@@ -561,6 +597,12 @@ La scheda mostra la potenza in W e, a scelta, l’energia totale o quella di ogg
 Em `entities`, associe um sensor percentual a `battery_level` e uma entidade number a `charge_limit`. Toque em 80%, 85%, 90%, 95% ou 100% ou solte o cursor para definir o limite.
 
 Quilometragem (km) · `entities.odometer` → `sensor.my_car_odometer`
+
+Carregador externo / Carregador interno (W, kW) · `entities.external_charger_power` / `entities.charger_power`
+
+Energia estimada do carregador e adicionada segundo o carro (1 / 6 / 24 h) · `entities.external_charger_power` (W, kW) / `entities.charge_energy_added` (Wh, kWh)
+
+Variação da bateria e consumo na preparação ou aquecimento da bateria, incluindo a carga · `entities.energy_remaining`, `entities.preconditioning_enabled`, `entities.battery_heater`
 
 Sensores de temperatura opcionais para 1, 6 ou 24 horas de histórico do Home Assistant · `outside_temperature`, `inside_temperature`, `battery_min`, `battery_max`.
 
