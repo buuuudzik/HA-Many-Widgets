@@ -22,6 +22,8 @@ class TeslaModelY extends LitElement {
     .row{padding:11px 12px;gap:6px 10px;border-radius:12px;background:#8194ac12;font-size:12px;flex-wrap:wrap}
     .row b{font-weight:550}.active{background:#ffaf2426}.on{background:#16bb8526}
     .wide{grid-column:1/-1}.wide b{text-align:right}
+    footer{flex-wrap:wrap}
+    .odometer{display:flex;justify-content:space-between;align-items:center;width:100%;font-variant-numeric:tabular-nums}
     footer{padding:16px var(--edge) 18px;font-variant-numeric:tabular-nums}
     ha-icon{--mdc-icon-size:16px;margin-right:4px;vertical-align:middle}
     .badge{padding:6px 9px;border-radius:13px;font-size:12px;background:#8793aa21;white-space:nowrap}
@@ -38,11 +40,12 @@ class TeslaModelY extends LitElement {
     .rail input::-webkit-slider-thumb{appearance:none;width:22px;height:22px}
     .rail input::-moz-range-thumb{width:22px;height:22px;border:none}
     .rail:focus-within .marker{outline:2px solid #2875e6;outline-offset:2px}
-    .presets{display:flex;gap:10px;align-items:center;justify-content:flex-end}
-    .presets button{border:0;border-radius:12px;padding:0 18px;height:40px;font:inherit;font-weight:600;cursor:pointer;background:#618cd520;color:inherit}
+    .presets{display:grid;grid-template-columns:repeat(5,minmax(0,58px));gap:6px;justify-content:end}
+    .presets button{border:0;border-radius:12px;padding:0 6px;height:40px;font:inherit;font-weight:600;cursor:pointer;background:#618cd520;color:inherit}
     .presets button[aria-pressed=true]{background:#2264cc;color:white}
     .presets button:disabled{opacity:.55;cursor:default}
-    .presets small{margin-right:auto}
+    .presets small{grid-column:1/-1}
+    .presets small:empty{display:none}
     @container (max-width:480px){
       .row:not(.wide){flex-direction:column;align-items:flex-start;justify-content:flex-start}
       .row:not(.wide) b{margin-top:auto;font-size:14px}
@@ -53,7 +56,8 @@ class TeslaModelY extends LitElement {
     @container (max-width:330px){
       header,.battery,.grid,footer,.stage,.thermal{--edge:12px}
       .row{padding:10px}.levels{font-size:12px}.levels b{font-size:14px}
-      .presets button{padding:0 12px}
+      .presets{gap:4px}
+      .presets button{padding:0 2px;font-size:13px}
     }
     .thermal{padding:0 var(--edge) 18px;font-variant-numeric:tabular-nums}
     .period,.time,.axis{display:flex;justify-content:space-between;gap:6px}
@@ -151,7 +155,7 @@ class TeslaModelY extends LitElement {
       </div>
       <div class="presets"><small role="status">${this.error?t('limit_error'):
         this.pending!=null?'→ '+pct(limit)+' …':this.draft!=null?'→ '+pct(limit):''}</small>
-        ${[80,100].map(v=>html`<button type="button" aria-pressed=${d.charge_limit===v}
+        ${[80,85,90,95,100].map(v=>html`<button type="button" aria-pressed=${d.charge_limit===v}
           aria-label="${t('charge_limit')} ${v}%" ?disabled=${!this.allowed(v)}
           @click=${()=>this.setLimit(v)}>${v}%</button>`)}
       </div>
@@ -278,7 +282,10 @@ class TeslaModelY extends LitElement {
           <b>${d[k]==null?'—':i<3?t(d[k]?'open':'closed'):k==='charging' && d[k] && d.charger_power>0?measure('charger_power','kW'):t(d[k]?'yes':'no')}</b></div>`)}
       </div>
       <footer><span><ha-icon icon="mdi:speedometer"></ha-icon>${measure('speed','km/h')}</span>
-        <span>${t('battery_range')} · ${measure('battery_range','km')}</span></footer>
+        <span>${t('battery_range')} · ${measure('battery_range','km')}</span>
+        ${this.config.entities.odometer?html`<span class="odometer"><span><ha-icon icon="mdi:counter"></ha-icon>${t('odometer')}</span>
+          <b>${d.odometer==null?'—':Math.round(d.odometer).toLocaleString(this.lang)+' km'}</b></span>`:''}
+      </footer>
       ${this.thermalPanel(t)}
     </ha-card>`
   }

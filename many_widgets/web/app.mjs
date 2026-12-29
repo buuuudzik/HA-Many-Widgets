@@ -475,7 +475,7 @@ const samples = {
 function sampleYamlHass(config,card) {
   if (config.type==='custom:tesla-model-y') {
     const values={charge_port_door:'open',charge_cable:'on',charging:'on',charger_power:11,
-      speed:0,shift_state:'p',battery_range:326,frunk:'closed',trunk:'closed',outside_temperature:5,inside_temperature:11.6,battery_min:8.5,battery_max:10,battery_level:76,charge_limit:81}
+      speed:0,shift_state:'p',battery_range:326,odometer:42318,frunk:'closed',trunk:'closed',outside_temperature:5,inside_temperature:11.6,battery_min:8.5,battery_max:10,battery_level:76,charge_limit:81}
     const states=Object.fromEntries(Object.entries(config.entities).map(([key,id])=>
       [id,{state:String(values[key]??'off'),attributes:{}}]))
     const demo={language:language(),states,callApi:async (_,path)=>{

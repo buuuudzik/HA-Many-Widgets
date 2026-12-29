@@ -28,7 +28,7 @@ const kettleDefaults = {
   status:'sensor.czajnik_status',
 }
 
-const teslaKeys = ["front_driver_door", "front_passenger_door", "rear_driver_door", "rear_passenger_door", "frunk", "trunk", "charge_port_door", "charge_cable", "charging", "user_present", "speed", "shift_state", "charger_power", "battery_range", "battery_level", "charge_limit", "outside_temperature", "inside_temperature", "battery_min", "battery_max"]
+const teslaKeys = ["front_driver_door", "front_passenger_door", "rear_driver_door", "rear_passenger_door", "frunk", "trunk", "charge_port_door", "charge_cable", "charging", "user_present", "speed", "shift_state", "charger_power", "battery_range", "battery_level", "charge_limit", "outside_temperature", "inside_temperature", "battery_min", "battery_max", "odometer"]
 export const widgets = [
   {id:'socket',type:'custom:manywidgets-socket',
     optionalEntities:[0,3,4,5],
@@ -166,10 +166,11 @@ export const widgets = [
         ...(name ? ['title: '+JSON.stringify(name)] : [])].join('\n')
     }},
   {id:'tesla-model-y',type:'custom:tesla-model-y',
+    optionalEntities:[teslaKeys.indexOf("odometer")],
     fields:teslaKeys.map(key=>'tesla_'+key),
     entities:teslaKeys.map((key,i)=>(key==='charge_limit'?'number':i>=10?'sensor':i>=4 && i<=6?'cover':'binary_sensor')+'.my_car_'+key),
     yaml:(ids,{name})=>['type: custom:tesla-model-y','title: '+JSON.stringify(name || 'Model Y Performance'),
-      'entities:',...teslaKeys.map((key,i)=>'  '+key+': '+ids[i])].join('\n')},
+      'entities:',...teslaKeys.flatMap((key,i)=>ids[i]?['  '+key+': '+ids[i]]:[])].join('\n')},
 ]
 
 export function resourceFor(widget) {

@@ -275,6 +275,7 @@ const labels = {
   tesla_battery_level:['Battery','Bateria','Akku','Batería','Batterie','Batteria','Bateria'],
   tesla_charge_limit:['Charge limit','Limit ładowania','Ladelimit','Límite de carga','Limite de charge','Limite di carica','Limite de carga'],
   tesla_limit_error:['Limit not confirmed','Nie potwierdzono zmiany limitu','Limit nicht bestätigt','Límite sin confirmar','Limite non confirmée','Limite non confermato','Limite não confirmado'],
+  tesla_odometer:["Odometer", "Przebieg", "Kilometerstand", "Kilometraje", "Kilométrage", "Chilometraggio", "Quilometragem"],
   tesla_battery_range:["Range", "Zasięg", "Reichweite", "Autonomía", "Autonomie", "Autonomia", "Autonomia"],
   tesla_moving:["Driving", "W ruchu", "In Fahrt", "En marcha", "En mouvement", "In movimento", "Em movimento"],
   tesla_stopped:["Stationary", "Postój", "Steht", "Detenido", "À l’arrêt", "Fermo", "Parado"],

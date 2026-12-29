@@ -67,3 +67,15 @@ test('Tesla history labels follow the HA clock and distinguish yesterday',()=>{
   assert.deepEqual(labels(6),['Wczoraj 23:30','02:30'])
   assert.deepEqual(labels(24),['Wczoraj 05:30','Wczoraj 17:30'])
 })
+
+test('Tesla odometer is optional and reports kilometres',()=>{
+  assert.equal(entities.odometer,'sensor.my_car_odometer')
+  const ids=widget.entities.map(id=>id===entities.odometer?'':id)
+  assert.doesNotMatch(widgetYaml(widget,ids),/odometer/)
+  assert.equal(sample({odometer:'42318'}).odometer,42318)
+  assert.equal(sample({odometer:'unavailable'}).odometer,null)
+  const distance=unit=>readings(entities,{[entities.odometer]:{state:'100',attributes:{unit_of_measurement:unit}}}).odometer
+  assert.equal(distance('mi'),160.9344)
+  assert.equal(distance('m'),0.1)
+  assert.equal(distance('kWh'),null)
+})

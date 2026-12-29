@@ -11,7 +11,9 @@ A Home Assistant app for finding, previewing, configuring, and copying dashboard
 
 **Tesla Model Y Performance 3D** · `/local/manywidgets/tesla-model-y.js`
 
-In `entities`, map `battery_level` to a percentage sensor and `charge_limit` to a number entity. Tap 80% or 100% or release the slider to set the limit.
+In `entities`, map `battery_level` to a percentage sensor and `charge_limit` to a number entity. Tap 80%, 85%, 90%, 95% or 100% or release the slider to set the limit.
+
+Odometer (km) · `entities.odometer` → `sensor.my_car_odometer`
 
 Optional temperature sensors for 1, 6 or 24 hours of Home Assistant history · `outside_temperature`, `inside_temperature`, `battery_min`, `battery_max`.
 
@@ -161,7 +163,9 @@ Set `disk_history` to `day`, `week` (default), or `month` for the last 24 hours,
 
 **Tesla Model Y Performance 3D** · `/local/manywidgets/tesla-model-y.js`
 
-W `entities` przypisz do `battery_level` czujnik procentowy, a do `charge_limit` encję number. Dotknij 80% lub 100% albo puść suwak, aby ustawić limit.
+W `entities` przypisz do `battery_level` czujnik procentowy, a do `charge_limit` encję number. Dotknij 80%, 85%, 90%, 95% lub 100% albo puść suwak, aby ustawić limit.
+
+Przebieg (km) · `entities.odometer` → `sensor.my_car_odometer`
 
 Opcjonalne czujniki temperatury dla wykresów z ostatnich 1, 6 lub 24 godzin historii Home Assistanta · `outside_temperature`, `inside_temperature`, `battery_min`, `battery_max`.
 
@@ -250,7 +254,9 @@ Karta **Wykorzystanie serwera** pokazuje m.in. wykres zajętości dysku z ostatn
 
 **Tesla Model Y Performance 3D** · `/local/manywidgets/tesla-model-y.js`
 
-Unter `entities` einen Prozentsensor für `battery_level` und eine number-Entität für `charge_limit` wählen. Zum Einstellen 80% oder 100% antippen oder den Regler loslassen.
+Unter `entities` einen Prozentsensor für `battery_level` und eine number-Entität für `charge_limit` wählen. Zum Einstellen 80%, 85%, 90%, 95% oder 100% antippen oder den Regler loslassen.
+
+Kilometerstand (km) · `entities.odometer` → `sensor.my_car_odometer`
 
 Optionale Temperatursensoren für 1, 6 oder 24 Stunden Home-Assistant-Verlauf · `outside_temperature`, `inside_temperature`, `battery_min`, `battery_max`.
 
@@ -324,7 +330,9 @@ Die Karte zeigt Leistung in W und wahlweise die Gesamtenergie oder den heutigen 
 
 **Tesla Model Y Performance 3D** · `/local/manywidgets/tesla-model-y.js`
 
-En `entities`, asigna un sensor porcentual a `battery_level` y una entidad number a `charge_limit`. Pulsa 80% o 100% o suelta el control para fijar el límite.
+En `entities`, asigna un sensor porcentual a `battery_level` y una entidad number a `charge_limit`. Pulsa 80%, 85%, 90%, 95% o 100% o suelta el control para fijar el límite.
+
+Kilometraje (km) · `entities.odometer` → `sensor.my_car_odometer`
 
 Sensores de temperatura opcionales para 1, 6 o 24 horas de historial de Home Assistant · `outside_temperature`, `inside_temperature`, `battery_min`, `battery_max`.
 
@@ -398,7 +406,9 @@ La tarjeta muestra potencia en W y permite elegir la energía total o la del dí
 
 **Tesla Model Y Performance 3D** · `/local/manywidgets/tesla-model-y.js`
 
-Dans `entities`, associez un capteur en pourcentage à `battery_level` et une entité number à `charge_limit`. Touchez 80% ou 100% ou relâchez le curseur pour régler la limite.
+Dans `entities`, associez un capteur en pourcentage à `battery_level` et une entité number à `charge_limit`. Touchez 80%, 85%, 90%, 95% ou 100% ou relâchez le curseur pour régler la limite.
+
+Kilométrage (km) · `entities.odometer` → `sensor.my_car_odometer`
 
 Capteurs de température facultatifs pour 1, 6 ou 24 heures d’historique Home Assistant · `outside_temperature`, `inside_temperature`, `battery_min`, `battery_max`.
 
@@ -472,7 +482,9 @@ La carte affiche la puissance en W et, au choix, l’énergie totale ou celle du
 
 **Tesla Model Y Performance 3D** · `/local/manywidgets/tesla-model-y.js`
 
-In `entities`, assegna un sensore percentuale a `battery_level` e un’entità number a `charge_limit`. Tocca 80% o 100% oppure rilascia il cursore per impostare il limite.
+In `entities`, assegna un sensore percentuale a `battery_level` e un’entità number a `charge_limit`. Tocca 80%, 85%, 90%, 95% o 100% oppure rilascia il cursore per impostare il limite.
+
+Chilometraggio (km) · `entities.odometer` → `sensor.my_car_odometer`
 
 Sensori di temperatura opzionali per 1, 6 o 24 ore di cronologia di Home Assistant · `outside_temperature`, `inside_temperature`, `battery_min`, `battery_max`.
 
@@ -546,7 +558,9 @@ La scheda mostra la potenza in W e, a scelta, l’energia totale o quella di ogg
 
 **Tesla Model Y Performance 3D** · `/local/manywidgets/tesla-model-y.js`
 
-Em `entities`, associe um sensor percentual a `battery_level` e uma entidade number a `charge_limit`. Toque em 80% ou 100% ou solte o cursor para definir o limite.
+Em `entities`, associe um sensor percentual a `battery_level` e uma entidade number a `charge_limit`. Toque em 80%, 85%, 90%, 95% ou 100% ou solte o cursor para definir o limite.
+
+Quilometragem (km) · `entities.odometer` → `sensor.my_car_odometer`
 
 Sensores de temperatura opcionais para 1, 6 ou 24 horas de histórico do Home Assistant · `outside_temperature`, `inside_temperature`, `battery_min`, `battery_max`.
 
