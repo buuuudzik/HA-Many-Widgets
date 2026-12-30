@@ -9,7 +9,7 @@ await import('../many_widgets/cards/nice-pie-chart.mjs')
 const render=value=>Array.isArray(value)?value.map(render).join(''):
   value?.strings?value.strings.reduce((output,part,i)=>output+part+render(value.values[i]),''):String(value??'')
 
-test('chart and structured legend retain full names, zero readings and the remainder',()=>{
+test('chart and structured legend hide zero readings and retain the remainder',()=>{
   const card=new Card()
   card.setConfig({title:'Aktualne zużycie',unit:' W',sum:'sensor.total',entities:[
     {entity:'sensor.heater',name:'Grzejnik elektryczny w Łazience'},
@@ -22,7 +22,7 @@ test('chart and structured legend retain full names, zero readings and the remai
   assert.match(markup,/<svg class="chart".*aria-label="Aktualne zużycie"/)
   assert.equal((markup.match(/stroke-dasharray=/g) ?? []).length,4)
   assert.equal((markup.match(/stroke-dasharray="0 100"/g) ?? []).length,2)
-  assert.match(markup,/Grzejnik elektryczny w Łazience<\/span>\s*<strong class="legend-value">0 W/)
+  assert.doesNotMatch(markup,/Grzejnik elektryczny/)
   assert.match(markup,/Listwa Biuro<\/span>\s*<strong class="legend-value">194 W/)
   assert.match(markup,/Brak odczytu<\/span>\s*<strong class="legend-value">—/)
   assert.match(markup,/class="sum".*<strong>295 W<\/strong>/)
@@ -53,7 +53,7 @@ test('switches and lamps contribute fixed watts only when on',()=>{
     'sensor.pc':{state:'0.1',attributes:{unit_of_measurement:'kW'}}}
   card.hass={states}
   assert.match(render(card.render()),/class="sum".*<strong>108.5 W/)
-  assert.match(render(card.render()),/class="legend-value">0.0 W/)
+  assert.doesNotMatch(render(card.render()),/light.hall/)
   states['light.hall']={state:'on',attributes:{brightness:100}}
   for (const state of ['unavailable','unknown',undefined]) {
     states['switch.desk']=state?{state}:undefined
@@ -94,9 +94,24 @@ test('one slice per group, with named parts and no double counting in the meter 
   states['switch.a'].state='unavailable'
   states['light.b'].state='off'
   html=render(card.render())
-  assert.match(html,/\(Salon —, Hol 0 W\)/)
-  assert.match(html,/<title>Oświetlenie: 0 W<\/title>/)
+  assert.match(html,/\(Salon —\)/)
+  assert.doesNotMatch(html,/Hol/)
+  assert.match(html,/<title>Oświetlenie: —<\/title>/)
   states['light.b'].state='unknown'
   assert.match(render(card.render()),/<title>Oświetlenie: —<\/title>/)
   assert.throws(()=>card.setConfig({entities:[{entity:'sensor.a',group:1}]}),/group/)
+})
+
+test('arrows use the full share before gaps and rounding, including exactly 20%',()=>{
+  const card=new Card()
+  card.setConfig({sum:100,entities:[{entity:'sensor.a',group:'Room'},{entity:'sensor.b'}]})
+  const states={'sensor.a':{state:'20'},'sensor.b':{state:'19.9'}}
+  card.hass={states}
+  const markup=render(card.render())
+  assert.equal(markup.match(/class="callout"/g).length,2)
+  assert.match(markup,/rotate\(36 72 72\)/)
+  assert.match(markup,/>20%<\/text>/)
+  assert.match(markup,/>60%<\/text>/)
+  states['sensor.a'].state='0'
+  assert.doesNotMatch(render(card.render()),/Room|>20%<\/text>/)
 })

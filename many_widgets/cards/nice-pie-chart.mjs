@@ -9,7 +9,7 @@ import {resolveLanguage,translate} from "../web/locale.mjs";
 
 import {isSwitchedLoad, pieUnit, powerUnits} from "../web/pie-config.mjs";
 
-const CARD_VERSION = "1.2.0";
+const CARD_VERSION = "1.3.0";
 const COLORS = ["#27935c", "#327fbd", "#df8a16", "#c64f70", "#8d62b4", "#008d88"];
 
 class NicePieChart extends LitElement {
@@ -70,6 +70,7 @@ class NicePieChart extends LitElement {
         pieElements.push(slice);
       }
       const slice = groups.get(group);
+      if (value === 0) continue;
       if (value !== null) slice.value = (slice.value ?? 0) + value;
       slice.parts.push(name + " " + this.formatValue(value));
     }
@@ -89,17 +90,20 @@ class NicePieChart extends LitElement {
       name: this.config.unknownTitle || translate("other", language),
       value: Math.max(0, total - allKnownValue),
     };
-    const legend = remainder.value > 0 ? [...pieElements,remainder] : pieElements;
+    for (const slice of groups.values()) {
+      if (!slice.parts.length) slice.value = 0;
+    }
 
     let offset = 0;
     // Keep a circle mounted even at zero so it can animate into or out of view.
     const slices = [...pieElements,remainder].map((item,index) => {
       const length = item.value > 0 && total > 0 ? item.value / total * 100 : 0;
       const gap = length >= 100 ? 0 : Math.min(.9,length / 3);
-      const slice = {item,color:COLORS[index % COLORS.length],length:length-gap,start:offset+gap/2};
+      const slice = {item,share:length,midpoint:offset+length/2,color:COLORS[index % COLORS.length],length:length-gap,start:offset+gap/2};
       offset += length;
       return slice;
     });
+    const legend = slices.filter(({item}) => item.value !== 0);
 
     return html`
       <ha-card>
@@ -112,14 +116,20 @@ class NicePieChart extends LitElement {
                 <circle class="slice" cx="72" cy="72" r="57" fill="none" pathLength="100" stroke-width="22"
                   stroke="${color}" stroke-dasharray="${length} ${100-length}"
                   stroke-dashoffset="${-start}" transform="rotate(-90 72 72)">
-                  <title>${item.name}: ${this.formatValue(item.value)}</title>
+                  ${item.value === 0 ? "" : svg`<title>${item.name}: ${this.formatValue(item.value)}</title>`}
                 </circle>`)}
+              ${slices.filter(({share}) => share >= 20).map(({share,midpoint,color}) => svg`
+                <g class="callout" transform="rotate(${midpoint*3.6} 72 72)">
+                  <path fill="${color}" d="M72 23 l-4 7 h3 v2 h2 v-2 h3 Z"/>
+                  <text x="72" y="45" text-anchor="middle" dominant-baseline="central"
+                    transform="rotate(${-midpoint*3.6} 72 45)">${Math.round(share)}%</text>
+                </g>`)}
             </svg>
 
             <ul class="legend">
-              ${legend.map((item,index) => html`
+              ${legend.map(({item,color}) => html`
                 <li class="legend-row ${item.value > 0 ? "" : "inactive"}">
-                  <span class="dot" style="background:${COLORS[index % COLORS.length]}" aria-hidden="true"></span>
+                  <span class="dot" style="background:${color}" aria-hidden="true"></span>
                   <span class="legend-name">${item.name}${item.parts
                     ? html` <small class="parts">(${item.parts.join(", ")})</small>` : ""}</span>
                   <strong class="legend-value">${this.formatValue(item.value)}</strong>
@@ -174,6 +184,7 @@ class NicePieChart extends LitElement {
       h2 { margin:0; font-size:clamp(14px,5cqi,18px); font-weight:650; overflow-wrap:anywhere; }
       .distribution { display:grid; gap:10px; align-items:center; min-width:0; }
       .chart { display:block; width:min(66%,152px); height:auto; margin-inline:auto; }
+      .callout { pointer-events:none; fill:currentColor; font-size:11px; font-weight:650; }
       .track { stroke:var(--divider-color,#e4e9e7); }
       .slice { transition:stroke-dasharray 420ms ease,stroke-dashoffset 420ms ease; }
       @media (prefers-reduced-motion: reduce) { .slice { transition:none; } }
