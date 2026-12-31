@@ -9,20 +9,41 @@ const details=['frunk','trunk','charge_port_door','charge_cable','charging','use
 class TeslaModelY extends LitElement {
   hours=6
   hiddenTemps=new Set()
-  static properties={series:{state:true},data:{state:true},lang:{state:true},config:{state:true},draft:{state:true},pending:{state:true},error:{state:true}}
+  static properties={dark:{state:true},series:{state:true},data:{state:true},lang:{state:true},config:{state:true},draft:{state:true},pending:{state:true},error:{state:true}}
   static styles=css`
-    :host{display:block;color:var(--primary-text-color,#202837);font:14px var(--ha-font-family-body,system-ui)}
-    ha-card{display:block;container-type:inline-size;--edge:16px;background:var(--ha-card-background,#fff);border-radius:18px;overflow:hidden}
+    :host{display:block;font:14px var(--ha-font-family-body,system-ui)}
+    ha-card[data-theme=dark]{color-scheme:dark}
+    ha-card[data-theme=light]{color-scheme:light}
+    ha-card{
+      display:block;container-type:inline-size;--edge:16px;border-radius:18px;overflow:hidden;
+      --surface:light-dark(#fff,#191f28);
+      --ink:light-dark(#202837,#f0f4fc);
+      --muted:var(--secondary-text-color,light-dark(#526178,#bbc8da));
+      --panel:light-dark(#8194ac12,#a1c4f51a);
+      --control:light-dark(#618cd520,#83b8ff29);
+      --accent:light-dark(#2264cc,#92c6ff);
+      --selected-text:light-dark(#fff,#092849);
+      --line:light-dark(#8793aa44,#a0bcdf52);
+      --outside:light-dark(#2374ce,#73baff);
+      --inside:light-dark(#bb6908,#ffbb60);
+      --minimum:light-dark(#09867b,#4de0bf);
+      --maximum:light-dark(#cd385e,#ff86a4);
+      background:var(--ha-card-background,var(--card-background-color,var(--surface)));
+      color:var(--primary-text-color,var(--ink))
+    }
+    button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
     header,footer,.row{display:flex;align-items:center;justify-content:space-between;gap:8px}
-    header{padding:18px var(--edge) 4px}header small{margin-top:4px;letter-spacing:.04em}strong{font-size:17px}small{display:block;font-size:11px;opacity:.72}
-    .stage{position:relative;background:radial-gradient(ellipse at 50% 62%,#7d92ac42,transparent 71%)}
+    header{padding:18px var(--edge) 4px}header small{margin-top:4px;letter-spacing:.04em}strong{font-size:17px}small{display:block;font-size:11px;color:var(--muted)}
+    .stage{position:relative;background:radial-gradient(ellipse at 50% 62%,light-dark(#7d92ac42,#91b7e873),transparent 74%)}
     canvas{display:block;width:100%;aspect-ratio:1.75;touch-action:pan-y;cursor:grab}
-    .stage button{position:absolute;bottom:4px;right:var(--edge);border:0;border-radius:50%;background:#8793aa21;color:inherit;width:36px;height:36px;cursor:pointer;font-size:21px}
+    .stage button{position:absolute;bottom:4px;right:var(--edge);border:0;border-radius:50%;background:var(--control);color:inherit;width:36px;height:36px;cursor:pointer;font-size:21px}
     .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:0 var(--edge)}
-    .row{padding:11px 12px;gap:6px 10px;border-radius:12px;background:#8194ac12;font-size:12px;flex-wrap:wrap}
-    .row b{font-weight:550}.active{background:#ffaf2426}.on{background:#16bb8526}
+    .row{padding:11px 12px;gap:6px 10px;border-radius:12px;background:var(--panel);font-size:12px;flex-wrap:wrap}
+    .row b{font-weight:550}.active{background:light-dark(#ffaf2426,#ffb24024)}.on{background:light-dark(#16bb8526,#32dcab21)}
+    .active b,.active ha-icon{color:light-dark(#854600,#ffd08a)}
+    .on b,.on ha-icon{color:light-dark(#00674f,#6debc6)}
     .wide{grid-column:1/-1}.wide b{text-align:right}
-    .balance{margin:8px var(--edge) 0;padding:12px;background:#8194ac12;border-radius:12px;font-size:12px;display:grid;gap:8px}
+    .balance{margin:8px var(--edge) 0;padding:12px;background:var(--panel);border-radius:12px;font-size:12px;display:grid;gap:8px}
     .balance>.period{border:0;padding:0}
     .balance>div{display:flex;justify-content:space-between;gap:4px;flex-wrap:wrap}
     .balance b{font-variant-numeric:tabular-nums}
@@ -33,24 +54,24 @@ class TeslaModelY extends LitElement {
     .odometer{display:flex;justify-content:space-between;align-items:center;width:100%;font-variant-numeric:tabular-nums}
     footer{padding:16px var(--edge) 18px;font-variant-numeric:tabular-nums}
     ha-icon{--mdc-icon-size:16px;margin-right:4px;vertical-align:middle}
-    .badge{padding:6px 9px;border-radius:13px;font-size:12px;background:#8793aa21;white-space:nowrap}
+    .badge{padding:6px 9px;border-radius:13px;font-size:12px;background:var(--control);white-space:nowrap}
     .battery{margin:14px var(--edge) 20px;font-variant-numeric:tabular-nums}
     .levels{display:flex;justify-content:space-between;font-size:13px;gap:6px;flex-wrap:wrap}
     .levels b{font-size:16px}
     .rail{height:42px;position:relative;margin:6px 10px 8px;direction:ltr}
-    .track{position:absolute;inset:17px 0;height:8px;background:#8793aa38;border-radius:8px}
-    .fill{height:100%;border-radius:8px;background:linear-gradient(90deg,#109675,#25cf95)}
+    .track{position:absolute;inset:17px 0;height:8px;background:light-dark(#8793aa38,#9cb5d65c);border-radius:8px}
+    .fill{height:100%;border-radius:8px;background:linear-gradient(90deg,light-dark(#109675,#21b993),light-dark(#25cf95,#67f3c7))}
     .tick,.marker{position:absolute;top:6px;height:30px;width:2px;background:currentColor;opacity:.45}
-    .marker{top:11px;width:14px;height:14px;transform:translateX(-50%);border:3px solid white;
-      background:#2875e6;border-radius:50%;box-shadow:0 1px 5px #17284855;opacity:1}
+    .marker{top:11px;width:14px;height:14px;transform:translateX(-50%);border:3px solid var(--surface);
+      background:var(--accent);border-radius:50%;box-shadow:0 1px 5px #17284855;opacity:1}
     .rail input{position:absolute;top:0;height:42px;margin:0;opacity:0;cursor:ew-resize;appearance:none;background:none;padding:0}
     .rail input::-webkit-slider-thumb{appearance:none;width:22px;height:22px}
     .rail input::-moz-range-thumb{width:22px;height:22px;border:none}
-    .rail:focus-within .marker{outline:2px solid #2875e6;outline-offset:2px}
+    .rail:focus-within .marker{outline:2px solid var(--accent);outline-offset:2px}
     .presets{display:grid;grid-template-columns:repeat(5,minmax(0,58px));gap:6px;justify-content:end}
-    .presets button{border:0;border-radius:12px;padding:0 6px;height:40px;font:inherit;font-weight:600;cursor:pointer;background:#618cd520;color:inherit}
-    .presets button[aria-pressed=true]{background:#2264cc;color:white}
-    .presets button:disabled{opacity:.55;cursor:default}
+    .presets button{border:0;border-radius:12px;padding:0 6px;height:40px;font:inherit;font-weight:600;cursor:pointer;background:var(--control);color:inherit}
+    .presets button[aria-pressed=true],.period button[aria-pressed=true]{background:var(--accent);color:var(--selected-text);font-weight:650}
+    .presets button:disabled{opacity:.78;cursor:default}
     .presets small{grid-column:1/-1}
     .presets small:empty{display:none}
     @container (max-width:480px){
@@ -68,23 +89,21 @@ class TeslaModelY extends LitElement {
     }
     .thermal{padding:0 var(--edge) 18px;font-variant-numeric:tabular-nums}
     .period,.time,.axis{display:flex;justify-content:space-between;gap:6px}
-    .period{align-items:center;border-top:1px solid #8793aa33;padding-top:14px;flex-wrap:wrap}
+    .period{align-items:center;border-top:1px solid var(--line);padding-top:14px;flex-wrap:wrap}
     .period div{display:flex;gap:4px}
     .period button{background:transparent;border:0;border-radius:10px;font:inherit;color:inherit;padding:9px;cursor:pointer;font-size:13px}
-    .period button[aria-pressed=true]{background:#618cd526;font-weight:650}
-    .plot{margin-top:12px;padding:12px 14px;background:#8194ac0e;border-radius:14px}
+    .plot{margin-top:12px;padding:12px 14px;background:var(--panel);border-radius:14px}
     .legend{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
     @container (min-width:525px){.legend{grid-template-columns:repeat(4,minmax(0,1fr))}}
-    .legend button{display:flex;flex-direction:column;justify-content:space-between;font:inherit;text-align:left;color:inherit;background:#8299bc0c;border:1px solid #8793aa44;border-radius:10px;padding:8px;cursor:pointer}
-    .legend button[aria-pressed=false]{opacity:.64;border-style:dashed;background:transparent}
+    .legend button{display:flex;flex-direction:column;justify-content:space-between;font:inherit;text-align:left;color:inherit;background:light-dark(#fff9,#0002);border:1px solid var(--line);border-radius:10px;padding:8px;cursor:pointer}
+    .legend button[aria-pressed=false]{color:var(--muted);border-style:dashed;background:transparent}
     .legend button[aria-pressed=false] i{background:transparent!important;box-shadow:inset 0 0 0 1px currentColor}
-    .legend button:focus-visible{outline:2px solid #358ae4}
     .legend span{font-size:11.5px}.legend b{display:block;font-size:17px;margin-top:3px}
     .legend i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px}
     .graph{display:grid;grid-template-columns:auto 1fr;gap:6px 9px;margin-top:18px;font-size:11px}
     .graph svg{width:100%;height:120px;display:block;min-width:0}
     .time{grid-column:2;display:grid;grid-template-columns:1fr 1fr 1fr;gap:0}.time span:nth-child(2){text-align:center}.time span:last-child{text-align:right}.axis{flex-direction:column;text-align:right}
-    .time,.axis{opacity:.72}.plot small{margin-top:12px}
+    .time,.axis{color:var(--muted)}.plot small{margin-top:12px}
     .drive{background:#428bf02b}
   `
   setConfig(config){
@@ -96,6 +115,7 @@ class TeslaModelY extends LitElement {
   }
   set hass(hass){
     this.lastHass=hass
+    this.dark=hass.themes?.darkMode
     if(!this.config)return
     this.lang=resolveLanguage(hass.locale?.language||hass.language)
     const data=readings(this.config.entities,hass.states)
@@ -235,7 +255,7 @@ class TeslaModelY extends LitElement {
   }
   thermalPanel(t){
     if(!temperatures.some(k=>this.config.entities[k]))return ''
-    const colors=['#358ae4','#e48b22','#159f91','#e05978']
+    const colors=['var(--outside)','var(--inside)','var(--minimum)','var(--maximum)']
     const fmt=new Intl.NumberFormat(this.lang,{maximumFractionDigits:1})
     const chart=keys=>{
       keys=keys.filter(k=>this.config.entities[k])
@@ -301,7 +321,7 @@ class TeslaModelY extends LitElement {
     const measure=(k,unit)=>d[k]==null?'—':Math.round(d[k]*10)/10+' '+(d[k+'Unit']||unit)
     const powerKeys=['external_charger_power','charger_power'].filter(k=>this.config.entities[k])
     const rotate=()=>this.view?.rotate(Math.PI/2)
-    return html`<ha-card>
+    return html`<ha-card data-theme=${this.dark==null?'auto':this.dark?'dark':'light'}>
       <header><div><strong>${this.config.title||'Model Y Performance'}</strong>
       <small>TESLA · MODEL Y PERFORMANCE</small></div>
       <span class="badge ${moving?'drive':''}">${d.shift_state||'—'} · ${d.speed==null?'—':t(moving?'moving':'stopped')}</span></header>
