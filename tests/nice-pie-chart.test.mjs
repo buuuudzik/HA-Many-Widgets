@@ -107,9 +107,10 @@ function chartLabels(values, names = []) {
   card.setConfig({entities:values.map((_,i)=>({entity:'sensor.x'+i,name:names[i] || 'X'+i}))})
   card.hass={states:Object.fromEntries(values.map((v,i)=>['sensor.x'+i,{state:String(v)}]))}
   const markup=render(card.render())
-  const rows=[...markup.matchAll(/<text [^>]* y="([0-9]+)"[^>]*>([^<]*)<\/text>/g)]
-  assert.equal(new Set(rows.map(row=>row[1])).size,rows.length)
-  return rows.map(row=>row[2])
+  const rows=[...markup.matchAll(/<text [^>]* x="(-?\d+(?:\.\d+)?)" y="(-?\d+)"[^>]*>([^<]*)<\/text>/g)]
+  const slots=rows.map(([,x,y])=>y==='-9'||y==='153'?x+','+y:y)
+  assert.equal(new Set(slots).size,rows.length)
+  return rows.map(row=>row[3])
 }
 
 test('show up to five largest names, including smaller slices when space permits',()=>{
@@ -123,7 +124,7 @@ test('prioritize large loads when arrows cluster, and keep short suffixes',()=>{
   const labels=chartLabels([205.5,32.4,16.1,12.1,20,73.3])
   assert.deepEqual(labels.slice(0,3),['X0','X5','X1'])
   assert.ok(labels.length>=3 && labels.length<=5)
-  assert.deepEqual(chartLabels([100],['Listwa Biuro']),['L. Biuro'])
+  assert.deepEqual(chartLabels([100],['Listwa Biuro']),['Listwa Biuro'])
 })
 
 test('group and remainder names replace percentages and update on state changes',()=>{
@@ -132,9 +133,20 @@ test('group and remainder names replace percentages and update on state changes'
   const states={'sensor.a':{state:'20'},'sensor.b':{state:'19.9'}}
   card.hass={states}
   const markup=render(card.render())
-  assert.match(markup,/rotate\(36 72 72\)/)
+  assert.match(markup,/stroke-linecap="round"/)
   for(const name of ['Room','Desk','Other']) assert.ok(markup.includes('>'+name+'</text>'))
   assert.doesNotMatch(markup,/%<\/text>/)
   states['sensor.a'].state='0'
   assert.doesNotMatch(render(card.render()),/Room/)
+})
+
+test('four quadrants get separate outside labels, fifth uses the centre',()=>{
+  const card=new Card()
+  card.setConfig({entities:Array.from({length:5},(_,i)=>({entity:'sensor.x'+i,name:'X'+i}))})
+  card.hass={states:Object.fromEntries(card.config.entities.map(({entity})=>[entity,{state:'20'}]))}
+  const markup=render(card.render())
+  for(const x of [-8,152]) for(const y of [-9,153])
+    assert.ok(markup.includes(`x="${x}" y="${y}"`))
+  assert.equal(markup.match(/text-anchor="middle"/g).length,1)
+  assert.equal(markup.match(/stroke-linecap="round"/g).length,4)
 })

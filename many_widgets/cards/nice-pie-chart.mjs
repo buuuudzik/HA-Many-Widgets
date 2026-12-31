@@ -9,11 +9,11 @@ import {resolveLanguage,translate} from "../web/locale.mjs";
 
 import {isSwitchedLoad, pieUnit, powerUnits} from "../web/pie-config.mjs";
 
-const CARD_VERSION = "1.4.0";
+const CARD_VERSION = "1.5.0";
 const COLORS = ["#27935c", "#327fbd", "#df8a16", "#c64f70", "#8d62b4", "#008d88"];
 
-// Keep labels inside radius 38, leaving the outer part of the hole for arrows.
-const font = "600 9.5px system-ui, sans-serif";
+// Measure in SVG units so the same layout scales with the card.
+const font = "600 10.5px system-ui, sans-serif";
 let context;
 function fitName(name, width) {
   context ??= globalThis.document?.createElement("canvas").getContext("2d");
@@ -39,18 +39,44 @@ function fitName(name, width) {
 function labels(slices) {
   const placed = [];
   const largest = slices.filter(s => s.share >= 4).sort((a,b) => b.share - a.share).slice(0,5);
-  for (const {item,midpoint,color} of largest) {
+  // Prefer a short leader to a nearby corner. A broad slice can reach
+  // several corners, so reserve the closest matches before using the centre.
+  const assigned = new Map();
+  const corners = new Set([12.5,37.5,62.5,87.5]);
+  const options = largest.flatMap(slice => [...corners].map(corner => {
+    const reach = Math.max(0, slice.length/2 - 1.5);
+    const anchor = Math.max(slice.midpoint-reach, Math.min(slice.midpoint+reach, corner));
+    return {slice,corner,anchor,distance:Math.abs(anchor-corner)};
+  })).sort((a,b) => a.distance-b.distance || Math.abs(a.slice.midpoint-a.corner)-Math.abs(b.slice.midpoint-b.corner));
+  for (const option of options) {
+    if (option.distance > 10 || assigned.has(option.slice) || !corners.delete(option.corner)) continue;
+    assigned.set(option.slice,option);
+  }
+  for (const slice of largest) {
+    const {item,midpoint,color} = slice;
+    if (assigned.has(slice)) {
+      const {corner,anchor} = assigned.get(slice);
+      const side = corner < 50 ? 1 : -1;
+      const end = corner > 25 && corner < 75 ? 1 : -1;
+      const angle = anchor * Math.PI / 50;
+      const x = 68*Math.sin(angle), y = -68*Math.cos(angle);
+      const {text} = fitName(item.name,76);
+      placed.push({text,color,x:side*80,y:end*81,align:side>0?"end":"start",
+        line:`M${72+x} ${72+y} L${72+side*Math.max(44,Math.abs(x)+6)} ${72+end*73} H${72+side*79}`});
+      continue;
+    }
+    // A fifth slice or several on the same side can still use the centre.
     const angle = midpoint * Math.PI / 50;
     const dx = Math.sin(angle), dy = -Math.cos(angle);
     // Try nearby rows first. Don't move a label across the chart to make it fit.
     const rows = [0,-11,11,-22,22].sort((a,b) => Math.abs(a-22*dy)-Math.abs(b-22*dy));
     for (const y of rows) {
       if (Math.abs(y-22*dy) > 14 || placed.some(p => p.y === y)) continue;
-      const half = Math.sqrt(38**2 - (Math.abs(y)+5)**2);
+      const half = Math.sqrt(38**2 - (Math.abs(y)+6)**2);
       const {text,width} = fitName(item.name, 2*half);
       if (!text || text === "…") continue;
       const x = dx * (half-width/2);
-      placed.push({x,y,text,color,rotation:midpoint*3.6});
+      placed.push({x,y,text,color,align:"middle",rotation:midpoint*3.6});
       break;
     }
   }
@@ -155,7 +181,7 @@ class NicePieChart extends LitElement {
         <section class="card ${this.catalogPreview ? "preview" : ""}">
           <h2>${title}</h2>
           <div class="distribution">
-            <svg class="chart" viewBox="0 0 144 144" role="img" aria-label="${title}">
+            <svg class="chart" viewBox="-10 -17 164 178" role="img" aria-label="${title}">
               <circle class="track" cx="72" cy="72" r="57" fill="none" stroke-width="22"></circle>
               ${slices.map(({item,color,length,start}) => svg`
                 <circle class="slice" cx="72" cy="72" r="57" fill="none" pathLength="100" stroke-width="22"
@@ -163,10 +189,11 @@ class NicePieChart extends LitElement {
                   stroke-dashoffset="${-start}" transform="rotate(-90 72 72)">
                   ${item.value === 0 ? "" : svg`<title>${item.name}: ${this.formatValue(item.value)}</title>`}
                 </circle>`)}
-              ${labels(slices).map(({x,y,text,color,rotation}) => svg`
+              ${labels(slices).map(({x,y,text,color,rotation,line,align}) => svg`
                 <g class="callout" aria-hidden="true">
-                  <path fill="${color}" transform="rotate(${rotation} 72 72)" d="M72 23 l-4 8 h8 Z"/>
-                  <text fill="color-mix(in srgb, currentColor 55%, ${color})" x="${72+x}" y="${72+y}" text-anchor="middle" dominant-baseline="central">${text}</text>
+                  ${line ? svg`<path d="${line}" stroke="${color}" stroke-width="1.5" fill="none" stroke-linecap="round"/>`
+                    : svg`<path fill="${color}" transform="rotate(${rotation} 72 72)" d="M72 23 l-4 8 h8 Z"/>`}
+                  <text fill="color-mix(in srgb, currentColor 55%, ${color})" x="${72+x}" y="${72+y}" text-anchor="${align}" dominant-baseline="central">${text}</text>
                 </g>`)}
             </svg>
 
@@ -227,8 +254,8 @@ class NicePieChart extends LitElement {
       }
       h2 { margin:0; font-size:clamp(14px,5cqi,18px); font-weight:650; overflow-wrap:anywhere; }
       .distribution { display:grid; gap:10px; align-items:center; min-width:0; }
-      .chart { display:block; width:min(66%,152px); height:auto; margin-inline:auto; }
-      .callout { pointer-events:none; fill:currentColor; font:600 9.5px system-ui, sans-serif; }
+      .chart { display:block; width:min(66%,172px); height:auto; margin-inline:auto; }
+      .callout { pointer-events:none; fill:currentColor; font:600 10.5px system-ui, sans-serif; }
       .track { stroke:var(--divider-color,#e4e9e7); }
       .slice { transition:stroke-dasharray 420ms ease,stroke-dashoffset 420ms ease; }
       @media (prefers-reduced-motion: reduce) { .slice { transition:none; } }
@@ -248,8 +275,8 @@ class NicePieChart extends LitElement {
         color:var(--secondary-text-color,#566267); font-size:12px; }
       .sum strong { color:var(--primary-text-color,#20252a); font-size:16px; }
       @container (min-width:420px) {
-        .distribution { grid-template-columns:minmax(108px,34%) minmax(0,1fr); gap:16px; }
-        .chart { width:min(100%,152px); }
+        .distribution { grid-template-columns:minmax(120px,38%) minmax(0,1fr); gap:16px; }
+        .chart { width:min(100%,172px); }
         .preview .chart { width:min(100%,106px); }
       }
     `;
