@@ -102,16 +102,39 @@ test('one slice per group, with named parts and no double counting in the meter 
   assert.throws(()=>card.setConfig({entities:[{entity:'sensor.a',group:1}]}),/group/)
 })
 
-test('arrows use the full share before gaps and rounding, including exactly 20%',()=>{
+function chartLabels(values, names = []) {
+  const card = new Card()
+  card.setConfig({entities:values.map((_,i)=>({entity:'sensor.x'+i,name:names[i] || 'X'+i}))})
+  card.hass={states:Object.fromEntries(values.map((v,i)=>['sensor.x'+i,{state:String(v)}]))}
+  const markup=render(card.render())
+  const rows=[...markup.matchAll(/<text [^>]* y="([0-9]+)"[^>]*>([^<]*)<\/text>/g)]
+  assert.equal(new Set(rows.map(row=>row[1])).size,rows.length)
+  return rows.map(row=>row[2])
+}
+
+test('show up to five largest names, including smaller slices when space permits',()=>{
+  assert.deepEqual(chartLabels([5,12,15,20,22,26]),['X5','X4','X3','X2','X1'])
+  assert.deepEqual(chartLabels([20,20,20,20,20]),['X0','X1','X2','X3','X4'])
+  assert.deepEqual(chartLabels([3,97]),['X1'])
+  assert.deepEqual(chartLabels([0,0]),[])
+})
+
+test('prioritize large loads when arrows cluster, and keep short suffixes',()=>{
+  const labels=chartLabels([205.5,32.4,16.1,12.1,20,73.3])
+  assert.deepEqual(labels.slice(0,3),['X0','X5','X1'])
+  assert.ok(labels.length>=3 && labels.length<=5)
+  assert.deepEqual(chartLabels([100],['Listwa Biuro']),['L. Biuro'])
+})
+
+test('group and remainder names replace percentages and update on state changes',()=>{
   const card=new Card()
-  card.setConfig({sum:100,entities:[{entity:'sensor.a',group:'Room'},{entity:'sensor.b'}]})
+  card.setConfig({sum:100,unknownTitle:'Other',entities:[{entity:'sensor.a',group:'Room'},{entity:'sensor.b',name:'Desk'}]})
   const states={'sensor.a':{state:'20'},'sensor.b':{state:'19.9'}}
   card.hass={states}
   const markup=render(card.render())
-  assert.equal(markup.match(/class="callout"/g).length,2)
   assert.match(markup,/rotate\(36 72 72\)/)
-  assert.match(markup,/>20%<\/text>/)
-  assert.match(markup,/>60%<\/text>/)
+  for(const name of ['Room','Desk','Other']) assert.ok(markup.includes('>'+name+'</text>'))
+  assert.doesNotMatch(markup,/%<\/text>/)
   states['sensor.a'].state='0'
-  assert.doesNotMatch(render(card.render()),/Room|>20%<\/text>/)
+  assert.doesNotMatch(render(card.render()),/Room/)
 })

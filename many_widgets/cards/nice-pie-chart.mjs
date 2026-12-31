@@ -9,8 +9,53 @@ import {resolveLanguage,translate} from "../web/locale.mjs";
 
 import {isSwitchedLoad, pieUnit, powerUnits} from "../web/pie-config.mjs";
 
-const CARD_VERSION = "1.3.0";
+const CARD_VERSION = "1.4.0";
 const COLORS = ["#27935c", "#327fbd", "#df8a16", "#c64f70", "#8d62b4", "#008d88"];
+
+// Keep labels inside radius 38, leaving the outer part of the hole for arrows.
+const font = "600 9.5px system-ui, sans-serif";
+let context;
+function fitName(name, width) {
+  context ??= globalThis.document?.createElement("canvas").getContext("2d");
+  if (context) context.font = font;
+  const measure = text => context ? context.measureText(text).width : text.length * 6;
+  const chars = Array.from(name.trim());
+  let text = chars.join("");
+  if (measure(text) > width) {
+    // Preserve the distinguishing suffix in names like "Listwa Biuro" / "Listwa Salon".
+    const words = text.split(/\s+/);
+    const short = words.length > 1 ? words[0][0] + ". " + words.slice(1).join(" ") : "";
+    if (short && measure(short) <= width) text = short;
+    else {
+      while (chars.length && measure(text) > width) {
+        chars.pop();
+        text = chars.join("").trimEnd() + "…";
+      }
+    }
+  }
+  return {text, width:measure(text)};
+}
+
+function labels(slices) {
+  const placed = [];
+  const largest = slices.filter(s => s.share >= 4).sort((a,b) => b.share - a.share).slice(0,5);
+  for (const {item,midpoint,color} of largest) {
+    const angle = midpoint * Math.PI / 50;
+    const dx = Math.sin(angle), dy = -Math.cos(angle);
+    // Try nearby rows first. Don't move a label across the chart to make it fit.
+    const rows = [0,-11,11,-22,22].sort((a,b) => Math.abs(a-22*dy)-Math.abs(b-22*dy));
+    for (const y of rows) {
+      if (Math.abs(y-22*dy) > 14 || placed.some(p => p.y === y)) continue;
+      const half = Math.sqrt(38**2 - (Math.abs(y)+5)**2);
+      const {text,width} = fitName(item.name, 2*half);
+      if (!text || text === "…") continue;
+      const x = dx * (half-width/2);
+      placed.push({x,y,text,color,rotation:midpoint*3.6});
+      break;
+    }
+  }
+  return placed;
+}
 
 class NicePieChart extends LitElement {
   static get properties() {
@@ -118,11 +163,10 @@ class NicePieChart extends LitElement {
                   stroke-dashoffset="${-start}" transform="rotate(-90 72 72)">
                   ${item.value === 0 ? "" : svg`<title>${item.name}: ${this.formatValue(item.value)}</title>`}
                 </circle>`)}
-              ${slices.filter(({share}) => share >= 20).map(({share,midpoint,color}) => svg`
-                <g class="callout" transform="rotate(${midpoint*3.6} 72 72)">
-                  <path fill="${color}" d="M72 23 l-4 7 h3 v2 h2 v-2 h3 Z"/>
-                  <text x="72" y="45" text-anchor="middle" dominant-baseline="central"
-                    transform="rotate(${-midpoint*3.6} 72 45)">${Math.round(share)}%</text>
+              ${labels(slices).map(({x,y,text,color,rotation}) => svg`
+                <g class="callout" aria-hidden="true">
+                  <path fill="${color}" transform="rotate(${rotation} 72 72)" d="M72 23 l-4 8 h8 Z"/>
+                  <text fill="color-mix(in srgb, currentColor 55%, ${color})" x="${72+x}" y="${72+y}" text-anchor="middle" dominant-baseline="central">${text}</text>
                 </g>`)}
             </svg>
 
@@ -184,7 +228,7 @@ class NicePieChart extends LitElement {
       h2 { margin:0; font-size:clamp(14px,5cqi,18px); font-weight:650; overflow-wrap:anywhere; }
       .distribution { display:grid; gap:10px; align-items:center; min-width:0; }
       .chart { display:block; width:min(66%,152px); height:auto; margin-inline:auto; }
-      .callout { pointer-events:none; fill:currentColor; font-size:11px; font-weight:650; }
+      .callout { pointer-events:none; fill:currentColor; font:600 9.5px system-ui, sans-serif; }
       .track { stroke:var(--divider-color,#e4e9e7); }
       .slice { transition:stroke-dasharray 420ms ease,stroke-dashoffset 420ms ease; }
       @media (prefers-reduced-motion: reduce) { .slice { transition:none; } }
