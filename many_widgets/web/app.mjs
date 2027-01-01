@@ -320,7 +320,7 @@ async function mountImportedDemo(widget,host,compact=false) {
     host.replaceChildren(card)
     return
   }
-  if (['tesla-model-y','jura-z10','entrance-door','driveway-gate','smart-kettle','server-usage','nice-pie-chart'].includes(widget.id)) {
+  if (['tesla-model-y','thermomix-tm7','jura-z10','entrance-door','driveway-gate','smart-kettle','server-usage','nice-pie-chart'].includes(widget.id)) {
     const card=document.createElement(widget.id)
     const options=configOptions(widget)
     const {parseWidgetYaml}=await import('./bundled/yaml-config.js')
@@ -328,7 +328,7 @@ async function mountImportedDemo(widget,host,compact=false) {
     const config=compact && widget.id==='server-usage' ? {} : parseWidgetYaml(
       widgetYaml(widget,compact ? widget.entities : drafts.get(widget.id),compact ? {} : options),widget.type)
     card.setConfig(config)
-    card.hass=['nice-pie-chart','tesla-model-y','jura-z10','driveway-gate'].includes(widget.id) ? sampleYamlHass(config,card) :
+    card.hass=['nice-pie-chart','tesla-model-y','thermomix-tm7','jura-z10','driveway-gate'].includes(widget.id) ? sampleYamlHass(config,card) :
       widget.id==='smart-kettle' ? kettleDemoHass(config,card) :
       widget.id==='entrance-door' ? doorDemoHass(config,card) : serverDemoHass(config)
     host.replaceChildren(card)
@@ -495,6 +495,27 @@ function sampleYamlHass(config,card) {
       card.hass={...demo}
     }}
     return demo
+  }
+  if (config.type==='custom:thermomix-tm7') {
+    const base=config.entity.slice(7,-13)
+    const states={}
+    const add=(key,state,attributes={},domain='sensor')=>{
+      states[domain+'.'+base+key]={state,attributes}
+    }
+    add('cooking_state','running')
+    add('cooking','on',{},'binary_sensor')
+    add('push_connection','on',{},'binary_sensor')
+    add('recipe','Risotto ai funghi')
+    add('current_step','5',{step_number:5,step_total:8})
+    add('current_temperature','86')
+    add('target_temperature','98')
+    add('remaining_time','12',{is_time_estimated:true})
+    add('step_finish_time',new Date(Date.now()+720000).toISOString())
+    add('last_update',new Date().toISOString())
+    add('cooking_event',new Date().toISOString(),{event_type:'step_changed'},'event')
+    if(config.tracker) states[config.tracker]={state:'home'}
+    if(config.update) states[config.update]={state:'off',attributes:{installed_version:'v0.1.1'}}
+    return {states,language:language()}
   }
   if (config.type==='custom:jura-z10') {
     const prefix=config.entity.replace(/status$/,'')
@@ -793,12 +814,12 @@ document.addEventListener('input',({target})=>{
   if (target.id==='widget-name' && active?.id!=='socket') {
     names.set(active.id,target.value)
     updateYaml()
-    if (['server-usage','device-stability','presence-house','tesla-model-y','jura-z10','entrance-door','driveway-gate','smart-kettle'].includes(active.id)) void showImportedDemo(active).catch(()=>{})
+    if (['server-usage','device-stability','presence-house','tesla-model-y','thermomix-tm7','jura-z10','entrance-door','driveway-gate','smart-kettle'].includes(active.id)) void showImportedDemo(active).catch(()=>{})
   }
   if (dialog.contains(target) && (target.name==='entity' || target.matches('[data-kettle],[data-wifi],[data-phase],[data-series-name],[data-series-group],[data-series-watts],#series-unit,[data-server-chart],#server-disk-history,#server-load-history,#server-temperature-view,#stability-range,#stability-legend,#mini-optimized,#gate-grayscale,#presence-gate-inverted'))) {
     updateYaml()
     if (active.id==='socket') updateSocketDemo()
-    if ((target.id==='mini-optimized' || ['nice-pie-chart','server-usage','device-stability','presence-house','tesla-model-y','jura-z10','entrance-door','driveway-gate','smart-kettle'].includes(active.id)) && $('#yaml').value) void showImportedDemo(active).catch(()=>{})
+    if ((target.id==='mini-optimized' || ['nice-pie-chart','server-usage','device-stability','presence-house','tesla-model-y','thermomix-tm7','jura-z10','entrance-door','driveway-gate','smart-kettle'].includes(active.id)) && $('#yaml').value) void showImportedDemo(active).catch(()=>{})
   }
 })
 document.addEventListener('change',({target})=>{

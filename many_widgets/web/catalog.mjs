@@ -158,6 +158,15 @@ export const widgets = [
       'entities:',
       ...Object.keys(kettleDefaults).map((key,i)=>'  '+key+': '+entities[i]),
     ].join('\n')}},
+  {id:'thermomix-tm7',type:'custom:thermomix-tm7',
+    entities:['sensor.kuchnia_thermomix_tm7_cooking_state','device_tracker.thermomix_tm7','update.thermomix'],
+    fields:['tmState','tmTracker','tmUpdate'],optionalEntities:[1,2],
+    yaml:([entity,tracker,update],{name})=>{
+      if (!entity.endsWith('_cooking_state')) throw new Error('invalidEntity')
+      return ['type: custom:thermomix-tm7','entity: '+entity,
+        ...(tracker ? ['tracker: '+tracker] : []),...(update ? ['update: '+update] : []),
+        ...(name ? ['title: '+JSON.stringify(name)] : [])].join('\n')
+    }},
   {id:'jura-z10',type:'custom:jura-z10',
     entities:['sensor.jura_status'],fields:['juraStatus'],
     yaml:([entity],{name})=>{

@@ -9,6 +9,16 @@ A Home Assistant app for finding, previewing, configuring, and copying dashboard
 
 ## English
 
+**[Thermomix TM7](screenshots/thermomix-tm7.png)** · `/local/manywidgets/thermomix-tm7.js`
+
+Animated cooking progress, temperature and messages. Select the cooking state sensor. Network tracker and integration update are optional.
+
+```yaml
+type: custom:thermomix-tm7
+entity: sensor.kuchnia_thermomix_tm7_cooking_state
+update: update.thermomix
+```
+
 **Tesla Model Y Performance 3D** · `/local/manywidgets/tesla-model-y.js`
 
 In `entities`, map `battery_level` to a percentage sensor and `charge_limit` to a number entity. Tap 80%, 85%, 90%, 95% or 100% or release the slider to set the limit.
@@ -167,6 +177,16 @@ Set `disk_history` to `day`, `week` (default), or `month` for the last 24 hours,
 
 ## Polski
 
+**[Thermomix TM7](screenshots/thermomix-tm7.png)** · `/local/manywidgets/thermomix-tm7.js`
+
+Animowany postęp gotowania, temperatura i komunikaty. Wybierz czujnik stanu gotowania. Tracker sieciowy i aktualizacja integracji są opcjonalne.
+
+```yaml
+type: custom:thermomix-tm7
+entity: sensor.kuchnia_thermomix_tm7_cooking_state
+update: update.thermomix
+```
+
 **Tesla Model Y Performance 3D** · `/local/manywidgets/tesla-model-y.js`
 
 W `entities` przypisz do `battery_level` czujnik procentowy, a do `charge_limit` encję number. Dotknij 80%, 85%, 90%, 95% lub 100% albo puść suwak, aby ustawić limit.
@@ -264,6 +284,16 @@ Karta **Wykorzystanie serwera** pokazuje m.in. wykres zajętości dysku z ostatn
 
 ## Deutsch
 
+**[Thermomix TM7](screenshots/thermomix-tm7.png)** · `/local/manywidgets/thermomix-tm7.js`
+
+Animierter Kochfortschritt, Temperatur und Meldungen. Kochstatussensor auswählen. Netzwerkgerät und Integrationsupdate sind optional.
+
+```yaml
+type: custom:thermomix-tm7
+entity: sensor.kuchnia_thermomix_tm7_cooking_state
+update: update.thermomix
+```
+
 **Tesla Model Y Performance 3D** · `/local/manywidgets/tesla-model-y.js`
 
 Unter `entities` einen Prozentsensor für `battery_level` und eine number-Entität für `charge_limit` wählen. Zum Einstellen 80%, 85%, 90%, 95% oder 100% antippen oder den Regler loslassen.
@@ -345,6 +375,16 @@ Die Karte zeigt Leistung in W und wahlweise die Gesamtenergie oder den heutigen 
 **Serverauslastung** zeigt die Datenträgerbelegung der letzten sieben Tage. Mit `disk_history` kannst du `day`, `week` oder `month` auswählen. Hintergrunddiagramme für Temperaturen lassen sich unter `charts` mit `cpu_temperature`, `disk_temperature` und `pi_temperature` einzeln aktivieren. Für CPU und RAM zeigt `load_history` alle Messwerte (`raw`) oder die Maxima je 5 bzw. 15 Minuten (`max_5m`, `max_15m`). Mit `name` benennst du die Karte. `temperature_view: chart` zeigt alle Temperaturen im selben Diagramm mit `1h` oder `1d`. Weitere Maxima sind `max_30m`, `max_1h` und `max_1d`.
 
 ## Español
+
+**[Thermomix TM7](screenshots/thermomix-tm7.png)** · `/local/manywidgets/thermomix-tm7.js`
+
+Progreso animado, temperatura y mensajes. Selecciona el sensor de cocción. El rastreador de red y la actualización son opcionales.
+
+```yaml
+type: custom:thermomix-tm7
+entity: sensor.kuchnia_thermomix_tm7_cooking_state
+update: update.thermomix
+```
 
 **Tesla Model Y Performance 3D** · `/local/manywidgets/tesla-model-y.js`
 
@@ -428,6 +468,16 @@ La tarjeta muestra potencia en W y permite elegir la energía total o la del dí
 
 ## Français
 
+**[Thermomix TM7](screenshots/thermomix-tm7.png)** · `/local/manywidgets/thermomix-tm7.js`
+
+Progression animée, température et messages. Sélectionnez le capteur de cuisson. Le suivi réseau et la mise à jour sont facultatifs.
+
+```yaml
+type: custom:thermomix-tm7
+entity: sensor.kuchnia_thermomix_tm7_cooking_state
+update: update.thermomix
+```
+
 **Tesla Model Y Performance 3D** · `/local/manywidgets/tesla-model-y.js`
 
 Dans `entities`, associez un capteur en pourcentage à `battery_level` et une entité number à `charge_limit`. Touchez 80%, 85%, 90%, 95% ou 100% ou relâchez le curseur pour régler la limite.
@@ -510,6 +560,16 @@ La carte affiche la puissance en W et, au choix, l’énergie totale ou celle du
 
 ## Italiano
 
+**[Thermomix TM7](screenshots/thermomix-tm7.png)** · `/local/manywidgets/thermomix-tm7.js`
+
+Avanzamento animato, temperatura e messaggi. Seleziona il sensore di cottura. Monitoraggio di rete e aggiornamento sono facoltativi.
+
+```yaml
+type: custom:thermomix-tm7
+entity: sensor.kuchnia_thermomix_tm7_cooking_state
+update: update.thermomix
+```
+
 **Tesla Model Y Performance 3D** · `/local/manywidgets/tesla-model-y.js`
 
 In `entities`, assegna un sensore percentuale a `battery_level` e un’entità number a `charge_limit`. Tocca 80%, 85%, 90%, 95% o 100% oppure rilascia il cursore per impostare il limite.
@@ -591,6 +651,16 @@ La scheda mostra la potenza in W e, a scelta, l’energia totale o quella di ogg
 **Utilizzo del server** mostra l’utilizzo del disco negli ultimi sette giorni. Imposta `disk_history` su `day`, `week` o `month`. Attiva singolarmente i grafici di temperatura in `charts` con `cpu_temperature`, `disk_temperature` e `pi_temperature`. Per CPU e RAM, `load_history` mostra tutti i valori (`raw`) o i massimi ogni 5 o 15 minuti (`max_5m`, `max_15m`). Usa `name` per dare un nome alla scheda e `temperature_view: chart` per riunire le temperature in un grafico con `1h` o `1d`. Sono disponibili anche `max_30m`, `max_1h` e `max_1d`.
 
 ## Português
+
+**[Thermomix TM7](screenshots/thermomix-tm7.png)** · `/local/manywidgets/thermomix-tm7.js`
+
+Progresso animado, temperatura e mensagens. Selecione o sensor de cozedura. O rastreador de rede e a atualização são opcionais.
+
+```yaml
+type: custom:thermomix-tm7
+entity: sensor.kuchnia_thermomix_tm7_cooking_state
+update: update.thermomix
+```
 
 **Tesla Model Y Performance 3D** · `/local/manywidgets/tesla-model-y.js`
 
